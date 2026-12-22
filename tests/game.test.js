@@ -131,6 +131,19 @@ test('from any starting world, a run can visit them all, one every 10 points', (
   }
 });
 
+test('movement is even from picture to picture, on slow and fast screens', () => {
+  for (const rate of [30, 60, 90, 120]) {
+    const game = loadGame();
+    const moves = [];
+    for (let i = 1; i < 200; i++) {
+      const before = game.G.scroll;
+      game.run(`frame(${1000 + Math.round(i * 1000 / rate)})`);        // whole milliseconds, as phones report them
+      if (i > 60) moves.push(game.G.scroll - before);
+    }
+    assert.ok(Math.max(...moves) / Math.min(...moves) < 1.25, `uneven at ${rate} pictures a second`);
+  }
+});
+
 test('the gaps can always be beaten: a simple bot clears 100 obstacles, 20 times', () => {
   for (let i = 0; i < 20; i++) {
     const game = loadGame();
@@ -138,4 +151,11 @@ test('the gaps can always be beaten: a simple bot clears 100 obstacles, 20 times
     playUntil(game, 100);
     assert.equal(game.G.score, 100);
   }
+});
+
+test('the link preview picture is where the page says it is', () => {
+  const page = html.match(/property="og:url" content="([^"]+)"/)[1];
+  const picture = html.match(/property="og:image" content="([^"]+)"/)[1];
+  assert.ok(picture.startsWith(page), 'the picture should be on the same site as the game');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', picture.slice(page.length))));
 });
