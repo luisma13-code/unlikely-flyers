@@ -3,8 +3,12 @@
   // The name becomes part of the address: play.unlikely-flyers.workers.dev
   "name": "play",
   "compatibility_date": "2026-12-22",
-  // Only files in this folder go online. The tests and README do not.
+  // Files in this folder go online as they are. The tests and README do not.
   "assets": { "directory": "./public" },
-  // Lets each branch have its own test address. It can stay empty until previews need their own settings.
+  // Everything else is answered by this code, which runs the leaderboard.
+  "main": "src/worker.js",
+  // Creates the leaderboard's storage on the first deploy. Never edit a step once it is live; add a new one after it.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Leaderboard"] }],
+  // Lets each branch have its own test address, with its own empty leaderboard.
   "previews": {}
 }

@@ -44,6 +44,7 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
     body{height:calc(100% + var(--up) + var(--down));overflow:visible}
     main{position:absolute;top:var(--up);left:0;right:0;overflow:visible}
     canvas{top:calc(-1*var(--up));height:calc(100% + var(--up) + var(--down))}
+    #board{box-shadow:0 0 0 200px rgb(18 50 74/.45)}                    /* dims the spare picture too */
   }
 }
 #title{justify-content:space-between}
@@ -56,6 +57,18 @@ dt{grid-row:1}dd{font-size:46px}
 #record{margin:6px 0 0;color:#b52a1a}
 button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px}
 button:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
+#standing{background:none;width:100%;margin:-10px 0 8px;text-decoration:underline;text-underline-offset:3px}
+#board{justify-content:center;background:rgb(18 50 74/.45);pointer-events:auto}
+#board .card{display:flex;flex-direction:column;gap:12px;max-height:100%;outline:0}
+#board form{display:flex;gap:8px}
+#board input{flex:1;font:inherit;color:inherit;background:#eef5f9;border:2px solid var(--ink);border-radius:14px;padding:8px 12px;user-select:text;-webkit-user-select:text}
+#board form button,#close{background:var(--ink);color:#fff;border-radius:14px;padding:8px 16px}
+#board p{margin:0}
+#rows{list-style:none;margin:0;padding:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;text-align:left}
+#rows li{display:flex;gap:10px;padding:4px 10px;border-radius:10px}
+#rows li.you{background:#ffe48a}
+#rows span:first-child{width:2ch;text-align:right;opacity:.7}
+#rows span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #again{background:var(--red);color:#fff;font-size:20px;border-radius:99px;width:100%;min-height:54px;box-shadow:0 5px 0 #96210f}
 #again:active{transform:translateY(4px);box-shadow:0 1px 0 #96210f}
 nav{position:absolute;top:var(--t);right:var(--r);display:flex;gap:8px}
@@ -80,13 +93,24 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
       <h2 id="quip">Splash!</h2>
       <p id="record" hidden>New best score</p>
       <dl><dt>Score</dt><dd id="final">0</dd><dt>Best</dt><dd id="best">0</dd></dl>
+      <button id="standing" hidden></button>
       <button id="again">Flap again</button>
     </div>
   </section>
   <nav>
+    <button id="trophy" aria-label="Leaderboard" hidden><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5a3.5 3.5 0 0 0 4 4M17 6h3.5a3.5 3.5 0 0 1-4 4M12 15v5M8 20h8"/></svg></button>
     <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
     <button id="mute" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path id="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path id="cross" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
   </nav>
+  <section id="board" hidden>
+    <div class="card" id="board-card" role="dialog" aria-labelledby="board-title" tabindex="-1">
+      <h2 id="board-title">Leaderboard</h2>
+      <form id="naming"><input id="name" aria-label="Your name" placeholder="Your name" maxlength="16" autocomplete="nickname" enterkeyhint="done" required><button id="save">Join</button></form>
+      <p id="note" role="status" hidden></p>
+      <ol id="rows"></ol>
+      <button id="close">Close</button>
+    </div>
+  </section>
 </main>
 <script>
 // ---------- Tuning. The world is always 640 units tall; its width follows the screen. ----------
@@ -137,6 +161,7 @@ function start(again) {
   if (again) G.world = randomWorld();
   G.y = Math.min(G.y, 300);
   addPillar(Math.min(G.W + 130, flyerX() + 480));                                // wide screens don't wait long for the first one
+  run = ask('start');
   flap(); ui();
 }
 function flap() { G.vy = FLAP; G.wing = 1; sound.flap(); }
@@ -154,6 +179,7 @@ function land() {
   sound[w.landing](); burst(26, SEA, -470, w.spray);
   G.record = G.score > G.best;
   if (G.record) { G.best = G.score; store.set('happy-walrus-best', G.best); }
+  if (G.score) send({ run, score: G.score });
   ui();
 }
 function hits(p) {
@@ -793,7 +819,7 @@ function resize() {
   gradients(); draw(); settle();
 }
 // Where the picture is taller than the screen, keep the page resting on the game (tapping an iPhone's clock scrolls it away).
-function settle() { const rest = -canvas.offsetTop; if (rest && Math.abs(scrollY - rest) > .5) scrollTo(0, rest); }
+function settle() { const rest = -canvas.offsetTop; if (rest && $('board').hidden && Math.abs(scrollY - rest) > .5) scrollTo(0, rest); }
 function ui() {
   $('title').hidden = G.mode !== 'ready';
   $('over').hidden = G.mode !== 'over';
@@ -806,7 +832,81 @@ function ui() {
   $('quip').textContent = G.score >= 25 ? 'High-flying legend!' : G.score >= 10 ? WORLDS[G.world].cheer : G.score >= 3 ? 'Nice flapping!' : WORLDS[G.world].flop;
   $('waves').style.display = sound.on ? '' : 'none'; $('cross').style.display = sound.on ? 'none' : '';
   $('mute').setAttribute('aria-pressed', sound.on);
+  $('trophy').hidden = !table || !(G.mode === 'ready' || G.mode === 'over');
+  $('standing').hidden = !table || !(G.score || table.you.name);
+  $('standing').textContent = standing();
 }
+
+// ---------- Leaderboard. The scores live on the server (src/worker.js); without it, the game plays on as normal. ----------
+const player = store.get('unlikely-flyers-player') || crypto.randomUUID?.();      // a secret, made-up id that stands for this browser
+if (player) store.set('unlikely-flyers-player', player);
+let table = null;                                                 // the latest leaderboard, or null if it was never reached
+let run = null;                                                   // the server's ticket for the run in play, once it arrives
+let unsent = null, sending = false;                               // a finished run the server hasn't confirmed yet
+let missed = false;                                               // the last run didn't reach the leaderboard
+
+async function ask(action, more) {
+  try {
+    const reply = await fetch('/api/' + action, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ player, ...more }), signal: AbortSignal.timeout(8000)
+    });
+    return reply.ok ? await reply.json() : null;
+  } catch { return null; }
+}
+function update(news) { if (news) table = news; ui(); if (!$('board').hidden) showRows(); }
+async function send(finished) {
+  if (unsent && unsent.score >= finished.score) finished = unsent;                      // after a lost connection, keep the better run
+  unsent = finished; sending = true;
+  const ticket = await finished.run;
+  const news = ticket && await ask('finish', { run: ticket.run, score: finished.score });
+  if (unsent !== finished) return;                                // a newer run has taken over
+  sending = false;
+  if (news || !ticket) unsent = null;                             // without a ticket there is nothing to try again
+  missed = !news;
+  update(news);
+}
+
+const nth = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
+function standing() {
+  if (!table) return '';
+  if (sending) return 'Checking the leaderboard…';
+  if (missed) return "Couldn't reach the leaderboard";
+  if (!table.you.name) return 'Join the leaderboard';
+  const at = table.rows.findIndex(r => r.you), me = table.rows[at], ahead = table.rows[at - 1];
+  if (!me) return 'See the leaderboard';
+  if (!ahead) return `You're 1st of ${table.total}!`;
+  const behind = ahead.score - me.score;
+  return `You're ${nth(me.rank)}, ${behind ? behind + ' behind' : 'level with'} ${ahead.name}`;
+}
+function showRows() {
+  $('rows').replaceChildren(...table.rows.map(r => {
+    const row = document.createElement('li');
+    if (r.you) row.className = 'you';
+    row.append(...[r.rank, r.name, r.score].map(text => {
+      const cell = document.createElement('span'); cell.textContent = text; return cell;      // as text, so a name can't smuggle in HTML
+    }));
+    return row;
+  }));
+  $('save').textContent = table.you.name ? 'Rename' : 'Join';
+  $('rows').hidden = !table.rows.length;
+  note(table.rows.length ? '' : 'Nobody here yet. Be the first!');
+}
+function note(text) { $('note').textContent = text; $('note').hidden = !text; }
+function openBoard() {
+  $('board').hidden = false; $('name').value = table.you.name || '';
+  showRows(); $('board-card').focus();
+  if (unsent && !sending) send(unsent); else if (!sending) ask('show').then(update);
+}
+function closeBoard() { document.activeElement?.blur(); $('board').hidden = true; settle(); }
+$('naming').addEventListener('submit', async e => {
+  e.preventDefault(); $('name').blur();
+  const news = await ask('rename', { name: $('name').value });
+  update(news);
+  if (news) $('name').value = news.you.name || ''; else note("That didn't save. Please try again.");
+});
+for (const id of ['trophy', 'standing']) $(id).addEventListener('click', openBoard);
+$('close').addEventListener('click', closeBoard);
 function press() {
   sound.wake();
   if (G.paused) { G.paused = false; flap(); ui(); }
@@ -816,9 +916,13 @@ function press() {
 }
 function pause() { if (G.mode === 'play' && !G.paused) { G.paused = true; ui(); } }
 
-$('stage').addEventListener('pointerdown', e => { if (e.button === 0 && !e.target.closest('button')) { e.preventDefault(); press(); } });
+$('stage').addEventListener('pointerdown', e => {
+  if (!$('board').hidden) { if (!e.target.closest('.card')) { e.preventDefault(); closeBoard(); } return; }
+  if (e.button === 0 && !e.target.closest('button')) { e.preventDefault(); press(); }
+});
 $('stage').addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
+  if (!$('board').hidden) { if (e.code === 'Escape') closeBoard(); return; }
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) { if (e.code === 'Space' && e.repeat) e.preventDefault(); return; }
   if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return;
   if (['Space', 'ArrowUp', 'KeyW', 'Enter'].includes(e.code)) { e.preventDefault(); press(); }
@@ -860,6 +964,7 @@ history.scrollRestoration = 'manual';
 addEventListener('scroll', settle); addEventListener('pageshow', settle);
 G.world = randomWorld();
 edges(); resize(); ui(); requestAnimationFrame(t => { last = t; frame(t); });
+ask('show').then(update);
 </script>
 </body>
 </html>
