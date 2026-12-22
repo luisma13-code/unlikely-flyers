@@ -14,12 +14,15 @@ const anything = () => new Proxy(function () {}, { get: (_, key) => key === Symb
 
 function loadGame(saved = {}) {
   const elements = {};
-  const element = () => ({
-    hidden: false, textContent: '', style: {}, clientWidth: 390, clientHeight: 844,
-    addEventListener() {}, setAttribute() {}, getContext: () => anything()
+  const element = id => ({
+    hidden: false, textContent: '', style: {}, attributes: {}, clientWidth: 390, clientHeight: 844,
+    addEventListener() {}, getContext: () => anything(),
+    setAttribute(name, value) { this.attributes[name] = value; },
+    cloneNode: () => element(id), replaceWith(next) { elements[id] = next; }
   });
+  const body = element();
   const browser = vm.createContext({
-    document: { getElementById: id => elements[id] ??= element(), addEventListener() {}, hidden: false },
+    document: { getElementById: id => elements[id] ??= element(id), body, documentElement: element(), addEventListener() {}, hidden: false },
     localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = String(v); } },
     matchMedia: () => ({ matches: false }),
     ResizeObserver: class { observe() {} },
@@ -27,7 +30,7 @@ function loadGame(saved = {}) {
   });
   vm.runInContext(script, browser);
   const read = code => vm.runInContext(code, browser);
-  return { G: read('G'), WORLDS: read('WORLDS'), run: read, saved, elements };
+  return { G: read('G'), WORLDS: read('WORLDS'), run: read, saved, elements, body };
 }
 const wait = (game, seconds) => { for (let i = 0; i < seconds * 120; i++) game.run('step(STEP)'); };
 
@@ -128,6 +131,18 @@ test('from any starting world, a run can visit them all, one every 10 points', (
       assert.equal(game.G.mode, 'play');
       assert.equal(game.G.world, (first + n) % count);
     }
+  }
+});
+
+test('the edges of the screen take the colours of the current world', () => {
+  const game = loadGame();
+  for (const [i, world] of game.WORLDS.entries()) {
+    game.run(`G.world = ${i}; frame(last + 16)`);
+    const [sky, ground] = world.edges;
+    assert.equal(game.body.style.background, sky);
+    assert.equal(game.elements.theme.attributes.content, sky);
+    assert.equal(game.elements['edge-top'].style.background, sky);
+    assert.equal(game.elements['edge-bottom'].style.background, ground);
   }
 });
 

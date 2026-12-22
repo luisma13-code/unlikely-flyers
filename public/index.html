@@ -5,7 +5,7 @@
 <title>Unlikely Flyers</title>
 <meta name="claude:search" content="Unlikely Flyers is a one-button arcade game for phones and computers. The player taps, clicks or presses space to flap a walrus, an elephant, a pig, a sloth or a human through gaps, one point per gap. Every ten points the run crosses a cloud into another world with its own animal: an Arctic sea with ice pillars, a golden savanna with baobab trees, a green farm with silos, a misty jungle, or the Moon. Cartoon side-scrolling endless flyer in the style of Flappy Bird, formerly called Happy Walrus.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2f8fc4">
+<meta name="theme-color" id="theme" content="#2f8fc4">
 <!-- What people see when the link is shared. The picture needs its full address, so change it here if the game moves. -->
 <meta name="description" content="They were never meant to fly. Tap to flap a walrus, an elephant, a pig, a sloth and a very worried human through five worlds.">
 <meta property="og:type" content="website">
@@ -32,6 +32,10 @@ h1,#score{color:var(--snow);-webkit-text-stroke:.16em var(--ink);paint-order:str
 h1{font-size:clamp(40px,min(13vw,12vh),92px)}
 #score{position:absolute;top:var(--t);left:0;right:0;text-align:center;font-size:clamp(44px,10vh,76px);pointer-events:none}
 section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none;padding:calc(var(--t) + 56px) var(--r) calc(var(--b) + 10px) var(--l)}
+/* iPhone browsers colour their bars from thin strips like these. Everywhere else they stay hidden. */
+#edge-top,#edge-bottom{position:fixed;left:0;right:0;height:12px;display:none}
+#edge-top{top:0}#edge-bottom{bottom:0}
+@supports(-webkit-touch-callout:none){#edge-top,#edge-bottom{display:block}}
 #title{justify-content:space-between}
 #title p,#paused p{margin:0;background:var(--snow);border-radius:99px;padding:9px 22px}
 #over,#paused{justify-content:center;gap:14px}
@@ -54,6 +58,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 <body>
 <main id="stage">
   <canvas id="c" role="img" aria-label="An animal that should not be able to fly, flapping through a row of gaps"></canvas>
+  <div id="edge-top"></div><div id="edge-bottom"></div>
   <div id="score" hidden>0</div>
   <section id="title">
     <h1>Unlikely Flyers</h1>
@@ -650,7 +655,7 @@ function walrus() {
 // ---------- The worlds. Add one here (scenery, obstacle, animal) and it joins the rotation. ----------
 const WORLDS = [
   {
-    name: 'Arctic', animal: walrus, obstacle: icePillar, landing: 'splash', spray: '#e8fbff', bob: 1, flop: 'Splash!', cheer: 'Tusk-tastic!',
+    name: 'Arctic', edges: ['#2f8fc4', '#1e5874'], animal: walrus, obstacle: icePillar, landing: 'splash', spray: '#e8fbff', bob: 1, flop: 'Splash!', cheer: 'Tusk-tastic!',
     back() {
       const W = G.W;
       ctx.fillStyle = paint.arcticSky; ctx.fillRect(-10, -10, W + 20, H + 20);
@@ -664,7 +669,7 @@ const WORLDS = [
     front() { waves(SEA + 6, 4, 34, 1, paint.sea); waves(SEA + 32, 4, 48, 1.25, '#ffffff14'); }
   },
   {
-    name: 'Savanna', animal: elephant, obstacle: baobabPair, landing: 'thud', spray: '#e0a862', bob: 0, flop: 'Thud!', cheer: 'Ear-resistible!',
+    name: 'Savanna', edges: ['#f0803c', '#82451f'], animal: elephant, obstacle: baobabPair, landing: 'thud', spray: '#e0a862', bob: 0, flop: 'Thud!', cheer: 'Ear-resistible!',
     back() {
       const W = G.W;
       ctx.fillStyle = paint.savannaSky; ctx.fillRect(-10, -10, W + 20, H + 20);
@@ -679,7 +684,7 @@ const WORLDS = [
     front() { grass(SEA + 10, 18, 1, 16, paint.earth); grass(SEA + 44, 26, 1.2, 14, '#6b361a40'); }
   },
   {
-    name: 'Farm', animal: pig, obstacle: siloPair, landing: 'splat', spray: '#7a5230', bob: 0, flop: 'Splat!', cheer: 'Hog wild!',
+    name: 'Farm', edges: ['#4fb0ea', '#296133'], animal: pig, obstacle: siloPair, landing: 'splat', spray: '#7a5230', bob: 0, flop: 'Splat!', cheer: 'Hog wild!',
     back() {
       const W = G.W;
       ctx.fillStyle = paint.farmSky; ctx.fillRect(-10, -10, W + 20, H + 20);
@@ -694,7 +699,7 @@ const WORLDS = [
     front() { grass(SEA + 10, 18, 1, 16, paint.field); grass(SEA + 44, 26, 1.2, 14, '#1f523040'); }
   },
   {
-    name: 'Jungle', animal: sloth, obstacle: vinePair, landing: 'rustle', spray: '#8fd05c', bob: 0, flop: 'Nap time!', cheer: 'Slow and steady!',
+    name: 'Jungle', edges: ['#12766b', '#0a3632'], animal: sloth, obstacle: vinePair, landing: 'rustle', spray: '#8fd05c', bob: 0, flop: 'Nap time!', cheer: 'Slow and steady!',
     back() {
       const W = G.W;
       ctx.fillStyle = paint.jungleSky; ctx.fillRect(-10, -10, W + 20, H + 20);
@@ -707,7 +712,7 @@ const WORLDS = [
     front() { grass(SEA + 10, 22, 1, 24, paint.undergrowth); grass(SEA + 44, 30, 1.2, 18, '#07302c50'); }
   },
   {
-    name: 'Space', animal: human, obstacle: stationPair, landing: 'boing', spray: '#d9d5e3', bob: 0, flop: 'One small flop!', cheer: 'Out of this world!',
+    name: 'Space', edges: ['#14173f', '#8f8ba8'], animal: human, obstacle: stationPair, landing: 'boing', spray: '#d9d5e3', bob: 0, flop: 'One small flop!', cheer: 'Out of this world!',
     back() {
       const W = G.W;
       ctx.fillStyle = paint.spaceSky; ctx.fillRect(-10, -10, W + 20, H + 20);
@@ -810,6 +815,20 @@ $('pause').addEventListener('click', e => { e.currentTarget.blur(); pause(); });
 $('mute').addEventListener('click', e => { e.currentTarget.blur(); sound.on = !sound.on; store.set('happy-walrus-sound', sound.on ? 'on' : 'off'); sound.wake(); ui(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
+// The bars above and below the game on a phone take on the sky and ground of the world the animal is in.
+let edged = -1;
+function edges() {
+  if (edged === G.world) return;
+  edged = G.world;
+  const [sky, ground] = WORLDS[G.world].edges;
+  document.documentElement.style.background = document.body.style.background = sky;
+  $('theme').setAttribute('content', sky);
+  for (const [id, colour] of [['edge-top', sky], ['edge-bottom', ground]]) {
+    const strip = $(id).cloneNode();                                  // Safari only looks again when the strip is a new one
+    strip.style.background = colour; $(id).replaceWith(strip);
+  }
+}
+
 // Every picture moves the game by exactly the time that passed, in small steps of at most 1/120 s so the physics
 // stay the same on every screen. The browser's clock is a little uneven, so the time per picture is evened out too;
 // without that, movement looks jerky even at a high frame rate.
@@ -819,11 +838,11 @@ function frame(now) {
   pace += (time - pace) * .1;
   if (Math.abs(time - pace) < .004) time = pace;
   for (; time > 1e-6; time -= STEP) if (!G.paused) step(Math.min(STEP, time));
-  draw(); requestAnimationFrame(frame);
+  edges(); draw(); requestAnimationFrame(frame);
 }
 const watcher = new ResizeObserver(resize); watcher.observe(canvas);
 G.world = randomWorld();
-resize(); ui(); requestAnimationFrame(t => { last = t; frame(t); });
+edges(); resize(); ui(); requestAnimationFrame(t => { last = t; frame(t); });
 </script>
 </body>
 </html>
