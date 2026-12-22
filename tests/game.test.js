@@ -78,11 +78,12 @@ test('hitting the ground ends the run', () => {
   assert.equal(game.G.score, 0);
 });
 
-test('hitting an obstacle ends the run', () => {
-  const game = loadGame();
-  game.run('press()');
-  game.run('G.pillars[0].x = flyerX(); G.pillars[0].top = G.y + 100; G.pillars[0].bottom = G.y + 272; step(STEP)');
-  assert.equal(game.G.mode, 'fall');
+test('hitting an obstacle ends the run, in every world', () => {
+  for (const [i, world] of loadGame().WORLDS.entries()) {
+    const game = loadGame();
+    game.run(`G.world = ${i}; press(); G.pillars[0].x = flyerX(); G.pillars[0].mid = G.y + 100 + GAP / 2 + G.pillars[0].sway; place(G.pillars[0]); step(STEP)`);
+    assert.equal(game.G.mode, 'fall', world.name);
+  }
 });
 
 test('each obstacle scores one point', () => {
