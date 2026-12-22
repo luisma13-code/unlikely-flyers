@@ -2,9 +2,15 @@
 
 A one-button browser game where animals that have no business flying do it anyway. Flap a walrus, an elephant, a pig, a sloth or an office worker in a space helmet through the gaps, and cross into a new world every 10 points.
 
+**[Play it now](https://play.unlikely-flyers.workers.dev/)** on a phone or a computer.
+
+[![A walrus flapping between blocks of ice, with the savanna waiting on the other side of a wall of cloud](docs/screenshot.jpg)](https://play.unlikely-flyers.workers.dev/)
+
 ## Play
 
-Open `public/index.html` in any modern browser. Tap, click or press space to flap. `P` pauses and `M` mutes.
+Tap, click or press space to flap. `P` pauses and `M` mutes.
+
+To play from your own copy, open `public/index.html` in any modern browser. The leaderboard needs a server, so it stays hidden there.
 
 ## How it is built
 
@@ -41,7 +47,9 @@ The tests load the real game with a pretend browser around it and play it, and t
 
 ## Make a change
 
-Every change gets its own branch, so `main` always matches the live game.
+Ideas and new animals are welcome. If this isn't your repo, fork it on GitHub, make the change in your fork, and open a pull request.
+
+In the main repo, every change gets its own branch, so `main` always matches the live game.
 
 ```bash
 git switch -c my-change                # start a branch
@@ -51,7 +59,7 @@ gh pr create --fill                    # ask to merge it; the preview link appea
 gh pr merge --squash --delete-branch   # merge, delete the branch, go back to main
 ```
 
-This needs the repo connected to Cloudflare, with preview builds turned on. Without that, `npx wrangler preview` makes a preview from your computer.
+The previews need the repo connected to Cloudflare, with preview builds turned on. Without that, `npx wrangler preview` makes a preview from your computer.
 
 ## Put it online
 
@@ -62,4 +70,8 @@ npx wrangler dev      # try it, leaderboard included, at http://localhost:8787
 npx wrangler deploy   # update the live game
 ```
 
-Wrangler needs Node.js 22.19 or newer.
+Wrangler needs Node.js 22.19 or newer. To host your own copy, sign in to your own Cloudflare account with `npx wrangler login` first, and change the full web addresses near the top of `public/index.html` to yours.
+
+## License
+
+[MIT](LICENSE). You can use, change and share the code, as long as you keep the copyright notice.
