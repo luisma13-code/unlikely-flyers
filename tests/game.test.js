@@ -44,9 +44,10 @@ function loadGame(saved = {}, server) {
 const replies = () => new Promise(done => setImmediate(done));                   // lets the pretend server answer
 const wait = (game, seconds) => { for (let i = 0; i < seconds * 120; i++) game.run('step(STEP)'); };
 
-// Flaps whenever the animal sinks close to the bottom of the next gap.
+// Flaps whenever the animal sinks close to the bottom of the next gap. Snacks are cleared away, so the score counts gaps.
 function playUntil(game, score) {
   game.run(`while (G.mode === 'play' && G.score < ${score}) {
+    G.snacks = [];
     const next = G.pillars.find(p => p.x + PILLAR_W + 25 > flyerX());
     if (G.y > next.bottom - 38 && G.vy > (G.y > next.bottom + 20 ? -250 : -100)) flap();
     step(STEP);
@@ -126,6 +127,7 @@ test('every world is complete and draws in every mode', () => {
   const game = loadGame();
   for (const [i, world] of game.WORLDS.entries()) {
     for (const part of ['animal', 'obstacle', 'back', 'front']) assert.equal(typeof world[part], 'function', `${world.name} needs ${part}`);
+    assert.equal(typeof game.run('SNACKS')[world.snack]?.draw, 'function', `${world.name} needs a snack`);
     assert.ok(world.twist.says && Object.keys(world.twist).length > 1, `${world.name} needs a twist`);
     assert.equal(typeof game.run('sound')[world.landing], 'function', `${world.name} needs a landing sound`);
     game.run(`G.mode = 'over'; start(true); G.world = ${i}; G.pillars = []; G.made = 0; addPillar(200)`);
@@ -193,6 +195,84 @@ for (const [name, saved] of [['with twists', {}], ['in the original game', { 'un
   });
 }
 
+// Puts a snack right on the animal in one world, and lets it eat.
+const feed = game => game.run(`G.snacks = [{ x: flyerX(), y: G.y, world: G.world }]; step(STEP)`);
+
+test('a snack gives 2 points and one level of chonk, once, in every world', () => {
+  for (const [i, world] of loadGame().WORLDS.entries()) {
+    const game = loadGame();
+    game.run(`G.world = ${i}; press()`);
+    feed(game);
+    game.run('step(STEP); draw()');
+    assert.deepEqual([game.G.score, game.G.chonk, game.G.snacks.length], [2, 1, 0], world.name);
+    assert.equal(game.elements.score.textContent, 2);
+  }
+});
+
+test('chonk makes the animal bigger and heavier, up to a limit', () => {
+  const game = loadGame();
+  game.run('G.world = 2; press()');
+  const size = game.run('hitY()'), max = game.run('CHONK_MAX');
+  for (let i = 0; i < max + 2; i++) feed(game);
+  assert.equal(game.G.chonk, max);
+  assert.equal(game.G.score, (max + 2) * 2, 'a full animal still gets the points');
+  game.run('G.girth = G.chonk');
+  assert.ok(game.run('hitY()') > size * 1.3);
+  const fall = girth => game.run(`G.y = 200; G.vy = 0; G.chonk = G.girth = ${girth}; step(STEP); G.vy`);
+  assert.ok(fall(max) > fall(0) * 1.2);
+});
+
+test('every third gap without a snack takes one level off, and a snack starts the count again', () => {
+  const game = loadGame();
+  game.run('press(); G.chonk = 2; digest(); digest()');
+  assert.equal(game.G.chonk, 2);
+  feed(game);
+  game.run('digest(); digest()');
+  assert.equal(game.G.chonk, 3);
+  game.run('digest()');
+  assert.equal(game.G.chonk, 2);
+  game.run('for (let i = 0; i < 20; i++) digest()');
+  assert.equal(game.G.chonk, 0);
+});
+
+test('the fullest animal can still beat the gaps: 100 obstacles, 20 times', () => {
+  for (let i = 0; i < 20; i++) {
+    const game = loadGame();
+    game.run('press(); digest = () => {}; G.chonk = CHONK_MAX');
+    playUntil(game, 100);
+    assert.equal(game.G.score, 100, `crashed in ${game.WORLDS[game.G.world].name}`);
+  }
+});
+
+test('snacks are a detour, never follow each other directly, and stay clear of the clouds', () => {
+  const game = loadGame();
+  game.run('press(); G.snacks = []; for (let i = 0; i < 400; i++) addPillar(G.pillars.at(-1).x + SPACING)');
+  const { snacks, seams, pillars } = game.G;
+  assert.ok(snacks.length > 100);
+  for (const [i, s] of snacks.entries()) {
+    const next = pillars.findIndex(p => p.x > s.x), line = (pillars[next - 1].mid + pillars[next].mid) / 2;
+    assert.ok(Math.abs(s.y - line) > game.run('HIT_RY * (1 + TALLER * CHONK_MAX) + SNACK_R'), 'out of the way of the straight line');
+    assert.ok(s.y >= 60 && s.y <= game.run('SEA') - 60);
+    assert.equal(s.world, pillars[next].world);
+    assert.ok(!i || s.x - snacks[i - 1].x > 500);
+    assert.ok(seams.every(c => Math.abs(c.x - s.x) > 100));
+  }
+});
+
+test('a new run starts slim, and so does the title after changing the setting', () => {
+  const game = loadGame();
+  game.run('press()');
+  feed(game); feed(game);
+  wait(game, 4);
+  assert.equal(game.G.mode, 'over');
+  assert.ok(game.G.girth > 1, 'still round on the score card');
+  game.elements.twists.react.click();
+  assert.deepEqual([game.G.chonk, game.G.girth, game.G.snacks.length], [0, 0, 0]);
+  game.elements.twists.react.click();
+  game.run('G.chonk = G.girth = 3; start(true)');
+  assert.deepEqual([game.G.chonk, game.G.girth], [0, 0]);
+});
+
 // Drops the animal through open air in one world for a while, and says how far it fell.
 function drop(world, saved = {}) {
   const game = loadGame({ ...saved });
@@ -249,10 +329,12 @@ test('mud never lands on the pig or hides a whole gap, and washes off', () => {
   assert.ok(game.G.mud.length < 3);
 });
 
-test('without twists nothing sways, blows or splats, and nothing is announced', () => {
+test('without twists nothing sways, blows, splats or tempts, and nothing is announced', () => {
   const game = loadGame({ 'unlikely-flyers-twists': 'off' });
   game.run('press()');
+  assert.equal(game.elements.chonk.hidden, true);
   for (let n = 1; n <= 50; n++) {
+    assert.equal(game.G.snacks.length, 0);
     playUntil(game, n);
     assert.equal(game.G.gust, null);
     assert.equal(game.G.mud.length, 0);

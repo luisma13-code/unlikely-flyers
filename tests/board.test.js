@@ -46,6 +46,8 @@ test('a score that came too fast does not count', async () => {
   const { play } = await newBoard();
   assert.equal(play('a', 100, 10).counted, false);
   assert.equal(play('a', 100, 155).counted, true);
+  assert.equal(play('a', 100, 70, true).counted, false);
+  assert.equal(play('a', 100, 80, true).counted, true, 'snacks make points come faster with twists');
 });
 
 test('a score needs its own unused ticket', async () => {
@@ -115,8 +117,10 @@ test('a bad name already on the board comes off, and its score waits for a new o
 });
 
 test('the speed check matches the real game', async () => {
-  const { SECONDS_PER_POINT } = await import('../src/board.js');
+  const { secondsPerPoint } = await import('../src/board.js');
   const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
   const number = name => Number(html.match(new RegExp(`\\b${name} = (\\d+)`))[1]);
-  assert.equal(SECONDS_PER_POINT, number('SPACING') / number('SPEED'));
+  const gap = number('SPACING') / number('SPEED');
+  assert.equal(secondsPerPoint(false), gap);
+  assert.equal(secondsPerPoint(true), gap / (1 + number('SNACK_POINTS') / 2), 'at most one snack every second gap');
 });

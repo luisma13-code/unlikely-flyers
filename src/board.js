@@ -2,8 +2,10 @@
 // `sql` is a small SQLite database: sql.exec(query, ...values).toArray() gives back rows.
 import { tidyName, isAllowed } from './names.js';
 
-// How long the game takes to score a point: the distance between obstacles over their speed, as in public/index.html.
-export const SECONDS_PER_POINT = 270 / 175;
+// The quickest the game can score, with the numbers from public/index.html: the time between two gaps is their distance
+// over their speed. A gap is 1 point. With twists, a snack worth 2 can follow every second gap, so a gap brings up to 2.
+const SECONDS_PER_GAP = 270 / 175;
+export const secondsPerPoint = twists => SECONDS_PER_GAP / (twists ? 2 : 1);
 const GRACE = 3;                                                  // seconds of slow connection to forgive
 const RUN_LASTS = 24 * 60 * 60 * 1000;                            // a run not finished within a day is forgotten
 const SHOWN = 10;
@@ -39,7 +41,7 @@ export class Board {
     const now = this.clock();
     const [ticket] = this.sql.exec('DELETE FROM runs WHERE id = ? AND player = ? RETURNING started', run, player).toArray();
     const counted = !!ticket && Number.isInteger(score) && score > 0 &&
-      now - ticket.started < RUN_LASTS && (now - ticket.started) / 1000 + GRACE >= score * SECONDS_PER_POINT;
+      now - ticket.started < RUN_LASTS && (now - ticket.started) / 1000 + GRACE >= score * secondsPerPoint(twists);
     if (counted) {
       const [table, id] = twists ? ['twist_scores', 'player'] : ['players', 'id'];
       this.sql.exec(`INSERT INTO ${table} (${id}, score, at) VALUES (?, ?, ?)
