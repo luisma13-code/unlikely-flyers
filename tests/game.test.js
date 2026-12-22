@@ -17,7 +17,7 @@ function loadGame(saved = {}, server) {
   const elements = {};
   const element = id => ({
     hidden: new RegExp(`id="${id}"[^>]* hidden`).test(html), textContent: '', style: {}, attributes: {}, clientWidth: 390, clientHeight: 844,
-    addEventListener() {}, getContext: () => anything(),
+    react: {}, addEventListener(type, react) { this.react[type] = react; }, getContext: () => anything(),
     setAttribute(name, value) { this.attributes[name] = value; },
     focus() {}, blur() {}, replaceChildren(...rows) { this.children = rows; }, append(...parts) { this.children = parts; },
     cloneNode: () => element(id), replaceWith(next) { elements[id] = next; }
@@ -35,7 +35,7 @@ function loadGame(saved = {}, server) {
     localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = String(v); } },
     matchMedia: query => ({ matches: query.includes('coarse') }),                    // a phone
     ResizeObserver: class { observe() {} },
-    requestAnimationFrame() {}, addEventListener() {}, navigator: {}, devicePixelRatio: 1
+    requestAnimationFrame() {}, addEventListener() {}, scrollTo() {}, navigator: {}, devicePixelRatio: 1
   });
   vm.runInContext(script, browser);
   const read = code => vm.runInContext(code, browser);
@@ -221,4 +221,27 @@ test('without a connection the game plays as normal and hides the leaderboard', 
   assert.equal(game.G.mode, 'over');
   assert.equal(game.elements.trophy.hidden, true);
   assert.equal(game.elements.standing.hidden, true);
+});
+
+test('a refused name is explained, and what you typed stays', async () => {
+  const table = { total: 0, rows: [], you: { name: null, score: 0 } };
+  const game = loadGame({}, action => action === 'rename' ? { refused: true, ...table } : table);
+  await replies();
+  game.run('openBoard()');
+  await replies();
+  game.elements.name.value = 'something rude';
+  await game.elements.naming.react.submit({ preventDefault() {} });
+  assert.match(game.elements.note.textContent, /pick another/);
+  assert.equal(game.elements.note.hidden, false);
+  assert.equal(game.elements.name.value, 'something rude');
+});
+
+test('nothing behind the open leaderboard can be reached', async () => {
+  const game = loadGame({}, () => ({ total: 0, rows: [], you: { name: null, score: 0 } }));
+  await replies();
+  const behind = () => ['title', 'over', 'buttons'].map(id => game.elements[id].inert);
+  game.run('openBoard()');
+  assert.deepEqual(behind(), [true, true, true]);
+  game.run('closeBoard()');
+  assert.deepEqual(behind(), [false, false, false]);
 });

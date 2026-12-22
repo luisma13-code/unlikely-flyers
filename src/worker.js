@@ -15,6 +15,7 @@ export class Leaderboard extends DurableObject {
 }
 
 const ACTIONS = { '/api/start': 'start', '/api/finish': 'finish', '/api/rename': 'rename', '/api/show': 'show' };
+const LIMIT = 1000;                                               // bytes in a request; the game sends about 150
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 export default {
@@ -24,12 +25,26 @@ export default {
     if (request.method !== 'POST') return new Response('Use POST', { status: 405, headers: { allow: 'POST' } });
     // Browsers won't let another website send this type without permission, which this server never gives.
     if (request.headers.get('content-type') !== 'application/json') return new Response('Send JSON', { status: 415 });
-    if (!(Number(request.headers.get('content-length')) <= 1000)) return new Response('Too long', { status: 413 });
 
-    const body = await request.json().catch(() => null);
-    if (!ID.test(body?.player)) return new Response('Bad request', { status: 400 });
+    const text = await readUpTo(LIMIT, request.body);
+    if (text === null) return new Response('Too long', { status: 413 });
+    const body = parse(text);
+    if (typeof body?.player !== 'string' || !ID.test(body.player)) return new Response('Bad request', { status: 400 });
 
     const leaderboard = ctx.exports.Leaderboard.getByName('main');
     return Response.json(await leaderboard[ACTIONS[url.pathname]](body), { headers: { 'cache-control': 'no-store' } });
   }
 };
+
+// Counts the bytes as they arrive, since a request doesn't have to say how long it is. Gives null if there are too many.
+async function readUpTo(limit, stream) {
+  const decoder = new TextDecoder();
+  let text = '', size = 0;
+  for await (const chunk of stream ?? []) {
+    size += chunk.byteLength;
+    if (size > limit) return null;                                  // leaving the loop also stops the upload
+    text += decoder.decode(chunk, { stream: true });
+  }
+  return text + decoder.decode();
+}
+function parse(text) { try { return JSON.parse(text); } catch { return null; } }

@@ -17,7 +17,7 @@ async function newBoard() {
     clock.now += seconds * 1000;
     return board.finish(player, run, score);
   };
-  return { board, clock, play };
+  return { board, clock, play, reopen: () => new Board(sql, () => clock.now) };
 }
 
 test('players are ranked by their best score, and ids stay private', async () => {
@@ -71,12 +71,24 @@ test('far down the board, you still see yourself and whoever is just ahead', asy
   assert.equal(seen.total, 15);
 });
 
-test('names are tidied', async () => {
-  const { tidyName } = await import('../src/board.js');
-  assert.equal(tidyName('  Ana \n  Maria '), 'Ana Maria');
-  assert.equal(tidyName('x'.repeat(50)).length, 16);
-  assert.equal(tidyName('\u202e\u200b'), '');
-  assert.equal(tidyName({}), '');
+test('a name that is not allowed changes nothing', async () => {
+  const { board } = await newBoard();
+  board.rename('a', 'Ana');
+  for (const name of ['fuck', 'www.spam', '...', undefined]) {
+    const seen = board.rename('a', name);
+    assert.equal(seen.refused, true);
+    assert.equal(seen.you.name, 'Ana');
+  }
+  assert.equal(board.rename('a', 'Bea').refused, undefined);
+});
+
+test('a bad name already on the board comes off, and its score waits for a new one', async () => {
+  const { board, play, reopen } = await newBoard();
+  board.rename('a', 'Ana'); play('a', 5); play('b', 9);
+  board.sql.exec("UPDATE players SET name = 'fuck' WHERE id = 'b'");
+  const again = reopen();
+  assert.deepEqual(again.show('b').rows.map(r => r.name), ['Ana']);
+  assert.deepEqual(again.rename('b', 'Ben').rows.map(r => [r.name, r.score]), [['Ben', 9], ['Ana', 5]]);
 });
 
 test('the speed check matches the real game', async () => {
