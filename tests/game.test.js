@@ -22,9 +22,9 @@ function loadGame(saved = {}, server) {
     focus() {}, blur() {}, replaceChildren(...rows) { this.children = rows; }, append(...parts) { this.children = parts; },
     cloneNode: () => element(id), replaceWith(next) { elements[id] = next; }
   });
-  const body = element(), sent = [];
+  const body = element(), sent = [], listeners = {};
   const browser = vm.createContext({
-    document: { getElementById: id => elements[id] ??= element(id), body, documentElement: element(), addEventListener() {}, hidden: false, createElement: () => element() },
+    document: { getElementById: id => elements[id] ??= element(id), body, documentElement: element(), addEventListener(type, react) { listeners[type] = react; }, hidden: false, createElement: () => element() },
     crypto: { randomUUID: () => 'made-up-id' }, AbortSignal: { timeout() {} },
     fetch: async (address, { body }) => {
       const action = address.replace('/api/', ''), news = JSON.parse(body);
@@ -40,7 +40,7 @@ function loadGame(saved = {}, server) {
   });
   vm.runInContext(script, browser);
   const read = code => vm.runInContext(code, browser);
-  return { G: read('G'), WORLDS: read('WORLDS'), run: read, saved, elements, body, sent };
+  return { G: read('G'), WORLDS: read('WORLDS'), run: read, saved, elements, body, sent, listeners };
 }
 const replies = () => new Promise(done => setImmediate(done));                   // lets the pretend server answer
 const wait = (game, seconds) => { for (let i = 0; i < seconds * 120; i++) game.run('step(STEP)'); };
@@ -166,6 +166,17 @@ test('spare picture behind a phone\'s bars does not change the size of the world
   assert.ok(Math.abs(game.run('scale') - size) < .01, 'the world should stay as tall');
   assert.ok(game.run('up') > 0 && game.run('down') > 0, 'there should be picture above and below');
   assert.equal(game.run('scrollY'), 120, 'the page should rest on the game');
+});
+
+test('a sliding finger cannot drag the page, only the leaderboard list', () => {
+  const { listeners } = loadGame();
+  const slide = place => {
+    let stopped = false;
+    listeners.touchmove({ cancelable: true, target: { closest: name => name === place }, preventDefault() { stopped = true; } });
+    return stopped;
+  };
+  assert.equal(slide('#stage'), true);
+  assert.equal(slide('#rows'), false);
 });
 
 test('movement is even from picture to picture, on slow and fast screens', () => {

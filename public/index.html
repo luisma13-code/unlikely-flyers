@@ -38,11 +38,12 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 @supports(-webkit-touch-callout:none){
   @media not (display-mode:browser){#edge-top,#edge-bottom{display:block}}
   /* In an iPhone browser the picture is taller than the screen, so its spare sky and ground show behind the clock and
-     the address bar. The page rests scrolled down by --up, which lines the game itself up with the clear part. */
+     the address bar. The page rests scrolled down by --up, which lines the game itself up with the clear part.
+     svh is the height with Safari's bars at full size: it stays put when they shrink, so the game never changes size mid-run. */
   @media (display-mode:browser){
     :root{--up:200px;--down:200px}
-    body{height:calc(100% + var(--up) + var(--down));overflow:visible}
-    main{position:absolute;top:var(--up);left:0;right:0;overflow:visible}
+    body{height:calc(100svh + var(--up) + var(--down));overflow:visible}
+    main{position:absolute;top:var(--up);left:0;right:0;height:100svh;overflow:visible}
     canvas{top:calc(-1*var(--up));height:calc(100% + var(--up) + var(--down))}
     #board{box-shadow:0 0 0 200px rgb(18 50 74/.45)}                    /* dims the spare picture too */
   }
@@ -932,6 +933,8 @@ addEventListener('keydown', e => {
 $('again').addEventListener('click', e => { e.currentTarget.blur(); press(); });
 $('pause').addEventListener('click', e => { e.currentTarget.blur(); pause(); });
 $('mute').addEventListener('click', e => { e.currentTarget.blur(); sound.on = !sound.on; store.set('happy-walrus-sound', sound.on ? 'on' : 'off'); sound.wake(); ui(); });
+// A finger that slides a little while tapping must not drag the page along. Safari doesn't always obey touch-action alone.
+document.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('#rows')) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
 // The bars above and below the game on a phone take on the sky and ground of the world the animal is in.
@@ -961,7 +964,9 @@ function frame(now) {
 }
 const watcher = new ResizeObserver(resize); watcher.observe(canvas);
 history.scrollRestoration = 'manual';
-addEventListener('scroll', settle); addEventListener('pageshow', settle);
+// Correct the page once it has stopped moving: correcting it during the movement makes the screen shake.
+let moving = 0; addEventListener('scroll', () => { clearTimeout(moving); moving = setTimeout(settle, 120); });
+addEventListener('pageshow', settle);
 G.world = randomWorld();
 edges(); resize(); ui(); requestAnimationFrame(t => { last = t; frame(t); });
 ask('show').then(update);
