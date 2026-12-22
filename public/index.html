@@ -34,7 +34,7 @@ h1{font-size:clamp(40px,min(13vw,12vh),92px)}
 section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none;padding:calc(var(--t) + 56px) var(--r) calc(var(--b) + 10px) var(--l)}
 /* iPhone browsers colour their bars from thin strips like these. Everywhere else they stay hidden. */
 #edge-top,#edge-bottom{position:fixed;left:0;right:0;height:12px;display:none}
-#edge-top{top:0}#edge-bottom{bottom:0}
+#edge-top{top:-9px}#edge-bottom{bottom:0}                             /* the top one hangs off the screen, so only 3px of it shows */
 @supports(-webkit-touch-callout:none){#edge-top,#edge-bottom{display:block}}
 #title{justify-content:space-between}
 #title p,#paused p{margin:0;background:var(--snow);border-radius:99px;padding:9px 22px}
@@ -113,6 +113,7 @@ const SPEED = 175, GAP = 172;                                     // the same al
 const $ = id => document.getElementById(id);
 const canvas = $('c'), ctx = canvas.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const phone = matchMedia('(pointer: coarse)');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -274,6 +275,7 @@ function gradients() {
     hull: fade(0, 0, PILLAR_W, 0, [[0, '#ffffff'], [.5, '#dcdff0'], [1, '#9298c2']]),
     bark: fade(0, 0, PILLAR_W, 0, [[0, '#d8a06f'], [.5, '#b0744a'], [1, '#7f4c33']])
   };
+  for (const { name, edges: [sky] } of WORLDS) paint[name + 'Haze'] = fade(0, 0, 0, HAZE, [[0, sky], [.15, sky + 'e6'], [.55, sky + '66'], [1, sky + '00']]);
 }
 function cloud(x, y, s) {
   shape('#ffffffc0', () => { for (const [a, b, r] of [[0, 0, 22], [26, -12, 28], [58, -4, 24], [82, 4, 16]]) { ctx.moveTo(x + (a + r) * s, y + b * s); ctx.arc(x + a * s, y + b * s, r * s, 0, 7); } ctx.rect(x, y, 82 * s, 20 * s); });
@@ -760,6 +762,9 @@ const WORLDS = [
   }
 ];
 // Draws a layer of every world on screen, each clipped to its own side of the cloud border.
+// On phones the bar above the game has the colour of the sky, so obstacles fade into the sky instead of being cut off by it.
+const HAZE = 60;
+for (const world of WORLDS) world.haze = () => { ctx.fillStyle = paint[world.name + 'Haze']; ctx.fillRect(-10, -10, G.W + 20, HAZE + 10); };
 function eachWorld(layer) {
   const s = G.seams.find(s => s.x < G.W + 20);
   if (!s) return WORLDS[G.seams[0]?.from ?? G.world][layer]();
@@ -779,6 +784,7 @@ function draw() {
   for (const p of G.pillars) WORLDS[p.world].obstacle(p);
   const seams = G.seams.filter(s => s.x < G.W + 100);
   if (G.mode !== 'over') for (const s of seams) border(s.x);
+  if (phone.matches) eachWorld('haze');
   flyer();
   eachWorld('front');
   for (const s of seams) border(s.x, G.mode === 'over' ? -10 : SEA + 20);          // cover the join in the ground too

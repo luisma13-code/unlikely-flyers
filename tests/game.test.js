@@ -33,7 +33,7 @@ function loadGame(saved = {}, server) {
       return { ok: true, json: async () => server(action, news) };
     },
     localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = String(v); } },
-    matchMedia: () => ({ matches: false }),
+    matchMedia: query => ({ matches: query.includes('coarse') }),                    // a phone
     ResizeObserver: class { observe() {} },
     requestAnimationFrame() {}, addEventListener() {}, navigator: {}, devicePixelRatio: 1
   });
