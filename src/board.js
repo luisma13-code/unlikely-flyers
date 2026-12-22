@@ -1,5 +1,6 @@
 // The rules of the leaderboard, and nothing about Cloudflare, so the tests can run it on their own.
 // `sql` is a small SQLite database: sql.exec(query, ...values).toArray() gives back rows.
+import { tidyName, isAllowed } from './names.js';
 
 // How long the game takes to score a point: the distance between obstacles over their speed, as in public/index.html.
 export const SECONDS_PER_POINT = 270 / 175;
@@ -13,6 +14,10 @@ export class Board {
     this.clock = clock;
     sql.exec(`CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, name TEXT, score INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)`);
     sql.exec(`CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, player TEXT NOT NULL, started INTEGER NOT NULL)`);
+    // Names from before a word was blocked come off the board. The score stays, and counts again under a new name.
+    for (const { id, name } of sql.exec('SELECT id, name FROM players WHERE name IS NOT NULL').toArray()) {
+      if (!isAllowed(name)) sql.exec('UPDATE players SET name = NULL WHERE id = ?', id);
+    }
   }
 
   // A run begins: note the time, and hand out a ticket that is good for one score.
@@ -36,12 +41,12 @@ export class Board {
     return { counted, ...this.show(player) };
   }
 
+  // A name that isn't allowed changes nothing, and the game asks for another.
   rename(player, name) {
     const tidy = tidyName(name);
-    if (tidy) {
-      this.sql.exec(`INSERT INTO players (id, name, at) VALUES (?, ?, ?)
-        ON CONFLICT (id) DO UPDATE SET name = excluded.name`, player, tidy, this.clock());
-    }
+    if (!isAllowed(tidy)) return { refused: true, ...this.show(player) };
+    this.sql.exec(`INSERT INTO players (id, name, at) VALUES (?, ?, ?)
+      ON CONFLICT (id) DO UPDATE SET name = excluded.name`, player, tidy, this.clock());
     return this.show(player);
   }
 
@@ -62,10 +67,4 @@ export class Board {
       you: { name: me?.name ?? null, score: me?.score ?? 0 }
     };
   }
-}
-
-// Up to 16 characters, without line breaks or invisible characters.
-export function tidyName(name) {
-  if (typeof name !== 'string') return '';
-  return [...name.normalize('NFC').replace(/\s+/g, ' ').replace(/\p{C}/gu, '').trim()].slice(0, 16).join('').trim();
 }

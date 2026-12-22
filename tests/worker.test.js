@@ -1,0 +1,68 @@
+// Run with: node --test
+// Sends real requests to src/worker.js, with a small stand-in for the part of Cloudflare it needs.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { registerHooks } = require('node:module');
+const { DatabaseSync } = require('node:sqlite');
+
+registerHooks({
+  resolve: (name, context, next) => name === 'cloudflare:workers'
+    ? { url: 'data:text/javascript,export class DurableObject {}', shortCircuit: true } : next(name, context)
+});
+
+const ANA = '11111111-1111-4111-8111-111111111111';
+
+async function newServer() {
+  const { default: worker, Leaderboard } = await import('../src/worker.js');
+  const db = new DatabaseSync(':memory:');
+  const sql = { exec(query, ...values) { const rows = db.prepare(query).all(...values); return { toArray: () => rows }; } };
+  const leaderboard = new Leaderboard({ storage: { sql } }, {});
+  const ctx = { exports: { Leaderboard: { getByName: () => leaderboard } } };
+  return (action, body, { method = 'POST', type = 'application/json' } = {}) => worker.fetch(new Request('https://game.test' + action, {
+    method, headers: { 'content-type': type }, body: method === 'GET' ? undefined : body, duplex: 'half'
+  }), {}, ctx);
+}
+
+test('a player can join, start a run and finish it', async () => {
+  const send = await newServer();
+  const ask = async (action, more) => (await send('/api/' + action, JSON.stringify({ player: ANA, ...more }))).json();
+  assert.equal((await ask('rename', { name: 'Ana' })).you.name, 'Ana');
+  const { run } = await ask('start');
+  const news = await ask('finish', { run, score: 1 });
+  assert.equal(news.counted, true);
+  assert.deepEqual(news.rows, [{ rank: 1, name: 'Ana', score: 1, you: true }]);
+  assert.equal((await ask('show')).total, 1);
+});
+
+test('only the four actions exist, and only as JSON sent with POST', async () => {
+  const send = await newServer(), body = JSON.stringify({ player: ANA });
+  assert.equal((await send('/api/other', body)).status, 404);
+  assert.equal((await send('/api/constructor', body)).status, 404);
+  assert.equal((await send('/api/show', body, { method: 'GET' })).status, 405);
+  assert.equal((await send('/api/show', body, { type: 'text/plain' })).status, 415);
+});
+
+test('a player id must be text in the right format', async () => {
+  const send = await newServer();
+  for (const player of [[ANA], { id: ANA }, ANA + 'x', '', 7, null, undefined]) {
+    assert.equal((await send('/api/show', JSON.stringify({ player }))).status, 400, JSON.stringify(player));
+  }
+  for (const body of ['null', 'not json', '']) assert.equal((await send('/api/show', body)).status, 400, body);
+});
+
+test('a long request is refused, even if it hides its size', async () => {
+  const send = await newServer(), long = JSON.stringify({ player: ANA, name: 'x'.repeat(5000) });
+  assert.equal((await send('/api/rename', long)).status, 413);
+  let sent = 0;
+  const endless = new ReadableStream({ pull(controller) { sent += 500; controller.enqueue(new Uint8Array(500).fill(120)); } });
+  assert.equal((await send('/api/rename', endless)).status, 413);
+  assert.ok(sent < 5000, 'the server should stop reading early');
+});
+
+test('a name in any language arrives whole, even when it is split between two packets', async () => {
+  const send = await newServer();
+  const bytes = new TextEncoder().encode(JSON.stringify({ player: ANA, name: 'Мария' }));
+  const cut = bytes.indexOf(0xd0) + 1;
+  const parts = new ReadableStream({ start(c) { c.enqueue(bytes.slice(0, cut)); c.enqueue(bytes.slice(cut)); c.close(); } });
+  assert.equal((await (await send('/api/rename', parts)).json()).you.name, 'Мария');
+});

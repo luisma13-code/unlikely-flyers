@@ -26,6 +26,7 @@ This stops made-up scores sent in an instant. It can't stop someone patient who 
 
 - `src/worker.js` receives the requests. It runs on Cloudflare Workers and keeps the scores in a Durable Object, a small program with its own SQLite database.
 - `src/board.js` holds the rules and the database queries.
+- `src/names.js` turns away rude names, adverts and blank names. The words are in `src/blocked-words.js`. Blocking a new one also takes names that use it off the board.
 
 If the server can't be reached, the game plays on without a leaderboard. Each preview gets its own empty one, so testing never touches the real scores.
 
@@ -37,7 +38,7 @@ With [Node.js](https://nodejs.org) 22.19 or newer installed, run this in the pro
 node --test
 ```
 
-The tests load the real game with a pretend browser around it and play it, and try the leaderboard's rules on a database in memory. There are no packages to install.
+The tests load the real game with a pretend browser around it and play it, and try the leaderboard's rules on a database in memory. There are no packages to install. GitHub runs them on every pull request too.
 
 ## Make a change
 

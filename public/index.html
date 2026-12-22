@@ -86,13 +86,13 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
       <button id="again">Flap again</button>
     </div>
   </section>
-  <nav>
+  <nav id="buttons">
     <button id="trophy" aria-label="Leaderboard" hidden><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5a3.5 3.5 0 0 0 4 4M17 6h3.5a3.5 3.5 0 0 1-4 4M12 15v5M8 20h8"/></svg></button>
     <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
     <button id="mute" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path id="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path id="cross" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
   </nav>
   <section id="board" hidden>
-    <div class="card" id="board-card" role="dialog" aria-labelledby="board-title" tabindex="-1">
+    <div class="card" id="board-card" role="dialog" aria-modal="true" aria-labelledby="board-title" tabindex="-1">
       <h2 id="board-title">Leaderboard</h2>
       <form id="naming"><input id="name" aria-label="Your name" placeholder="Your name" maxlength="16" autocomplete="nickname" enterkeyhint="done" required><button id="save">Join</button></form>
       <p id="note" role="status" hidden></p>
@@ -783,8 +783,8 @@ function draw() {
   eachWorld('back');
   for (const p of G.pillars) WORLDS[p.world].obstacle(p);
   const seams = G.seams.filter(s => s.x < G.W + 100);
+  if (phone.matches) eachWorld('haze');                                            // before the clouds, which cover the line between two skies
   if (G.mode !== 'over') for (const s of seams) border(s.x);
-  if (phone.matches) eachWorld('haze');
   flyer();
   eachWorld('front');
   for (const s of seams) border(s.x, G.mode === 'over' ? -10 : SEA + 20);          // cover the join in the ground too
@@ -883,17 +883,21 @@ function showRows() {
   note(table.rows.length ? '' : 'Nobody here yet. Be the first!');
 }
 function note(text) { $('note').textContent = text; $('note').hidden = !text; }
+// While the leaderboard is open, the keyboard and screen readers can't reach what is behind it.
+function showBoard(open) { $('board').hidden = !open; for (const id of ['title', 'over', 'buttons']) $(id).inert = open; }
 function openBoard() {
-  $('board').hidden = false; $('name').value = table.you.name || '';
+  showBoard(true); $('name').value = table.you.name || '';
   showRows(); $('board-card').focus();
   if (unsent && !sending) send(unsent); else if (!sending) ask('show').then(update);
 }
-function closeBoard() { document.activeElement?.blur(); $('board').hidden = true; scrollTo(0, 0); }      // the keyboard can leave the page moved
+function closeBoard() { document.activeElement?.blur(); showBoard(false); scrollTo(0, 0); }      // the keyboard can leave the page moved
 $('naming').addEventListener('submit', async e => {
   e.preventDefault(); $('name').blur();
   const news = await ask('rename', { name: $('name').value });
   update(news);
-  if (news) $('name').value = news.you.name || ''; else note("That didn't save. Please try again.");
+  if (!news) note("That didn't save. Please try again.");
+  else if (news.refused) note("That name can't go on the board. Please pick another.");
+  else $('name').value = news.you.name || '';
 });
 for (const id of ['trophy', 'standing']) $(id).addEventListener('click', openBoard);
 $('close').addEventListener('click', closeBoard);
