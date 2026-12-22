@@ -4,11 +4,11 @@ A one-button browser game where animals that have no business flying do it anywa
 
 ## Play
 
-Open `index.html` in any modern browser. Tap, click or press space to flap. `P` pauses and `M` mutes.
+Open `public/index.html` in any modern browser. Tap, click or press space to flap. `P` pauses and `M` mutes.
 
 ## How it is built
 
-The whole game is `index.html`: HTML and CSS for the page, and plain JavaScript drawing on a canvas. There is nothing to install or build. The art and sounds are made in code.
+The whole game is `public/index.html`: HTML and CSS for the page, and plain JavaScript drawing on a canvas. There is nothing to install or build. The art and sounds are made in code.
 
 - **Tuning:** gravity, speed and gap size are constants at the top of the script.
 - **Worlds:** each entry in the `WORLDS` list has its own scenery, obstacle and animal. Add an entry to add a world.
@@ -22,3 +22,14 @@ node --test
 ```
 
 The tests load the real game with a pretend browser around it and play it. There are no packages to install.
+
+## Put it online
+
+The game is hosted on Cloudflare Workers. `wrangler.jsonc` holds the settings, and only the `public` folder goes online.
+
+```bash
+npx wrangler dev      # try it at http://localhost:8787
+npx wrangler deploy   # update the live game
+```
+
+Wrangler needs Node.js 22.19 or newer.

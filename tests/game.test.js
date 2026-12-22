@@ -1,12 +1,12 @@
 // Run with: node --test
-// Loads the real game from index.html with a pretend browser around it, then plays it.
+// Loads the real game from public/index.html with a pretend browser around it, then plays it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 
 // Stands in for anything the game draws with: every property is a function that returns another one.
