@@ -12,10 +12,10 @@ async function newBoard() {
   const sql = { exec(query, ...values) { const rows = db.prepare(query).all(...values); return { toArray: () => rows }; } };
   const clock = { now: 1e12 };
   const board = new Board(sql, () => clock.now);
-  const play = (player, score, seconds = score * 2) => {
+  const play = (player, score, seconds = score * 2, twists = false) => {
     const { run } = board.start(player);
     clock.now += seconds * 1000;
-    return board.finish(player, run, score);
+    return board.finish(player, run, score, twists);
   };
   return { board, clock, play, reopen: () => new Board(sql, () => clock.now) };
 }
@@ -69,6 +69,29 @@ test('far down the board, you still see yourself and whoever is just ahead', asy
   const seen = board.show('p15');
   assert.deepEqual(seen.rows.map(r => r.rank), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15]);
   assert.equal(seen.total, 15);
+});
+
+test('the twists have their own board, with the same names', async () => {
+  const { board, play } = await newBoard();
+  board.rename('a', 'Ana'); board.rename('b', 'Ben');
+  play('a', 9); play('b', 5);
+  assert.equal(board.show('a', true).rows.length, 0);
+  assert.deepEqual(play('b', 7, 14, true).rows, [{ rank: 1, name: 'Ben', score: 7, you: true }]);
+  play('b', 3, 6, true);
+  assert.equal(board.show('b', true).you.score, 7, 'only the best counts');
+  assert.deepEqual(board.show('a').rows.map(r => [r.name, r.score]), [['Ana', 9], ['Ben', 5]]);
+  play('c', 8, 16, true);
+  assert.deepEqual(board.rename('c', 'Cy', true).rows.map(r => r.name), ['Cy', 'Ben'], 'a score from before the name');
+});
+
+test('scores from before the twists stay on the original board', async () => {
+  const { Board } = await import('../src/board.js');
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE players (id TEXT PRIMARY KEY, name TEXT, score INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);
+    INSERT INTO players VALUES ('a', 'Ana', 31, 1)`);
+  const board = new Board({ exec(query, ...values) { const rows = db.prepare(query).all(...values); return { toArray: () => rows }; } });
+  assert.deepEqual(board.show('a').you, { name: 'Ana', score: 31 });
+  assert.deepEqual(board.show('a', true).you, { name: 'Ana', score: 0 });
 });
 
 test('a name that is not allowed changes nothing', async () => {

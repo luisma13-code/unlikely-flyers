@@ -10,6 +10,8 @@ A one-button browser game where animals that have no business flying do it anywa
 
 Tap, click or press space to flap. `P` pauses and `M` mutes.
 
+Each world has a twist: gusts in the Arctic, a heavy elephant, mud on the screen at the farm, moving vines in the jungle and low gravity in space. Turn them off in the settings to play the original game.
+
 To play from your own copy, open `public/index.html` in any modern browser. The leaderboard needs a server, so it stays hidden there.
 
 ## How it is built
@@ -17,12 +19,13 @@ To play from your own copy, open `public/index.html` in any modern browser. The 
 The game is `public/index.html`: HTML and CSS for the page, and plain JavaScript drawing on a canvas. There is nothing to install or build. The art and sounds are made in code.
 
 - **Tuning:** gravity, speed and gap size are constants at the top of the script.
-- **Worlds:** each entry in the `WORLDS` list has its own scenery, obstacle and animal. Add an entry to add a world.
+- **Worlds:** each entry in the `WORLDS` list has its own scenery, obstacle, animal and twist. Add an entry to add a world.
+- **Twists:** a world's `twist` lists only what is different there, such as `gravity: 900`. The game asks `rule('gravity')` as it runs and uses the usual number when there is no answer, which is always the case with twists off.
 - **Leaderboard:** the only part that needs a server. See below.
 
 ## Leaderboard
 
-Each browser makes up a secret id and keeps it, so there are no accounts or passwords. The id, the name a player types and their best score are all that is stored.
+Each browser makes up a secret id and keeps it, so there are no accounts or passwords. The id, the name a player types and their best scores are all that is stored. The game with twists and the original have separate boards.
 
 1. When a run starts, the game asks the server for a ticket, and the server notes the time.
 2. When the run ends, the game sends the ticket and the score.

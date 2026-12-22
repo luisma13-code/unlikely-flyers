@@ -32,6 +32,7 @@ test('a player can join, start a run and finish it', async () => {
   assert.equal(news.counted, true);
   assert.deepEqual(news.rows, [{ rank: 1, name: 'Ana', score: 1, you: true }]);
   assert.equal((await ask('show')).total, 1);
+  assert.equal((await ask('show', { twists: true })).total, 0, 'the twists have their own board');
 });
 
 test('only the four actions exist, and only as JSON sent with POST', async () => {
