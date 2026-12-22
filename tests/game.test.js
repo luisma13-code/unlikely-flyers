@@ -1,0 +1,141 @@
+// Run with: node --test
+// Loads the real game from index.html with a pretend browser around it, then plays it.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+
+// Stands in for anything the game draws with: every property is a function that returns another one.
+const anything = () => new Proxy(function () {}, { get: (_, key) => key === Symbol.toPrimitive ? () => 0 : anything(), set: () => true, apply: () => anything() });
+
+function loadGame(saved = {}) {
+  const elements = {};
+  const element = () => ({
+    hidden: false, textContent: '', style: {}, clientWidth: 390, clientHeight: 844,
+    addEventListener() {}, setAttribute() {}, getContext: () => anything()
+  });
+  const browser = vm.createContext({
+    document: { getElementById: id => elements[id] ??= element(), addEventListener() {}, hidden: false },
+    localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = String(v); } },
+    matchMedia: () => ({ matches: false }),
+    ResizeObserver: class { observe() {} },
+    requestAnimationFrame() {}, addEventListener() {}, navigator: {}, devicePixelRatio: 1
+  });
+  vm.runInContext(script, browser);
+  const read = code => vm.runInContext(code, browser);
+  return { G: read('G'), WORLDS: read('WORLDS'), run: read, saved, elements };
+}
+const wait = (game, seconds) => { for (let i = 0; i < seconds * 120; i++) game.run('step(STEP)'); };
+
+// Flaps whenever the animal sinks close to the bottom of the next gap.
+function playUntil(game, score) {
+  game.run(`while (G.mode === 'play' && G.score < ${score}) {
+    const next = G.pillars.find(p => p.x + PILLAR_W + 25 > flyerX());
+    if (G.y > next.bottom - 38 && G.vy > (G.y > next.bottom + 20 ? -250 : -100)) flap();
+    step(STEP);
+  }`);
+}
+
+test('the first tap starts a run', () => {
+  const game = loadGame();
+  assert.equal(game.G.mode, 'ready');
+  game.run('press()');
+  assert.equal(game.G.mode, 'play');
+});
+
+test('a flap goes up, then gravity wins', () => {
+  const game = loadGame();
+  game.run('press()');
+  const start = game.G.y;
+  wait(game, .2);
+  assert.ok(game.G.y < start, 'should rise after a flap');
+  wait(game, .8);
+  assert.ok(game.G.y > start, 'should fall without another flap');
+});
+
+test('hitting the ground ends the run', () => {
+  const game = loadGame();
+  game.run('press()');
+  wait(game, 2);
+  assert.equal(game.G.mode, 'over');
+  assert.equal(game.G.score, 0);
+});
+
+test('hitting an obstacle ends the run', () => {
+  const game = loadGame();
+  game.run('press()');
+  game.run('G.pillars[0].x = flyerX(); G.pillars[0].top = G.y + 100; G.pillars[0].bottom = G.y + 272; step(STEP)');
+  assert.equal(game.G.mode, 'fall');
+});
+
+test('each obstacle scores one point', () => {
+  const game = loadGame();
+  game.run('press()');
+  playUntil(game, 3);
+  assert.equal(game.G.score, 3);
+  assert.equal(game.G.pillars.filter(p => p.passed).length <= 3, true);
+  wait(game, 1 / 120);
+  assert.equal(game.G.score, 3, 'the same obstacle must not score twice');
+});
+
+test('pausing freezes the run and the next tap resumes it', () => {
+  const game = loadGame();
+  game.run('press(); pause()');
+  assert.equal(game.G.paused, true);
+  const y = game.G.y;
+  game.run('last = 0; frame(100)');
+  assert.equal(game.G.y, y);
+  game.run('press()');
+  assert.equal(game.G.paused, false);
+});
+
+test('a new best score is saved, and a lower score does not replace it', () => {
+  const game = loadGame();
+  game.run('press()');
+  playUntil(game, 2);
+  wait(game, 4);
+  assert.equal(game.G.mode, 'over');
+  const best = game.G.best;
+  assert.ok(best >= 2);
+  assert.equal(game.saved['happy-walrus-best'], String(best));
+  wait(game, 1);
+  game.run('press()');
+  wait(game, 2);
+  assert.equal(game.G.best, best);
+});
+
+test('every world is complete and draws in every mode', () => {
+  const game = loadGame();
+  for (const [i, world] of game.WORLDS.entries()) {
+    for (const part of ['animal', 'obstacle', 'back', 'front']) assert.equal(typeof world[part], 'function', `${world.name} needs ${part}`);
+    assert.equal(typeof game.run('sound')[world.landing], 'function', `${world.name} needs a landing sound`);
+    game.run(`G.mode = 'over'; start(true); G.world = ${i}; G.pillars = []; G.made = 0; addPillar(200)`);
+    for (const mode of ['ready', 'play', 'fall', 'over']) game.run(`G.mode = '${mode}'; draw()`);
+  }
+});
+
+test('from any starting world, a run can visit them all, one every 10 points', () => {
+  const count = loadGame().WORLDS.length;
+  for (let first = 0; first < count; first++) {
+    const game = loadGame();
+    game.run(`G.world = ${first}; press()`);
+    for (let n = 0; n < count; n++) {
+      playUntil(game, n * 10 + 5);
+      assert.equal(game.G.mode, 'play');
+      assert.equal(game.G.world, (first + n) % count);
+    }
+  }
+});
+
+test('the gaps can always be beaten: a simple bot clears 100 obstacles, 20 times', () => {
+  for (let i = 0; i < 20; i++) {
+    const game = loadGame();
+    game.run('press()');
+    playUntil(game, 100);
+    assert.equal(game.G.score, 100);
+  }
+});
