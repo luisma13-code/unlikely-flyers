@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // The name becomes part of the address: unlikely-flyers.<your-subdomain>.workers.dev
-  "name": "unlikely-flyers",
+  "name": "play",
   "compatibility_date": "2026-12-22",
   // Only files in this folder go online. The tests and README do not.
   "assets": { "directory": "./public" }
