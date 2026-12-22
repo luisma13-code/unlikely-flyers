@@ -15,7 +15,7 @@ const anything = () => new Proxy(function () {}, { get: (_, key) => key === Symb
 function loadGame(saved = {}) {
   const elements = {};
   const element = id => ({
-    hidden: false, textContent: '', style: {}, attributes: {}, clientWidth: 390, clientHeight: 844,
+    hidden: false, textContent: '', style: {}, attributes: {}, clientWidth: 390, clientHeight: 844, offsetTop: 0,
     addEventListener() {}, getContext: () => anything(),
     setAttribute(name, value) { this.attributes[name] = value; },
     cloneNode: () => element(id), replaceWith(next) { elements[id] = next; }
@@ -26,7 +26,8 @@ function loadGame(saved = {}) {
     localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = String(v); } },
     matchMedia: () => ({ matches: false }),
     ResizeObserver: class { observe() {} },
-    requestAnimationFrame() {}, addEventListener() {}, navigator: {}, devicePixelRatio: 1
+    requestAnimationFrame() {}, addEventListener() {}, navigator: {}, history: {}, devicePixelRatio: 1,
+    scrollY: 0, scrollTo(x, y) { browser.scrollY = y; }
   });
   vm.runInContext(script, browser);
   const read = code => vm.runInContext(code, browser);
@@ -144,6 +145,17 @@ test('the edges of the screen take the colours of the current world', () => {
     assert.equal(game.elements['edge-top'].style.background, sky);
     assert.equal(game.elements['edge-bottom'].style.background, ground);
   }
+});
+
+test('spare picture behind a phone\'s bars does not change the size of the world', () => {
+  const game = loadGame();
+  const width = game.G.W, size = game.run('scale');
+  Object.assign(game.elements.c, { clientHeight: 844 + 300, offsetTop: -120 });
+  game.run('resize()');
+  assert.ok(Math.abs(game.G.W - width) < .5, 'the world should stay as wide');
+  assert.ok(Math.abs(game.run('scale') - size) < .01, 'the world should stay as tall');
+  assert.ok(game.run('up') > 0 && game.run('down') > 0, 'there should be picture above and below');
+  assert.equal(game.run('scrollY'), 120, 'the page should rest on the game');
 });
 
 test('movement is even from picture to picture, on slow and fast screens', () => {

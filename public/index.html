@@ -32,10 +32,20 @@ h1,#score{color:var(--snow);-webkit-text-stroke:.16em var(--ink);paint-order:str
 h1{font-size:clamp(40px,min(13vw,12vh),92px)}
 #score{position:absolute;top:var(--t);left:0;right:0;text-align:center;font-size:clamp(44px,10vh,76px);pointer-events:none}
 section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none;padding:calc(var(--t) + 56px) var(--r) calc(var(--b) + 10px) var(--l)}
-/* iPhone browsers colour their bars from thin strips like these. Everywhere else they stay hidden. */
+/* Opened from the Home Screen, an iPhone colours the strip behind the clock from thin strips like these. */
 #edge-top,#edge-bottom{position:fixed;left:0;right:0;height:12px;display:none}
 #edge-top{top:0}#edge-bottom{bottom:0}
-@supports(-webkit-touch-callout:none){#edge-top,#edge-bottom{display:block}}
+@supports(-webkit-touch-callout:none){
+  @media not (display-mode:browser){#edge-top,#edge-bottom{display:block}}
+  /* In an iPhone browser the picture is taller than the screen, so its spare sky and ground show behind the clock and
+     the address bar. The page rests scrolled down by --up, which lines the game itself up with the clear part. */
+  @media (display-mode:browser){
+    :root{--up:200px;--down:200px}
+    body{height:calc(100% + var(--up) + var(--down));overflow:visible}
+    main{position:absolute;top:var(--up);left:0;right:0;overflow:visible}
+    canvas{top:calc(-1*var(--up));height:calc(100% + var(--up) + var(--down))}
+  }
+}
 #title{justify-content:space-between}
 #title p,#paused p{margin:0;background:var(--snow);border-radius:99px;padding:9px 22px}
 #over,#paused{justify-content:center;gap:14px}
@@ -86,6 +96,7 @@ const PILLAR_W = 74, SPACING = 270;
 const HIT_RX = 25, HIT_RY = 19;                                   // a little smaller than the drawing, so near misses feel fair
 const WORLD_EVERY = 10;                                           // points before the next world
 const SPEED = 175, GAP = 172;                                     // the same all game, as in the classic
+let up = 0, down = 0;                                             // spare picture above and below the world, seen behind a phone's bars
 
 const $ = id => document.getElementById(id);
 const canvas = $('c'), ctx = canvas.getContext('2d');
@@ -264,9 +275,9 @@ function berg(x, y, s, light, dark) {
 }
 function waves(y, amp, len, rate, fill) {
   shape(fill, () => {
-    ctx.moveTo(-10, H + 20);
+    ctx.moveTo(-10, H + down + 20);
     for (let x = -10; x <= G.W + 12; x += 8) ctx.lineTo(x, y + Math.sin((x + G.scroll * rate) / len + G.t * .9) * amp);
-    ctx.lineTo(G.W + 12, H + 20);
+    ctx.lineTo(G.W + 12, H + down + 20);
   });
 }
 function icePillar(p) {
@@ -284,7 +295,7 @@ function icePillar(p) {
   const slide = (1 - G.grow) ** 3 * 560;                                             // ice slides into place as a run begins
   // Hanging ice, tipped with icicles
   ctx.save(); ctx.translate(0, -slide);
-  block(-20, p.top - 20);
+  block(-20 - up, p.top - 20);
   shape('#fff', () => {
     ctx.moveTo(-6, p.top - 34); ctx.lineTo(w + 6, p.top - 34); ctx.lineTo(w + 6, p.top - 20);
     const n = 5, s = (w + 12) / n;
@@ -351,7 +362,7 @@ function palm(x, y, s, fill) {
 }
 function stars() {
   for (let i = 0; i < 90; i++) {
-    const x = mod(mod(Math.sin(i * 127.1) * 43758.5, 1) * (G.W + 20) - G.scroll * .03, G.W + 20) - 10, y = mod(Math.sin(i * 311.7) * 24634.6, 1) * 480, r = .8 + (i % 5) * .35;
+    const x = mod(mod(Math.sin(i * 127.1) * 43758.5, 1) * (G.W + 20) - G.scroll * .03, G.W + 20) - 10, y = mod(Math.sin(i * 311.7) * 24634.6, 1) * (480 + up) - up, r = .8 + (i % 5) * .35;
     ctx.globalAlpha = calm.matches ? .85 : .6 + Math.sin(G.t * 2 + i) * .35;
     shape(i % 7 ? '#ffffff' : '#ffe9a8', oval(x, y, r, r));
   }
@@ -360,13 +371,13 @@ function stars() {
 function crater(x, y, r) { shape('#a5a1bd', oval(x, y, r, r * .3)); shape('#8783a3', oval(x + r * .08, y + r * .05, r * .82, r * .2)); }
 function grass(y, every, rate, h, fill) {
   shape(fill, () => {
-    ctx.moveTo(-20, H + 20); ctx.lineTo(-20, y);
+    ctx.moveTo(-20, H + down + 20); ctx.lineTo(-20, y);
     const off = mod(G.scroll * rate, every * 4);
     for (let x = -every * 4 - off, i = 0; x < G.W + every; x += every, i++) {
       const tall = h * [1, .55, .8, .4][i % 4], sway = Math.sin(G.t * 1.6 + i % 4) * 2;
       ctx.lineTo(x, y); ctx.lineTo(x + every * .5 + sway, y - tall); ctx.lineTo(x + every, y);
     }
-    ctx.lineTo(G.W + 20, H + 20);
+    ctx.lineTo(G.W + 20, H + down + 20);
   });
 }
 
@@ -444,7 +455,7 @@ function station(len, k) {
 // Draws an obstacle and its mirror image from above, sliding in as a run begins.
 function mirrored(draw, p) {
   const slide = (1 - G.grow) ** 3 * 560;
-  ctx.save(); ctx.translate(p.x, p.top - slide); ctx.scale(1, -1); draw(p.top + 20, p.seed); ctx.restore();
+  ctx.save(); ctx.translate(p.x, p.top - slide); ctx.scale(1, -1); draw(p.top + 20 + up, p.seed); ctx.restore();
   ctx.save(); ctx.translate(p.x, p.bottom + slide); draw(H - p.bottom, 1 - p.seed); ctx.restore();
 }
 
@@ -658,7 +669,7 @@ const WORLDS = [
     name: 'Arctic', edges: ['#2f8fc4', '#1e5874'], animal: walrus, obstacle: icePillar, landing: 'splash', spray: '#e8fbff', bob: 1, flop: 'Splash!', cheer: 'Tusk-tastic!',
     back() {
       const W = G.W;
-      ctx.fillStyle = paint.arcticSky; ctx.fillRect(-10, -10, W + 20, H + 20);
+      ctx.fillStyle = paint.arcticSky; ctx.fillRect(-10, -10 - up, W + 20, H + 20 + up + down);
       shape('#fff3d0', oval(W * .72, 445, 74, 74));
       shape('#fff3d050', oval(W * .72, 445, 112, 112));
       parallax(.08, 310, (x, i) => cloud(x, 90 + i * 52, .7 + (i % 3) * .25));
@@ -672,7 +683,7 @@ const WORLDS = [
     name: 'Savanna', edges: ['#f0803c', '#82451f'], animal: elephant, obstacle: baobabPair, landing: 'thud', spray: '#e0a862', bob: 0, flop: 'Thud!', cheer: 'Ear-resistible!',
     back() {
       const W = G.W;
-      ctx.fillStyle = paint.savannaSky; ctx.fillRect(-10, -10, W + 20, H + 20);
+      ctx.fillStyle = paint.savannaSky; ctx.fillRect(-10, -10 - up, W + 20, H + 20 + up + down);
       shape('#ffe58a60', oval(W * .3, 400, 150, 150));
       shape('#fff6c9', oval(W * .3, 400, 104, 104));
       parallax(.08, 420, (x, i) => cloud(x, 80 + i * 40, .55 + (i % 3) * .2));
@@ -687,7 +698,7 @@ const WORLDS = [
     name: 'Farm', edges: ['#4fb0ea', '#296133'], animal: pig, obstacle: siloPair, landing: 'splat', spray: '#7a5230', bob: 0, flop: 'Splat!', cheer: 'Hog wild!',
     back() {
       const W = G.W;
-      ctx.fillStyle = paint.farmSky; ctx.fillRect(-10, -10, W + 20, H + 20);
+      ctx.fillStyle = paint.farmSky; ctx.fillRect(-10, -10 - up, W + 20, H + 20 + up + down);
       shape('#fff7b060', oval(W * .55, 190, 82, 82));
       shape('#fffbd6', oval(W * .55, 190, 54, 54));
       parallax(.08, 300, (x, i) => cloud(x, 110 + i * 60, .7 + (i % 3) * .25));
@@ -702,8 +713,8 @@ const WORLDS = [
     name: 'Jungle', edges: ['#12766b', '#0a3632'], animal: sloth, obstacle: vinePair, landing: 'rustle', spray: '#8fd05c', bob: 0, flop: 'Nap time!', cheer: 'Slow and steady!',
     back() {
       const W = G.W;
-      ctx.fillStyle = paint.jungleSky; ctx.fillRect(-10, -10, W + 20, H + 20);
-      parallax(.05, 260, (x, i) => shape('#f4ffc71f', poly([[x + 60, -10], [x + 130 + i * 12, -10], [x - 10, SEA], [x - 150, SEA]])));
+      ctx.fillStyle = paint.jungleSky; ctx.fillRect(-10, -10 - up, W + 20, H + 20 + up + down);
+      parallax(.05, 260, (x, i) => shape('#f4ffc71f', poly([[x + 60 + up * .36, -10 - up], [x + 130 + i * 12 + up * .26, -10 - up], [x - 10, SEA], [x - 150, SEA]])));
       parallax(.14, 170, (x, i) => palm(x + 60, SEA, 1.15 + (i % 3) * .3, '#7ccb9a'));
       parallax(.24, 260, (x, i) => palm(x + 130, SEA, 1.35 + (i % 2) * .4, '#3f9f7c'));
       parallax(.4, 150, (x, i) => hill(x + 75, SEA + 12, 110, 58 + (i % 3) * 20, '#2b8465'));
@@ -715,7 +726,7 @@ const WORLDS = [
     name: 'Space', edges: ['#14173f', '#8f8ba8'], animal: human, obstacle: stationPair, landing: 'boing', spray: '#d9d5e3', bob: 0, flop: 'One small flop!', cheer: 'Out of this world!',
     back() {
       const W = G.W;
-      ctx.fillStyle = paint.spaceSky; ctx.fillRect(-10, -10, W + 20, H + 20);
+      ctx.fillStyle = paint.spaceSky; ctx.fillRect(-10, -10 - up, W + 20, H + 20 + up + down);
       stars();
       const x = W * .7, y = 330;                                                     // Earth, a long way from home
       shape('#8fd8ff30', oval(x, y, 98, 98)); shape('#3d9be0', oval(x, y, 82, 82));
@@ -739,16 +750,16 @@ function eachWorld(layer) {
   const s = G.seams.find(s => s.x < G.W + 20);
   if (!s) return WORLDS[G.seams[0]?.from ?? G.world][layer]();
   for (const [w, a, b] of [[s.from, -20, s.x], [s.to, s.x, G.W + 20]]) {
-    ctx.save(); ctx.beginPath(); ctx.rect(a, -20, Math.max(0, b - a), H + 40); ctx.clip(); WORLDS[w][layer](); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(a, -20 - up, Math.max(0, b - a), H + 40 + up + down); ctx.clip(); WORLDS[w][layer](); ctx.restore();
   }
 }
-function border(x, top = -10) {
+function border(x, top = -10 - up) {
   shape('#ffffff', () => {
-    for (let i = 0, y = top; y < H + 40; i++, y += 38) { const r = 34 + (i * 7 % 3) * 9, px = x + (i % 2 ? 15 : -15) + Math.sin(G.t * 1.5 + i) * 4; ctx.moveTo(px + r, y); ctx.arc(px, y, r, 0, 7); }
+    for (let i = 0, y = top; y < H + down + 40; i++, y += 38) { const r = 34 + (i * 7 % 3) * 9, px = x + (i % 2 ? 15 : -15) + Math.sin(G.t * 1.5 + i) * 4; ctx.moveTo(px + r, y); ctx.arc(px, y, r, 0, 7); }
   });
 }
 function draw() {
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.setTransform(scale, 0, 0, scale, 0, up * scale);
   if (G.shake) ctx.translate(Math.sin(G.t * 70) * 7 * G.shake, Math.cos(G.t * 57) * 5 * G.shake);
   eachWorld('back');
   for (const p of G.pillars) WORLDS[p.world].obstacle(p);
@@ -756,7 +767,7 @@ function draw() {
   if (G.mode !== 'over') for (const s of seams) border(s.x);
   flyer();
   eachWorld('front');
-  for (const s of seams) border(s.x, G.mode === 'over' ? -10 : SEA + 20);          // cover the join in the ground too
+  for (const s of seams) border(s.x, G.mode === 'over' ? -10 - up : SEA + 20);          // cover the join in the ground too
   for (const b of G.bits) shape(b.colour, oval(b.x, b.y, b.r, b.r));
 }
 // On the title screen the animal is large and centred, then eases into its flying spot.
@@ -775,10 +786,14 @@ function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
   const dpr = Math.min(devicePixelRatio || 1, 2), oldX = flyerX();
   canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-  scale = canvas.height / H; G.W = canvas.width / scale;
+  const clear = $('stage').clientHeight, unit = clear / H;                                          // the world fits the part of the screen no bar covers
+  scale = canvas.height / h * unit; G.W = canvas.width / scale;
+  up = -canvas.offsetTop / unit; down = (h - clear) / unit - up;
   const shift = flyerX() - oldX; for (const p of [...G.pillars, ...G.seams]) p.x += shift;           // keep obstacles where they were relative to the animal
-  gradients(); draw();
+  gradients(); draw(); settle();
 }
+// Where the picture is taller than the screen, keep the page resting on the game (tapping an iPhone's clock scrolls it away).
+function settle() { const rest = -canvas.offsetTop; if (rest && Math.abs(scrollY - rest) > .5) scrollTo(0, rest); }
 function ui() {
   $('title').hidden = G.mode !== 'ready';
   $('over').hidden = G.mode !== 'over';
@@ -841,6 +856,8 @@ function frame(now) {
   edges(); draw(); requestAnimationFrame(frame);
 }
 const watcher = new ResizeObserver(resize); watcher.observe(canvas);
+history.scrollRestoration = 'manual';
+addEventListener('scroll', settle); addEventListener('pageshow', settle);
 G.world = randomWorld();
 edges(); resize(); ui(); requestAnimationFrame(t => { last = t; frame(t); });
 </script>
