@@ -206,7 +206,7 @@ function throwMud() {
 }
 function flap() { G.vy = rule('flap') ?? FLAP; G.wing = 1; sound.flap(); }
 function crash() {
-  G.mode = 'fall'; G.vy = -300; G.shake = calm.matches ? 0 : 1;
+  G.mode = 'fall'; G.gust = null; G.vy = -300; G.shake = calm.matches ? 0 : 1;
   sound.bonk(); navigator.vibrate?.(60);
   ui();
 }
@@ -215,7 +215,7 @@ function burst(n, y, up, colour) {
 }
 function land() {
   const w = WORLDS[G.world];
-  G.mode = 'over'; G.y = SEA - 12; G.overAt = G.t; G.intro = 1;
+  G.mode = 'over'; G.gust = null; G.y = SEA - 12; G.overAt = G.t; G.intro = 1;
   sound[w.landing](); burst(26, SEA, -470, w.spray);
   G.record = G.score > G.best;
   if (G.record) { G.best = G.score; store.set(bestKey(), G.best); }

@@ -216,6 +216,15 @@ test('gusts are seen before they push, up or down', () => {
   }
 });
 
+test('the wind stops when the run ends, in the air or in the sea', () => {
+  for (const end of ['crash()', 'G.y = SEA; step(STEP)']) {
+    const game = loadGame();
+    game.run(`G.world = 0; press(); G.gust = { age: 1, way: 1 }; ${end}`);
+    assert.notEqual(game.G.mode, 'play');
+    assert.equal(game.G.gust, null, end);
+  }
+});
+
 test('vines move, and their gaps keep their size and stay on screen', () => {
   const game = loadGame();
   game.run('G.world = 3; press()');
