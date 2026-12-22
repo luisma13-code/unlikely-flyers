@@ -114,7 +114,7 @@ test('a new best score is saved, and a lower score does not replace it', () => {
   assert.equal(game.G.mode, 'over');
   const best = game.G.best;
   assert.ok(best >= 2);
-  assert.equal(game.saved['happy-walrus-best'], String(best));
+  assert.equal(game.saved['unlikely-flyers-twists-best'], String(best));
   wait(game, 1);
   game.run('press()');
   wait(game, 2);
@@ -125,9 +125,10 @@ test('every world is complete and draws in every mode', () => {
   const game = loadGame();
   for (const [i, world] of game.WORLDS.entries()) {
     for (const part of ['animal', 'obstacle', 'back', 'front']) assert.equal(typeof world[part], 'function', `${world.name} needs ${part}`);
+    assert.ok(world.twist.says && Object.keys(world.twist).length > 1, `${world.name} needs a twist`);
     assert.equal(typeof game.run('sound')[world.landing], 'function', `${world.name} needs a landing sound`);
     game.run(`G.mode = 'over'; start(true); G.world = ${i}; G.pillars = []; G.made = 0; addPillar(200)`);
-    for (const mode of ['ready', 'play', 'fall', 'over']) game.run(`G.mode = '${mode}'; draw()`);
+    for (const mode of ['ready', 'play', 'fall', 'over']) game.run(`G.mode = '${mode}'; G.gust = { age: 1, way: 1 }; throwMud(); draw()`);
   }
 });
 
@@ -180,13 +181,116 @@ test('movement is even from picture to picture, on slow and fast screens', () =>
   }
 });
 
-test('the gaps can always be beaten: a simple bot clears 100 obstacles, 20 times', () => {
-  for (let i = 0; i < 20; i++) {
-    const game = loadGame();
-    game.run('press()');
-    playUntil(game, 100);
-    assert.equal(game.G.score, 100);
+for (const [name, saved] of [['with twists', {}], ['in the original game', { 'unlikely-flyers-twists': 'off' }]]) {
+  test(`the gaps can always be beaten ${name}: a simple bot clears 100 obstacles, 20 times`, () => {
+    for (let i = 0; i < 20; i++) {
+      const game = loadGame({ ...saved });
+      game.run('press()');
+      playUntil(game, 100);
+      assert.equal(game.G.score, 100, `crashed in ${game.WORLDS[game.G.world].name}`);
+    }
+  });
+}
+
+// Drops the animal through open air in one world for a while, and says how far it fell.
+function drop(world, saved = {}) {
+  const game = loadGame({ ...saved });
+  game.run(`G.world = WORLDS.findIndex(w => w.name === '${world}'); press(); G.y = 100; G.vy = 0`);
+  wait(game, .4);
+  return game.G.y - 100;
+}
+
+test('the elephant is heavy and space has low gravity, but only with twists', () => {
+  const off = { 'unlikely-flyers-twists': 'off' };
+  assert.ok(drop('Savanna') > drop('Farm') + 5);
+  assert.ok(drop('Space') < drop('Farm') - 20);
+  for (const { name } of loadGame().WORLDS) assert.equal(drop(name, off), drop('Farm', off), name);
+});
+
+test('gusts are seen before they push, up or down', () => {
+  const game = loadGame();
+  for (const way of [-1, 1]) {
+    game.run(`G.world = 0; G.gust = { age: 0, way: ${way} }`);
+    assert.equal(game.run('wind(GUST_WARNING / 2)'), 0, 'only a warning at first');
+    assert.equal(Math.sign(game.run('wind(GUST_WARNING)')), way);
   }
+});
+
+test('vines move, and their gaps keep their size and stay on screen', () => {
+  const game = loadGame();
+  game.run('G.world = 3; press()');
+  const tops = [];
+  for (let i = 0; i < 400; i++) {
+    game.run('G.t += 1 / 60; place(G.pillars[0])');
+    const { top, bottom } = game.G.pillars[0];
+    tops.push(top);
+    assert.ok(Math.abs(bottom - top - game.run('GAP')) < .001);
+    assert.ok(top > 40 && bottom < game.run('SEA') - 40);
+  }
+  assert.ok(Math.max(...tops) - Math.min(...tops) > 40);
+});
+
+test('mud never lands on the pig or hides a whole gap, and washes off', () => {
+  const game = loadGame();
+  assert.ok(game.run('MUD_R * 2 < GAP'));
+  game.run('G.world = 2; press(); for (let i = 0; i < 200; i++) throwMud()');
+  assert.ok(game.G.mud.every(m => m.x - game.run('MUD_R') > game.run('flyerX() + HIT_RX')));
+  wait(game, 3);
+  assert.ok(game.G.mud.length < 3);
+});
+
+test('without twists nothing sways, blows or splats, and nothing is announced', () => {
+  const game = loadGame({ 'unlikely-flyers-twists': 'off' });
+  game.run('press()');
+  for (let n = 1; n <= 50; n++) {
+    playUntil(game, n);
+    assert.equal(game.G.gust, null);
+    assert.equal(game.G.mud.length, 0);
+    assert.ok(game.G.pillars.every(p => !p.sway));
+    assert.equal(game.elements.quirk.hidden, true);
+  }
+});
+
+test('the setting is remembered, and each game keeps its own best score', () => {
+  const saved = { 'happy-walrus-best': '12' };
+  const game = loadGame(saved);
+  assert.equal(game.G.twists, true, 'on for everyone at first');
+  assert.equal(game.G.best, 0);
+  game.elements.gear.react.click();
+  assert.equal(game.elements.settings.hidden, false);
+  game.elements.twists.react.click();
+  assert.equal(game.elements.twists.attributes['aria-checked'], false);
+  assert.equal(game.G.best, 12, 'scores from before the twists belong to the original game');
+  assert.equal(loadGame(saved).G.twists, false);
+});
+
+test('the setting is out of reach during a run, and changing it afterwards goes back to the title', () => {
+  const game = loadGame();
+  game.run('press()');
+  assert.equal(game.elements.gear.hidden, true);
+  wait(game, 3);
+  assert.equal(game.G.mode, 'over');
+  assert.equal(game.elements.gear.hidden, false);
+  game.elements.twists.react.click();
+  assert.equal(game.G.mode, 'ready');
+  game.run('draw(); press()');
+  assert.equal(game.G.mode, 'play');
+});
+
+test('a run counts for the game it was played in, even if the setting changes before it is sent', async () => {
+  let give;
+  const table = { total: 0, rows: [], you: { name: null, score: 0 } };
+  const game = loadGame({}, action => action === 'start' ? new Promise(done => { give = done; }) : table);
+  game.run('press()');
+  playUntil(game, 1);
+  wait(game, 4);
+  await replies();
+  game.elements.twists.react.click();
+  give({ run: 'ticket' });
+  await replies();
+  const [, news] = game.sent.find(([action]) => action === 'finish');
+  assert.equal(news.twists, true);
+  assert.equal(game.sent.findLast(([action]) => action === 'show')[1].twists, false);
 });
 
 test('the link preview picture is where the page says it is', () => {
@@ -207,7 +311,7 @@ test('a finished run is sent to the leaderboard with its ticket, and the card sa
   await replies();
   const [action, news] = game.sent.at(-1);
   assert.equal(action, 'finish');
-  assert.deepEqual({ ...news }, { player: 'made-up-id', run: 'ticket', score: game.G.score });
+  assert.deepEqual({ ...news }, { player: 'made-up-id', twists: true, run: 'ticket', score: game.G.score });
   assert.equal(game.elements.standing.textContent, "You're 2nd, 7 behind Ana");
 });
 
@@ -242,6 +346,6 @@ test('nothing behind the open leaderboard can be reached', async () => {
   const behind = () => ['title', 'over', 'buttons'].map(id => game.elements[id].inert);
   game.run('openBoard()');
   assert.deepEqual(behind(), [true, true, true]);
-  game.run('closeBoard()');
+  game.run('closeSheet()');
   assert.deepEqual(behind(), [false, false, false]);
 });
