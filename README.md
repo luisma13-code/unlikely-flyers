@@ -23,6 +23,20 @@ node --test
 
 The tests load the real game with a pretend browser around it and play it. There are no packages to install.
 
+## Make a change
+
+Every change gets its own branch, so `main` always matches the live game.
+
+```bash
+git switch -c my-change                # start a branch
+git add . && git commit -m "Say what changed"
+git push -u origin my-change           # Cloudflare builds a preview of this branch
+gh pr create --fill                    # ask to merge it; the preview link appears here
+gh pr merge --squash --delete-branch   # merge, delete the branch, go back to main
+```
+
+This needs the repo connected to Cloudflare, with preview builds turned on. Without that, `npx wrangler preview` makes a preview from your computer.
+
 ## Put it online
 
 The game is hosted on Cloudflare Workers. `wrangler.jsonc` holds the settings, and only the `public` folder goes online.

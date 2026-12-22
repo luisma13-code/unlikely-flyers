@@ -14,20 +14,24 @@ const anything = () => new Proxy(function () {}, { get: (_, key) => key === Symb
 
 function loadGame(saved = {}) {
   const elements = {};
-  const element = () => ({
-    hidden: false, textContent: '', style: {}, clientWidth: 390, clientHeight: 844,
-    addEventListener() {}, setAttribute() {}, getContext: () => anything()
+  const element = id => ({
+    hidden: false, textContent: '', style: {}, attributes: {}, clientWidth: 390, clientHeight: 844, offsetTop: 0,
+    addEventListener() {}, getContext: () => anything(),
+    setAttribute(name, value) { this.attributes[name] = value; },
+    cloneNode: () => element(id), replaceWith(next) { elements[id] = next; }
   });
+  const body = element();
   const browser = vm.createContext({
-    document: { getElementById: id => elements[id] ??= element(), addEventListener() {}, hidden: false },
+    document: { getElementById: id => elements[id] ??= element(id), body, documentElement: element(), addEventListener() {}, hidden: false },
     localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = String(v); } },
     matchMedia: () => ({ matches: false }),
     ResizeObserver: class { observe() {} },
-    requestAnimationFrame() {}, addEventListener() {}, navigator: {}, devicePixelRatio: 1
+    requestAnimationFrame() {}, addEventListener() {}, navigator: {}, history: {}, devicePixelRatio: 1,
+    scrollY: 0, scrollTo(x, y) { browser.scrollY = y; }
   });
   vm.runInContext(script, browser);
   const read = code => vm.runInContext(code, browser);
-  return { G: read('G'), WORLDS: read('WORLDS'), run: read, saved, elements };
+  return { G: read('G'), WORLDS: read('WORLDS'), run: read, saved, elements, body };
 }
 const wait = (game, seconds) => { for (let i = 0; i < seconds * 120; i++) game.run('step(STEP)'); };
 
@@ -129,6 +133,29 @@ test('from any starting world, a run can visit them all, one every 10 points', (
       assert.equal(game.G.world, (first + n) % count);
     }
   }
+});
+
+test('the edges of the screen take the colours of the current world', () => {
+  const game = loadGame();
+  for (const [i, world] of game.WORLDS.entries()) {
+    game.run(`G.world = ${i}; frame(last + 16)`);
+    const [sky, ground] = world.edges;
+    assert.equal(game.body.style.background, sky);
+    assert.equal(game.elements.theme.attributes.content, sky);
+    assert.equal(game.elements['edge-top'].style.background, sky);
+    assert.equal(game.elements['edge-bottom'].style.background, ground);
+  }
+});
+
+test('spare picture behind a phone\'s bars does not change the size of the world', () => {
+  const game = loadGame();
+  const width = game.G.W, size = game.run('scale');
+  Object.assign(game.elements.c, { clientHeight: 844 + 300, offsetTop: -120 });
+  game.run('resize()');
+  assert.ok(Math.abs(game.G.W - width) < .5, 'the world should stay as wide');
+  assert.ok(Math.abs(game.run('scale') - size) < .01, 'the world should stay as tall');
+  assert.ok(game.run('up') > 0 && game.run('down') > 0, 'there should be picture above and below');
+  assert.equal(game.run('scrollY'), 120, 'the page should rest on the game');
 });
 
 test('movement is even from picture to picture, on slow and fast screens', () => {

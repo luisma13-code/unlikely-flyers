@@ -1,8 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // The name becomes part of the address: unlikely-flyers.<your-subdomain>.workers.dev
+  // The name becomes part of the address: play.unlikely-flyers.workers.dev
   "name": "play",
   "compatibility_date": "2026-12-22",
   // Only files in this folder go online. The tests and README do not.
-  "assets": { "directory": "./public" }
+  "assets": { "directory": "./public" },
+  // Lets each branch have its own test address. It can stay empty until previews need their own settings.
+  "previews": {}
 }
