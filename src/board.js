@@ -1,0 +1,71 @@
+// The rules of the leaderboard, and nothing about Cloudflare, so the tests can run it on their own.
+// `sql` is a small SQLite database: sql.exec(query, ...values).toArray() gives back rows.
+
+// How long the game takes to score a point: the distance between obstacles over their speed, as in public/index.html.
+export const SECONDS_PER_POINT = 270 / 175;
+const GRACE = 3;                                                  // seconds of slow connection to forgive
+const RUN_LASTS = 24 * 60 * 60 * 1000;                            // a run not finished within a day is forgotten
+const SHOWN = 10;
+
+export class Board {
+  constructor(sql, clock = Date.now) {
+    this.sql = sql;
+    this.clock = clock;
+    sql.exec(`CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, name TEXT, score INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)`);
+    sql.exec(`CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, player TEXT NOT NULL, started INTEGER NOT NULL)`);
+  }
+
+  // A run begins: note the time, and hand out a ticket that is good for one score.
+  start(player) {
+    const run = crypto.randomUUID(), now = this.clock();
+    this.sql.exec('DELETE FROM runs WHERE started < ?', now - RUN_LASTS);
+    this.sql.exec('INSERT INTO runs VALUES (?, ?, ?)', run, player, now);
+    return { run };
+  }
+
+  // A run ends: the score counts if its ticket is real and enough time has passed to earn it.
+  finish(player, run, score) {
+    const now = this.clock();
+    const [ticket] = this.sql.exec('DELETE FROM runs WHERE id = ? AND player = ? RETURNING started', run, player).toArray();
+    const counted = !!ticket && Number.isInteger(score) && score > 0 &&
+      now - ticket.started < RUN_LASTS && (now - ticket.started) / 1000 + GRACE >= score * SECONDS_PER_POINT;
+    if (counted) {
+      this.sql.exec(`INSERT INTO players (id, score, at) VALUES (?, ?, ?)
+        ON CONFLICT (id) DO UPDATE SET score = excluded.score, at = excluded.at WHERE excluded.score > score`, player, score, now);
+    }
+    return { counted, ...this.show(player) };
+  }
+
+  rename(player, name) {
+    const tidy = tidyName(name);
+    if (tidy) {
+      this.sql.exec(`INSERT INTO players (id, name, at) VALUES (?, ?, ?)
+        ON CONFLICT (id) DO UPDATE SET name = excluded.name`, player, tidy, this.clock());
+    }
+    return this.show(player);
+  }
+
+  // The top of the board, plus this player and whoever is just ahead. Players without a name or a score stay off it.
+  // Ids never leave the server: knowing someone's id is what lets you play as them.
+  show(player) {
+    const rows = this.sql.exec(`
+      WITH ranked AS (
+        SELECT id, name, score, ROW_NUMBER() OVER (ORDER BY score DESC, at, id) AS rank, COUNT(*) OVER () AS total
+        FROM players WHERE name IS NOT NULL AND score > 0
+      ), mine AS (SELECT rank FROM ranked WHERE id = ?1)
+      SELECT * FROM ranked WHERE rank <= ?2 OR rank IN (SELECT rank FROM mine UNION SELECT rank - 1 FROM mine) ORDER BY rank`,
+      player, SHOWN).toArray();
+    const [me] = this.sql.exec('SELECT name, score FROM players WHERE id = ?', player).toArray();
+    return {
+      total: rows[0]?.total ?? 0,
+      rows: rows.map(({ id, name, score, rank }) => ({ rank, name, score, you: id === player })),
+      you: { name: me?.name ?? null, score: me?.score ?? 0 }
+    };
+  }
+}
+
+// Up to 16 characters, without line breaks or invisible characters.
+export function tidyName(name) {
+  if (typeof name !== 'string') return '';
+  return [...name.normalize('NFC').replace(/\s+/g, ' ').replace(/\p{C}/gu, '').trim()].slice(0, 16).join('').trim();
+}

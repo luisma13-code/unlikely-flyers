@@ -1,0 +1,87 @@
+// Run with: node --test
+// Tries the leaderboard's rules on a real SQLite database in memory, with a clock the test can move.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
+
+async function newBoard() {
+  const { Board } = await import('../src/board.js');
+  const db = new DatabaseSync(':memory:');
+  const sql = { exec(query, ...values) { const rows = db.prepare(query).all(...values); return { toArray: () => rows }; } };
+  const clock = { now: 1e12 };
+  const board = new Board(sql, () => clock.now);
+  const play = (player, score, seconds = score * 2) => {
+    const { run } = board.start(player);
+    clock.now += seconds * 1000;
+    return board.finish(player, run, score);
+  };
+  return { board, clock, play };
+}
+
+test('players are ranked by their best score, and ids stay private', async () => {
+  const { board, play } = await newBoard();
+  board.rename('a', 'Ana'); board.rename('b', 'Ben');
+  play('a', 5); play('b', 9); play('a', 3);
+  const seen = board.show('a');
+  assert.deepEqual(seen.rows, [{ rank: 1, name: 'Ben', score: 9, you: false }, { rank: 2, name: 'Ana', score: 5, you: true }]);
+  assert.equal(seen.total, 2);
+});
+
+test('a tie goes to whoever got there first', async () => {
+  const { board, play } = await newBoard();
+  board.rename('a', 'Ana'); board.rename('b', 'Ben');
+  play('b', 5); play('a', 5);
+  assert.deepEqual(board.show('a').rows.map(r => r.name), ['Ben', 'Ana']);
+});
+
+test('a score from before you gave a name counts once you do', async () => {
+  const { board, play } = await newBoard();
+  assert.equal(play('a', 4).rows.length, 0);
+  assert.deepEqual(board.rename('a', 'Ana').rows, [{ rank: 1, name: 'Ana', score: 4, you: true }]);
+});
+
+test('a score that came too fast does not count', async () => {
+  const { play } = await newBoard();
+  assert.equal(play('a', 100, 10).counted, false);
+  assert.equal(play('a', 100, 155).counted, true);
+});
+
+test('a score needs its own unused ticket', async () => {
+  const { board, clock } = await newBoard();
+  const { run } = board.start('a');
+  clock.now += 60000;
+  assert.equal(board.finish('b', run, 5).counted, false, "someone else's ticket");
+  assert.equal(board.finish('a', 'invented', 5).counted, false);
+  assert.equal(board.finish('a', run, 5).counted, true);
+  assert.equal(board.finish('a', run, 6).counted, false, 'used twice');
+  for (const odd of [0, -1, 2.5, '7', null, 1e99]) {
+    const next = board.start('a').run;
+    clock.now += 60000;
+    assert.equal(board.finish('a', next, odd).counted, false, String(odd));
+  }
+});
+
+test('far down the board, you still see yourself and whoever is just ahead', async () => {
+  const { board, play } = await newBoard();
+  for (let i = 1; i <= 15; i++) { board.rename('p' + i, 'P' + i); play('p' + i, 100 - i); }
+  const seen = board.show('p15');
+  assert.deepEqual(seen.rows.map(r => r.rank), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15]);
+  assert.equal(seen.total, 15);
+});
+
+test('names are tidied', async () => {
+  const { tidyName } = await import('../src/board.js');
+  assert.equal(tidyName('  Ana \n  Maria '), 'Ana Maria');
+  assert.equal(tidyName('x'.repeat(50)).length, 16);
+  assert.equal(tidyName('\u202e\u200b'), '');
+  assert.equal(tidyName({}), '');
+});
+
+test('the speed check matches the real game', async () => {
+  const { SECONDS_PER_POINT } = await import('../src/board.js');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const number = name => Number(html.match(new RegExp(`\\b${name} = (\\d+)`))[1]);
+  assert.equal(SECONDS_PER_POINT, number('SPACING') / number('SPEED'));
+});

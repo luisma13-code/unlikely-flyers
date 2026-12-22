@@ -12,27 +12,36 @@ const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 // Stands in for anything the game draws with: every property is a function that returns another one.
 const anything = () => new Proxy(function () {}, { get: (_, key) => key === Symbol.toPrimitive ? () => 0 : anything(), set: () => true, apply: () => anything() });
 
-function loadGame(saved = {}) {
+// `server` stands in for the leaderboard: it gets the action and what was sent, and returns the reply. Without one, the game is offline.
+function loadGame(saved = {}, server) {
   const elements = {};
   const element = id => ({
-    hidden: false, textContent: '', style: {}, attributes: {}, clientWidth: 390, clientHeight: 844, offsetTop: 0,
+    hidden: new RegExp(`id="${id}"[^>]* hidden`).test(html), textContent: '', style: {}, attributes: {}, clientWidth: 390, clientHeight: 844,
     addEventListener() {}, getContext: () => anything(),
     setAttribute(name, value) { this.attributes[name] = value; },
+    focus() {}, blur() {}, replaceChildren(...rows) { this.children = rows; }, append(...parts) { this.children = parts; },
     cloneNode: () => element(id), replaceWith(next) { elements[id] = next; }
   });
-  const body = element();
+  const body = element(), sent = [], listeners = {};
   const browser = vm.createContext({
-    document: { getElementById: id => elements[id] ??= element(id), body, documentElement: element(), addEventListener() {}, hidden: false },
+    document: { getElementById: id => elements[id] ??= element(id), body, documentElement: element(), addEventListener(type, react) { listeners[type] = react; }, hidden: false, createElement: () => element() },
+    crypto: { randomUUID: () => 'made-up-id' }, AbortSignal: { timeout() {} },
+    fetch: async (address, { body }) => {
+      const action = address.replace('/api/', ''), news = JSON.parse(body);
+      sent.push([action, news]);
+      if (!server) throw new Error('offline');
+      return { ok: true, json: async () => server(action, news) };
+    },
     localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = String(v); } },
     matchMedia: () => ({ matches: false }),
     ResizeObserver: class { observe() {} },
-    requestAnimationFrame() {}, addEventListener() {}, navigator: {}, history: {}, devicePixelRatio: 1,
-    scrollY: 0, scrollTo(x, y) { browser.scrollY = y; }
+    requestAnimationFrame() {}, addEventListener() {}, navigator: {}, devicePixelRatio: 1
   });
   vm.runInContext(script, browser);
   const read = code => vm.runInContext(code, browser);
-  return { G: read('G'), WORLDS: read('WORLDS'), run: read, saved, elements, body };
+  return { G: read('G'), WORLDS: read('WORLDS'), run: read, saved, elements, body, sent, listeners };
 }
+const replies = () => new Promise(done => setImmediate(done));                   // lets the pretend server answer
 const wait = (game, seconds) => { for (let i = 0; i < seconds * 120; i++) game.run('step(STEP)'); };
 
 // Flaps whenever the animal sinks close to the bottom of the next gap.
@@ -147,15 +156,15 @@ test('the edges of the screen take the colours of the current world', () => {
   }
 });
 
-test('spare picture behind a phone\'s bars does not change the size of the world', () => {
-  const game = loadGame();
-  const width = game.G.W, size = game.run('scale');
-  Object.assign(game.elements.c, { clientHeight: 844 + 300, offsetTop: -120 });
-  game.run('resize()');
-  assert.ok(Math.abs(game.G.W - width) < .5, 'the world should stay as wide');
-  assert.ok(Math.abs(game.run('scale') - size) < .01, 'the world should stay as tall');
-  assert.ok(game.run('up') > 0 && game.run('down') > 0, 'there should be picture above and below');
-  assert.equal(game.run('scrollY'), 120, 'the page should rest on the game');
+test('a sliding finger cannot drag the page, only the leaderboard list', () => {
+  const { listeners } = loadGame();
+  const slide = place => {
+    let stopped = false;
+    listeners.touchmove({ cancelable: true, target: { closest: name => name === place }, preventDefault() { stopped = true; } });
+    return stopped;
+  };
+  assert.equal(slide('#stage'), true);
+  assert.equal(slide('#rows'), false);
 });
 
 test('movement is even from picture to picture, on slow and fast screens', () => {
@@ -185,4 +194,31 @@ test('the link preview picture is where the page says it is', () => {
   const picture = html.match(/property="og:image" content="([^"]+)"/)[1];
   assert.ok(picture.startsWith(page), 'the picture should be on the same site as the game');
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', picture.slice(page.length))));
+});
+
+test('a finished run is sent to the leaderboard with its ticket, and the card says where you stand', async () => {
+  const table = { total: 2, rows: [{ rank: 1, name: 'Ana', score: 9, you: false }, { rank: 2, name: 'Me', score: 2, you: true }], you: { name: 'Me', score: 2 } };
+  const game = loadGame({}, action => action === 'start' ? { run: 'ticket' } : table);
+  await replies();
+  assert.equal(game.elements.trophy.hidden, false);
+  game.run('press()');
+  playUntil(game, 2);
+  wait(game, 4);
+  await replies();
+  const [action, news] = game.sent.at(-1);
+  assert.equal(action, 'finish');
+  assert.deepEqual({ ...news }, { player: 'made-up-id', run: 'ticket', score: game.G.score });
+  assert.equal(game.elements.standing.textContent, "You're 2nd, 7 behind Ana");
+});
+
+test('without a connection the game plays as normal and hides the leaderboard', async () => {
+  const game = loadGame();
+  await replies();
+  game.run('press()');
+  playUntil(game, 1);
+  wait(game, 4);
+  await replies();
+  assert.equal(game.G.mode, 'over');
+  assert.equal(game.elements.trophy.hidden, true);
+  assert.equal(game.elements.standing.hidden, true);
 });
