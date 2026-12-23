@@ -223,7 +223,7 @@ function place(p) {
   const y = p.mid + Math.sin(G.t * SWAY_RATE + p.seed * 6.28) * p.sway;
   p.top = y - GAP / 2; p.bottom = y + GAP / 2;
 }
-// Did the swaying obstacle just reach the top and start back down? Its vines creak then.
+// Did the swaying obstacle just reach the top and start back down? Its leaves rustle then.
 const turns = (p, dt) => { const speed = t => Math.cos(t * SWAY_RATE + p.seed * 6.28); return speed(G.t - dt) < 0 && speed(G.t) >= 0; };
 const randomWorld = () => Math.floor(Math.random() * WORLDS.length);
 const slim = () => ({ chonk: 0, girth: 0, fasting: 0, snacks: [], pops: [] });
@@ -326,7 +326,7 @@ function step(dt) {
   const next = G.pillars.find(p => !p.passed);
   for (const p of G.pillars) {
     p.x -= dx; if (p.sway) place(p);
-    if (p === next && p.sway && turns(p, dt)) sound.creak();
+    if (p === next && p.sway && turns(p, dt)) sound.leaves();
     if (!p.passed && p.x + PILLAR_W / 2 < flyerX()) { p.passed = true; G.score++; G.gaps++; digest(); sound.point(); tally(); }
   }
   for (const s of G.snacks) { s.x -= dx; if (reaches(s)) { s.eaten = true; eat(s); } }
@@ -383,7 +383,7 @@ const sound = {
     s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
     s.connect(f).connect(g).connect(a.destination); s.start();
   },
-  flap() { this.air(.2, .23, 900, 400); },
+  flap() { this.air(.24, .15, 650, 300); },
   heavyFlap() { this.air(.32, .34, 620, 230); this.tone('sine', 230, 130, .26, .1, .03, .07); },          // the elephant's big ears
   floatyFlap() { this.air(.3, .08, 1500, 2600); this.tone('sine', 330, 520, .42, .055, 0, .12); this.tone('sine', 333, 527, .42, .03, .05, .12); },
   point() { this.tone('triangle', 784, 790, .09, .16); this.tone('triangle', 1175, 1180, .17, .16, .08); },
@@ -395,25 +395,30 @@ const sound = {
   boing() { this.noise(.2, .3, 300); [0, .16, .28].forEach((w, i) => this.tone('sine', 150, 420 - i * 60, .15, .16 - i * .04, w)); },
   // A breeze that swells with the push of the wind and dies down with it, and a faint whistle on top.
   gust() { this.air(2, .22, 320, 620, { soft: 1 }); this.air(1.6, .13, 700, 950, { wait: .3, soft: .8, q: 5 }); },
-  // Three bites, each a sharp crack and the crumbling after it, then a small gulp.
+  // Three soft chews with the mouth closed: a muffled press, and a little crumbling inside it.
   munch() {
-    [0, .13, .26].forEach((wait, i) => {
-      const vol = .5 - i * .1;
-      this.air(.035, vol, 2600, 1700, { wait, soft: .002 });
-      this.air(.075, vol, 1300, 600, { wait: wait + .022, soft: .008, q: 1.4 });
+    [0, .17, .34].forEach((wait, i) => {
+      const vol = 1 - i * .2;
+      this.air(.13, .34 * vol, 750, 360, { wait, soft: .035, q: 1.2 });
+      this.air(.07, .09 * vol, 1700, 1100, { wait: wait + .035, soft: .025 });
+      this.tone('sine', 210, 140, .12, .06 * vol, wait, .035);
     });
-    this.tone('sine', 420, 210, .1, .12, .41, .02);
   },
   slim() { this.tone('sine', 420, 760, .2, .1, .1); },
-  // A wet slap, then the mud sliding down the glass.
-  mud() { this.air(.09, .7, 1100, 380, { soft: .004, q: 1.5 }); this.air(.32, .4, 850, 260, { wait: .06, soft: .04, q: 4 }); this.tone('sine', 300, 120, .13, .14, .01, .01); },
-  // A creak is a string of tiny slips, so it is a very low buzz of which you only hear the woody part.
-  creak() {
-    if (!this.on || !this.ac) return;
-    const t = this.ac.currentTime, o = this.ac.createOscillator(), f = this.ac.createBiquadFilter();
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(38, t); o.frequency.linearRampToValueAtTime(74, t + .3); o.frequency.linearRampToValueAtTime(44, t + .6);
-    f.type = 'bandpass'; f.Q.value = 5; f.frequency.setValueAtTime(750, t); f.frequency.linearRampToValueAtTime(1050, t + .3); f.frequency.linearRampToValueAtTime(700, t + .6);
-    o.connect(f).connect(this.swell(t, .6, .6, .2)); o.start(t); o.stop(t + .6);
+  // A splat: a short "sp", the wide wet slap, then a few drops.
+  mud() {
+    this.air(.045, .16, 3200, 2000, { soft: .02 });
+    this.air(.2, .42, 1500, 280, { wait: .03, soft: .008, q: .9 });
+    this.tone('sine', 260, 90, .14, .12, .03, .01);
+    [.2, .27, .37].forEach((wait, i) => this.tone('sine', 380 + i * 90, 760 + i * 130, .05, .05 - i * .01, wait, .015));
+  },
+  // Rustling leaves: a soft rush of air with many tiny brushes in it, spread a little differently each time.
+  leaves() {
+    this.air(.85, .07, 2600, 3800, { soft: .35 });
+    for (let i = 0; i < 9; i++) {
+      const pitch = 2800 + Math.random() * 2600;
+      this.air(.05 + Math.random() * .07, .08 + Math.random() * .08, pitch, pitch * .8, { wait: i * .075 + Math.random() * .05, soft: .02 });
+    }
   },
   change() { this.noise(.3, .25, 2400); [523, 659, 784, 1047].forEach((f, i) => this.tone('triangle', f, f * 1.01, .14, .13, i * .06)); }
 };

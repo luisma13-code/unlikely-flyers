@@ -704,7 +704,7 @@ function soundsOf(world, seconds, saved) {
 }
 
 test('every world effect has its own sound, and the original game has none of them', () => {
-  const { WORLDS } = loadGame(), effects = { Arctic: 'gust', Savanna: 'heavyFlap', Farm: 'mud', Jungle: 'creak', Space: 'floatyFlap' };
+  const { WORLDS } = loadGame(), effects = { Arctic: 'gust', Savanna: 'heavyFlap', Farm: 'mud', Jungle: 'leaves', Space: 'floatyFlap' };
   for (const [i, world] of WORLDS.entries()) {
     const own = effects[world.name], others = Object.values(effects).filter(name => name !== own);
     const heard = soundsOf(i, 12);
@@ -716,7 +716,7 @@ test('every world effect has its own sound, and the original game has none of th
   }
 });
 
-test('the vines creak now and then, not all the time', () => {
-  const { WORLDS } = loadGame(), creaks = soundsOf(WORLDS.findIndex(w => w.name === 'Jungle'), 14).filter(name => name === 'creak').length;
-  assert.ok(creaks >= 1 && creaks <= 10, `${creaks} creaks in 14 seconds`);
+test('the leaves rustle now and then, not all the time', () => {
+  const { WORLDS } = loadGame(), rustles = soundsOf(WORLDS.findIndex(w => w.name === 'Jungle'), 14).filter(name => name === 'leaves').length;
+  assert.ok(rustles >= 1 && rustles <= 10, `${rustles} rustles in 14 seconds`);
 });
