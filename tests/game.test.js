@@ -892,6 +892,11 @@ test('the goal says in words how far you are, with nothing that looks like the t
   assert.equal(game.elements['goal-now'].textContent, 'Jungle in 12 gaps');
 });
 
+test('the score says how many digits it has, so the page can keep it clear of the goal', () => {
+  const game = openDaily('2026-12-24');
+  for (const [score, digits] of [[9, 1], [42, 2], [128, 3]]) { game.run(`G.score = ${score}; tally()`); assert.equal(game.elements.score.style.cssText, `--digits:${digits}`); }
+});
+
 test('Mud Day throws more than twice the mud of the farm', () => {
   const thrown = day => { const game = openDaily(day); return game.run(`var n = 0; { const real = throwMud; throwMud = () => { n++; real(); }; } hits = () => false; press(); G.world = 2; for (let i = 0; i < 30 * 120; i++) { G.y = 300; G.vy = 0; G.seams = []; G.snacks = []; step(STEP); } n`); };
   const [farm, muddy] = [thrown('2026-12-23'), thrown('2026-12-24')];

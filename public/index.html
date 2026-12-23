@@ -30,7 +30,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 h1,h2,#score,dd{font-family:"Titan One","Arial Rounded MT Bold","Trebuchet MS",sans-serif;font-weight:400;margin:0;line-height:1.05}
 h1,#score{color:var(--snow);-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill}
 h1{font-size:clamp(40px,min(13vw,12vh),92px)}
-#score{position:absolute;top:var(--t);left:0;right:0;text-align:center;font-size:clamp(44px,10vh,76px);pointer-events:none}
+/* A score with more digits gets smaller on a narrow screen, to stay clear of the goal on its left and the buttons on its right. */
+#score{position:absolute;top:var(--t);left:0;right:0;text-align:center;font-size:min(clamp(44px,10vh,76px),30vw/var(--digits,1));pointer-events:none}
 section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none;padding:calc(var(--t) + 56px) var(--r) calc(var(--b) + 10px) var(--l)}
 /* iPhone browsers colour their bars from thin strips like these. Everywhere else they stay hidden. */
 #edge-top,#edge-bottom{position:fixed;left:0;right:0;height:12px;display:none}
@@ -49,7 +50,7 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 /* Level with the score and a little see-through, to keep clear of the gaps and snacks below. */
 #target,#badge{position:absolute;top:var(--t);left:var(--l);margin:0;background:var(--snow);border-radius:99px;padding:2px 12px;font-size:16px;opacity:.85;pointer-events:none}
 #target.beaten,#verdict.beaten,#badge.done{background:#ffd23f}
-#badge{border-radius:12px;padding:3px 9px;font-size:13px;line-height:1.25;text-align:left}#badge span{display:block;font-size:11px}#badge b{font-weight:800}
+#badge{border-radius:12px;padding:3px 7px;font-size:13px;line-height:1.25;text-align:left}#badge span{display:block;font-size:11px}#badge b{font-weight:800}
 #title #day #day-goal{background:var(--snow);border-radius:12px;padding:4px 10px;margin:5px 0 3px}
 #which-day,#goal{margin:4px 0 0}
 #goal.done{display:inline-block;color:#1f7a4d;border:3px solid;border-radius:10px;padding:2px 12px;margin:8px 0 0;transform:rotate(-3deg)}
@@ -109,7 +110,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 [hidden]{display:none!important}
 @media(max-height:430px){section{padding-top:var(--t)}.card{padding:10px 22px 14px}dl{margin:4px 0 10px}dd{font-size:34px}h2{font-size:24px}
   .sheet .card{width:min(460px,100%)}#chonk{height:28px;margin-bottom:calc(-1*var(--b))}}
-@media(max-width:360px){#badge{top:calc(var(--t) + 50px)}}
+@media(max-width:389px){#badge{top:calc(var(--t) + 1.15*clamp(44px,10vh,76px))}}
 /* A small phone held upright. */
 @media(max-height:600px) and (min-height:431px){#day #day-note,#day #day-prize{display:none}#mirror{height:78px}#wardrobe .card{gap:8px;padding:14px 20px}#prize{min-height:32px;margin:4px 0 0}#title div{gap:6px}#title #day,#daily,#title #hint{padding:6px 18px}#title #day{line-height:1.25}
   #over .card{padding:12px 22px 14px}dl{margin:6px 0 10px}dd{font-size:36px}h2{font-size:26px}#share{margin-top:10px}#swap{margin:4px 0 -8px}#about{font-size:14px}}
@@ -1612,7 +1613,7 @@ function resize() {
 }
 // The numbers that change during a run: the score and the chonk meter. The last circle drains with each gap without a snack.
 function tally() {
-  $('score').textContent = G.score;
+  $('score').textContent = G.score; $('score').style.cssText = `--digits:${String(G.score).length}`;
   for (let i = 1; i <= CHONK_MAX; i++) $('chonk' + i).style.cssText = `--d:${6 + i * 3}px;--full:${i < G.chonk ? 100 : i > G.chonk ? 0 : 100 - G.fasting / SLIM_AFTER * 100}%`;
   $('chonk').setAttribute('aria-label', `Chonk meter: ${G.chonk} of ${CHONK_MAX}`);
   goalUi();
@@ -1673,7 +1674,7 @@ const GOALS = {
   worlds: { does: (n, to) => `Reach ${to.place}, ${n * WORLD_EVERY} gaps away`, done: () => G.visits - 1, count: (k, n, to) => `${to.name} in ${Math.max(0, n * WORLD_EVERY - G.gaps)} gaps` },
   eat: { does: n => `Eat ${n} snacks`, done: () => G.eaten, count: (k, n) => `${k} of ${n} snacks`, snacky: true },
   row: { does: n => `Eat ${n} snacks without missing one`, done: () => G.row, count: (k, n) => `${k} of ${n} in a row`, snacky: true },
-  round: { does: n => `Stay at maximum chonk for ${n} gaps`, done: () => G.round, count: (k, n) => `Max chonk: ${k} of ${n}`, snacky: true },
+  round: { does: n => `Stay at maximum chonk for ${n} gaps`, done: () => G.round, count: (k, n) => `At max: ${k} of ${n}`, snacky: true },
   slim: { does: () => 'Skip snacks until you are back to normal size', done: () => CHONK_MAX - G.chonk, count: (k, n) => `${k} of ${n} sizes lost`, snacky: true }
 };
 function theme(day = G.daily ?? today()) {
