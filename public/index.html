@@ -393,7 +393,8 @@ const sound = {
   splat() { this.noise(.4, .55, 480); this.tone('sawtooth', 190, 420, .12, .08, .2); this.tone('sawtooth', 230, 150, .18, .08, .34); },
   rustle() { this.noise(.45, .4, 3200); this.tone('sine', 260, 130, .7, .1, .2); },
   boing() { this.noise(.2, .3, 300); [0, .16, .28].forEach((w, i) => this.tone('sine', 150, 420 - i * 60, .15, .16 - i * .04, w)); },
-  gust() { this.noise(1.6, .5, 900); },
+  // A breeze that swells with the push of the wind and dies down with it, and a faint whistle on top.
+  gust() { this.air(2, .22, 320, 620, { soft: 1 }); this.air(1.6, .13, 700, 950, { wait: .3, soft: .8, q: 5 }); },
   // Three bites, each a sharp crack and the crumbling after it, then a small gulp.
   munch() {
     [0, .13, .26].forEach((wait, i) => {
