@@ -24,7 +24,7 @@ const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/beat/')) {
+    if (url.pathname.toLowerCase().startsWith('/beat/')) {
       const html = challengePage(page, url);
       if (!html) return Response.redirect(url.origin + '/', 302);       // a mistyped link still gets you a game
       return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });

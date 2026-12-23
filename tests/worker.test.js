@@ -50,6 +50,13 @@ test('a challenge link gets the game, with the score in its preview', async () =
   assert.match(await (await open('/beat/3/elephant/original')).text(), /An elephant scored 3 in the original game/);
 });
 
+test('a challenge link still works with capitals or a slash at the end', async () => {
+  const send = await newServer();
+  for (const path of ['/beat/14/walrus/', '/Beat/14/Walrus']) {
+    assert.match(await (await send(path, null, { method: 'GET' })).text(), /og:url" content="https:\/\/game\.test\/beat\/14\/walrus"/, path);
+  }
+});
+
 test('a broken challenge link goes to the normal game', async () => {
   const send = await newServer();
   for (const path of ['/beat/', '/beat/0/walrus', '/beat/12345/pig', '/beat/5/cat', '/beat/5/constructor', '/beat/5/pig/other', '/beat/5/%22%3E%3Cscript%3E']) {

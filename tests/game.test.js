@@ -241,6 +241,53 @@ test('a challenge lasts until it is beaten, and a level score does not beat it',
   assert.equal(game.elements.target.hidden, true);
 });
 
+test('a dare keeps its animal on every try', () => {
+  const game = openLink('/beat/50/sloth', {});
+  for (let i = 0; i < 12; i++) {
+    game.run('press()');
+    assert.equal(game.WORLDS[game.G.world].name, 'Jungle');
+    game.run('G.y = SEA; step(STEP)'); wait(game, 1);
+  }
+});
+
+test('after a dare is beaten, the player is back in their own game', () => {
+  for (const [link, own] of [['/beat/1/pig/original', 'on'], ['/beat/1/pig', 'off']]) {
+    const game = openLink(link, { 'unlikely-flyers-twists': own, 'happy-walrus-best': '30', 'unlikely-flyers-twists-best': '40' });
+    assert.equal(game.G.twists, own !== 'on');
+    game.run('press(); G.score = 1; G.y = SEA; step(STEP)'); wait(game, 1);
+    game.run('press()');
+    assert.equal(game.G.twists, own !== 'on', 'still on while the dare is');
+    game.run('G.score = 2; G.y = SEA; step(STEP)'); wait(game, 1);
+    game.run('press()');
+    assert.equal(game.G.twists, own === 'on');
+    assert.equal(game.G.best, own === 'on' ? 40 : 30);
+  }
+});
+
+test('the word that a dare was copied stays until the next run', async () => {
+  const game = loadGame();
+  game.run('navigator').clipboard = { writeText: async () => {} };
+  game.run('press(); G.score = 4; G.y = SEA; step(STEP)'); wait(game, 1);
+  await game.elements.share.react.click({ currentTarget: game.elements.share });
+  game.run('ui()');                                                 // as when the leaderboard answers
+  assert.match(game.elements['share-says'].textContent, /Copied/);
+  game.run('press(); G.score = 4; G.y = SEA; step(STEP)');
+  assert.equal(game.elements['share-says'].textContent, 'Dare a friend');
+});
+
+test('every animal has a line for sharing, and the server knows it', async () => {
+  const { challengePage } = await import('../src/challenge.js');
+  const game = loadGame();
+  for (const { animal } of game.WORLDS) {
+    assert.ok(game.run('BRAGS')[animal.name], `${animal.name} is missing from BRAGS`);
+    assert.ok(challengePage(html, { origin: 'https://game.test', pathname: `/beat/5/${animal.name}` }), `${animal.name} is missing from WHO in src/challenge.js`);
+  }
+});
+
+test('a dare link still works with capitals or a slash at the end', () => {
+  for (const path of ['/beat/5/pig/', '/Beat/5/Pig', '/beat/5/pig/original/']) assert.equal(openLink(path, {}).run('challenge')?.score, 5, path);
+});
+
 test('a broken challenge link is a normal game', () => {
   for (const path of ['/', '/beat/', '/beat/0/pig', '/beat/99999/pig', '/beat/5/cat', '/beat/5/pig/x']) assert.equal(openLink(path, {}).run('challenge'), null, path);
 });

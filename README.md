@@ -31,6 +31,8 @@ The game is `public/index.html`: HTML and CSS for the page, and plain JavaScript
 
 Chat apps read a page's `og:` tags to draw a link's preview, and they don't run its JavaScript. So `src/challenge.js` sends the usual page for these links with the score already written into the tags.
 
+A new animal needs a line in `BRAGS` in `public/index.html` and in `WHO` in `src/challenge.js`. The tests say so if one is missing.
+
 ## Leaderboard
 
 Each browser makes up a secret id and keeps it, so there are no accounts or passwords. The id, the name a player types and their best scores are all that is stored. The game with twists and the original have separate boards.

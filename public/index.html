@@ -41,8 +41,10 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #chonk{flex:none;height:38px;display:flex;align-items:center;gap:3px;background:var(--snow);border-radius:99px;padding:0 11px}
 #chonk i{width:var(--d);height:var(--d);border-radius:50%;border:2px solid var(--ink);background:linear-gradient(to top,#f08a24 var(--full,0%),#dfe8ed 0)}
 #title{justify-content:space-between}
-#title #dare{margin:14px auto 0;max-width:340px;border-radius:22px;background:#ffd23f}
-#target{position:absolute;top:calc(var(--t) + clamp(44px,10vh,76px)*1.05 + 6px);left:0;right:0;width:max-content;margin:0 auto;background:var(--snow);border-radius:99px;padding:3px 14px;pointer-events:none}
+#title div{display:flex;flex-direction:column;align-items:center;gap:10px}
+#title #dare{max-width:340px;border-radius:22px;background:#ffd23f}
+/* Level with the score and a little see-through, to keep clear of the gaps and snacks below. */
+#target{position:absolute;top:var(--t);left:var(--l);margin:0;background:var(--snow);border-radius:99px;padding:2px 12px;font-size:16px;opacity:.85;pointer-events:none}
 #target.beaten,#verdict.beaten{background:#ffd23f}
 #verdict{margin:8px 0 0;border-radius:99px;padding:3px 10px}
 #title p,#paused p{margin:0;background:var(--snow);border-radius:99px;padding:9px 22px}
@@ -82,7 +84,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 @media(max-height:430px){section{padding-top:var(--t)}.card{padding:10px 22px 14px}dl{margin:4px 0 10px}dd{font-size:34px}h2{font-size:24px}
   .sheet .card{width:min(460px,100%)}#chonk{height:28px;margin-bottom:calc(-1*var(--b))}}
 /* A phone on its side is wide and low, so the two buttons sit next to each other. */
-@media(max-height:430px){#title #dare{max-width:none;margin-top:8px;padding:5px 18px}#over .card{width:min(430px,100%)}#next{display:flex;gap:12px}#share{margin:0}}
+@media(max-height:430px){#title #dare{max-width:none;padding:5px 18px}#over .card{width:min(430px,100%)}#next{display:flex;gap:12px}#share{margin:0}}
 </style>
 </head>
 <body>
@@ -95,8 +97,8 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
   <p id="quirk" hidden></p>
   </div>
   <section id="title">
-    <div><h1>Unlikely Flyers</h1><p id="dare" hidden></p></div>
-    <p id="hint">Tap, click or press space to flap</p>
+    <h1>Unlikely Flyers</h1>
+    <div><p id="dare" hidden></p><p id="hint">Tap, click or press space to flap</p></div>
   </section>
   <section id="paused" hidden><h1>Paused</h1><p>Tap or press space to carry on</p></section>
   <section id="over" hidden>
@@ -173,9 +175,10 @@ const store = {
 
 // ---------- State ----------
 // mode: ready -> play -> fall (hit something) -> over (resting on the sea or ground). paused is separate.
+const ownSetting = () => Object.values(TWISTS).includes(true) && store.get('unlikely-flyers-twists') !== 'off';       // the player's switch
 const G = {
   W: 360, mode: 'ready', paused: false, t: 0, scroll: 0, score: 0,
-  twists: Object.values(TWISTS).includes(true) && store.get('unlikely-flyers-twists') !== 'off', best: 0,       // the player's switch
+  twists: ownSetting(), best: 0,
   y: 300, vy: 0, rot: 0, wing: 0, intro: 0, shake: 0, overAt: 0, grow: 1,
   world: 0,                                                       // index into WORLDS, for the animal in play
   made: 0, pillars: [], seams: [], bits: [],
@@ -222,10 +225,10 @@ const randomWorld = () => Math.floor(Math.random() * WORLDS.length);
 const slim = () => ({ chonk: 0, girth: 0, fasting: 0, snacks: [], pops: [] });
 function start(again) {
   Object.assign(G, { mode: 'play', paused: false, score: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], ...slim() });
-  if (again) G.world = randomWorld();
+  if (again) G.world = dared()?.world ?? randomWorld();              // a dare keeps its animal until it is beaten
   G.y = Math.min(G.y, 300);
   addPillar(Math.min(G.W + 130, flyerX() + 480));                                // wide screens don't wait long for the first one
-  run = ask('start');
+  run = ask('start'); shareNews = '';
   enter(); flap(); ui();
 }
 // The animal has just arrived in a world: say what is different here.
@@ -1061,7 +1064,8 @@ function ui() {
 }
 
 // ---------- Challenges. A shared link such as /beat/14/walrus carries a friend's score, so nothing is stored anywhere. ----------
-// /beat/14/walrus/original is the same for the game without twists. src/challenge.js writes the preview people see in a chat.
+// /beat/14/walrus/original is the same for the game without twists. A capital letter or a slash at the end does no harm.
+// src/challenge.js writes the preview people see in a chat.
 const BRAGS = {                                                   // what each animal has to say about its score
   walrus: n => `My walrus scored ${n} before gravity noticed.`,
   elephant: n => `I got an elephant off the ground and scored ${n}.`,
@@ -1069,9 +1073,10 @@ const BRAGS = {                                                   // what each a
   sloth: n => `My sloth scored ${n} without fully waking up.`,
   human: n => `I sent an office worker to space and scored ${n}.`
 };
+let shareNews = '';                                               // what came of sharing this run, such as "Copied!"
 let challenge = readChallenge(location.pathname);
 function readChallenge(path) {
-  const [, score, animal, original] = path.match(/^\/beat\/([1-9]\d{0,3})\/([a-z]+)(\/original)?$/) ?? [];
+  const [, score, animal, original] = path.toLowerCase().match(/^\/beat\/([1-9]\d{0,3})\/([a-z]+)(\/original)?\/?$/) ?? [];
   const world = WORLDS.findIndex(w => w.animal.name === animal);
   if (!original && !Object.values(TWISTS).includes(true)) return null;       // every twist is flagged off, so there is no such game
   return world < 0 ? null : { score: Number(score), world, twists: !original, cheered: false };
@@ -1079,7 +1084,11 @@ function readChallenge(path) {
 // Only counts in the game it was scored in, since the original and the twists don't compare.
 const dared = () => challenge?.twists === G.twists ? challenge : null;
 const beaten = () => !!dared() && G.score > dared().score;
-function forgetChallenge() { challenge = null; history.replaceState(null, '', '/'); }
+// Once beaten, the player goes back to their own setting, which may be the other game with its own scores.
+function forgetChallenge() {
+  challenge = null; history.replaceState(null, '', '/');
+  if (G.twists !== ownSetting()) { G.twists = ownSetting(); loadBest(); refresh(); }
+}
 // Plays the friend's game and animal. The player's own setting is left as it was for their next visit.
 function takeChallenge() { G.twists = challenge.twists; G.world = challenge.world; loadBest(); }
 
@@ -1095,7 +1104,7 @@ function challengeUi() {
   }
   $('target').className = $('verdict').className = won ? 'beaten' : '';
   $('share').hidden = !G.score;
-  $('share-says').textContent = won ? 'Dare them back' : 'Dare a friend';
+  $('share-says').textContent = shareNews || (won ? 'Dare them back' : 'Dare a friend');
 }
 // The moment the friend's score is passed, in the middle of a run.
 function cheer() {
@@ -1117,8 +1126,9 @@ async function share() {
     try { return await navigator.share({ text, url }); }
     catch (e) { if (e.name === 'AbortError') return; }              // they closed the sheet; anything else falls back to copying
   }
-  try { await navigator.clipboard.writeText(`${text} ${url}`); $('share-says').textContent = 'Copied! Now paste it'; }
-  catch { $('share-says').textContent = "Couldn't share it here"; }
+  try { await navigator.clipboard.writeText(`${text} ${url}`); shareNews = 'Copied! Now paste it'; }
+  catch { shareNews = "Couldn't share it here"; }
+  challengeUi();
 }
 $('share').addEventListener('click', e => { e.currentTarget.blur(); return share(); });
 
