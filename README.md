@@ -14,7 +14,7 @@ Each world has a twist: gusts in the Arctic, a heavy elephant, mud on the screen
 
 The daily challenge gives everyone the same run for one day, with a leaderboard that starts empty every morning. Each day of the week has its own silly rule, such as low gravity everywhere on Moon Day, and a goal that earns a stamp. Come back every day to build a streak. Try as often as you like: your best score counts.
 
-Each stamp unlocks something to wear, from ant antennae to an inside-out umbrella, and enough of them unlock a secret character. Pick your look in the wardrobe, behind the shirt button. It never changes how the game plays.
+Stamps unlock things to wear, from ant antennae to an inside-out umbrella, and more characters: a second animal for every world and a secret one. Pick who flies where, and dress each of them, in the wardrobe behind the shirt button. It never changes how the game plays.
 
 To play from your own copy, open `public/index.html` in any modern browser. The leaderboard and the two recorded sounds need a server, so they are missing there.
 
@@ -25,7 +25,7 @@ The game is `public/index.html`: HTML and CSS for the page, and plain JavaScript
 Two sounds are recordings from Freesound, trimmed to fit and free for anyone to use ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): the munch is [crunch_munch.wav by konstati](https://freesound.org/people/konstati/sounds/646849/) and the mud is [Cartoon Splat by Breviceps](https://freesound.org/people/Breviceps/sounds/445117/). They are in `public/sounds`.
 
 - **Tuning:** gravity, speed and gap size are constants at the top of the script.
-- **Worlds:** each entry in the `WORLDS` list has its own scenery, obstacle, animal, snack and twist. Add an entry to add a world.
+- **Worlds:** each entry in the `WORLDS` list has its own scenery, obstacle, snack and twist. Add an entry to add a world, and an animal with that `home` in `CHARACTERS`.
 - **Twists:** a world's `twist` lists only what is different there, such as `gravity: 900`. The game asks `rule('gravity')` as it runs and uses the usual number when there is no answer, which is always the case with twists off.
 - **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules, `snacks` for snacks and the chonk meter, `ghosts` for the flags where your best run and others' ended, `daily` for the daily challenge, and `rewards` for stamps, outfits and secret characters. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
 - **Snacks:** a snack appears between some obstacles, always off the direct line, so it's a choice. Eating raises `G.chonk`, and size, hit area and weight all follow from that one number.
@@ -56,15 +56,17 @@ Doing the goal of the day earns a stamp, at most one a day. Rewards only change 
 | --- | --- |
 | The outfit of a weekday | 1 stamp on that weekday |
 | Its gold version | 4 different goals on that weekday |
-| The secret character | 10 stamps |
+| More characters: ostrich, polar bear, lion, cow and monkey | 10, 16, 30, 40 and 50 stamps |
+| An outfit made for one character, such as the lion's crown | 13 to 70 stamps, one at a time |
 
-Missing a day costs nothing. The game shows only the next thing to unlock.
+The scientist in space is there from the start. Missing a day costs nothing. The game shows only the next thing to unlock.
 
 - **Add outfits:** draw them in `OUTFITS`, then add a set of seven to the end of `SETS`, from Sunday to Saturday. `from` is the first day they can be won, and until then the game doesn't show them. A stamp unlocks the outfit from the oldest set that the player is still missing for that weekday, so newcomers miss nothing.
-- **Add a character:** add an entry to `CHARACTERS` with a drawing, a number of stamps and a first day.
-- **One drawing fits everyone:** each animal calls `dress()` for its back, feet, waist, hat and head, and the outfit is drawn at that spot. A new animal needs all five. A test puts every outfit on every animal.
-- **Change the pace:** the numbers are `GOLD_GOALS` and each character's `stamps`.
-- **Saved as two short texts:** the browser keeps the list of stamps and the chosen look. What is unlocked is worked out from the stamps every time, so never reorder sets or rename an outfit's id once they are live.
+- **Add a character:** add an entry to `CHARACTERS` with a drawing, a home world and a number of stamps. `from` can hide it until a first day. It also needs one outfit of its own.
+- **Add an outfit for one character:** put it in `OUTFITS` with the character in `only` and a number of `stamps`.
+- **One drawing fits everyone:** each character calls `dress()` for its back, feet, waist, hat, head and own outfit, and whatever it wears is drawn at that spot. A test puts every outfit on every character.
+- **Change the pace:** the numbers are `GOLD_GOALS` and the `stamps` of each character and outfit. Raising a number after it is live takes the reward away from players who had it.
+- **Saved as two short texts:** the browser keeps the list of stamps, and who flies where in which outfit. What is unlocked is worked out from the stamps every time, so never reorder sets or rename an outfit's id once they are live.
 - **Trying it out:** on a preview (or `localhost`) the wardrobe has buttons that add made-up stamps or unlock everything. They are forgotten when the page closes, and the live game doesn't have them.
 
 ## Challenges
@@ -73,7 +75,7 @@ Missing a day costs nothing. The game shows only the next thing to unlock.
 
 Chat apps read a page's `og:` tags to draw a link's preview, and they don't run its JavaScript. So `src/challenge.js` sends the usual page for these links with the score already written into the tags.
 
-A new animal needs a line in `BRAGS` in `public/index.html` and in `WHO` in `src/challenge.js`. The tests say so if one is missing.
+The friend flies the same character for that dare, even if they haven't unlocked it. A new character needs a line in `BRAGS` in `public/index.html` and in `WHO` in `src/challenge.js`. The tests say so if one is missing.
 
 ## Leaderboard
 
