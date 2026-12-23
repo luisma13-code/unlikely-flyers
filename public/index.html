@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Unlikely Flyers</title>
-<meta name="claude:search" content="Unlikely Flyers is a one-button arcade game for phones and computers. The player taps, clicks or presses space to flap a walrus, an elephant, a pig, a sloth or a human through gaps, one point per gap. Every ten points the run crosses a cloud into another world with its own animal: an Arctic sea with ice pillars, a golden savanna with baobab trees, a green farm with silos, a misty jungle, or the Moon. Cartoon side-scrolling endless flyer in the style of Flappy Bird, formerly called Happy Walrus.">
+<meta name="claude:search" content="Unlikely Flyers is a one-button arcade game for phones and computers. The player taps, clicks or presses space to flap a walrus, an elephant, a pig, a sloth or a human through gaps, one point per gap, and grabs snacks for bonus points that also make it rounder and heavier. Every ten gaps the run crosses a cloud into another world with its own animal: an Arctic sea with ice pillars, a golden savanna with baobab trees, a green farm with silos, a misty jungle, or the Moon. Cartoon side-scrolling endless flyer in the style of Flappy Bird, formerly called Happy Walrus.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" id="theme" content="#2f8fc4">
 <!-- What people see when the link is shared. The picture needs its full address, so change it here if the game moves. -->
@@ -36,6 +36,10 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #edge-top,#edge-bottom{position:fixed;left:0;right:0;height:12px;display:none}
 #edge-top{top:-9px}#edge-bottom{bottom:0}                             /* the top one hangs off the screen, so only 3px of it shows */
 @supports(-webkit-touch-callout:none){#edge-top,#edge-bottom{display:block}}
+/* The chonk meter and the hints share a row over the ground, where nothing flies. */
+#low{position:absolute;left:var(--l);right:var(--r);bottom:calc(var(--b) + 6px);display:flex;align-items:flex-end;gap:8px;pointer-events:none}
+#chonk{flex:none;height:38px;display:flex;align-items:center;gap:3px;background:var(--snow);border-radius:99px;padding:0 11px}
+#chonk i{width:var(--d);height:var(--d);border-radius:50%;border:2px solid var(--ink);background:linear-gradient(to top,#f08a24 var(--full,0%),#dfe8ed 0)}
 #title{justify-content:space-between}
 #title p,#paused p{margin:0;background:var(--snow);border-radius:99px;padding:9px 22px}
 #over,#paused{justify-content:center;gap:14px}
@@ -47,13 +51,13 @@ dt{grid-row:1}dd{font-size:46px}
 button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px}
 button:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
 #standing{background:none;width:100%;margin:-10px 0 8px;text-decoration:underline;text-underline-offset:3px}
-#quirk{position:absolute;left:0;right:0;bottom:calc(var(--b) + 6px);width:max-content;max-width:90%;margin:0 auto;background:var(--snow);border-radius:99px;padding:7px 20px;pointer-events:none}
+#quirk{margin:0 auto;background:var(--snow);border-radius:99px;padding:7px 16px;text-align:center}
 .sheet{justify-content:center;background:rgb(18 50 74/.45);pointer-events:auto}
 .sheet .card{display:flex;flex-direction:column;gap:12px;max-height:100%;outline:0}
 #board form{display:flex;gap:8px}
 #board input{flex:1;font:inherit;color:inherit;background:#eef5f9;border:2px solid var(--ink);border-radius:14px;padding:8px 12px;user-select:text;-webkit-user-select:text}
 #board form button,.close{background:var(--ink);color:#fff;border-radius:14px;padding:8px 16px}
-.sheet p{margin:0}#twists-help{text-align:left}
+.sheet p{margin:0}#twists-help{text-align:left;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
 #twists{display:flex;align-items:center;justify-content:space-between;background:none;padding:0;font-size:20px}
 #twists i{width:58px;height:34px;border-radius:99px;background:#8b9aa5;padding:4px;transition:background .15s}
 #twists i::before{content:"";display:block;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
@@ -70,7 +74,8 @@ nav{position:absolute;top:var(--t);right:var(--r);display:flex;gap:8px}
 nav button{width:44px;background:var(--snow);border-radius:50%;padding:10px;display:grid;place-items:center}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 [hidden]{display:none!important}
-@media(max-height:430px){section{padding-top:var(--t)}.card{padding:10px 22px 14px}dl{margin:4px 0 10px}dd{font-size:34px}h2{font-size:24px}}
+@media(max-height:430px){section{padding-top:var(--t)}.card{padding:10px 22px 14px}dl{margin:4px 0 10px}dd{font-size:34px}h2{font-size:24px}
+  .sheet .card{width:min(460px,100%)}#chonk{height:28px;margin-bottom:calc(-1*var(--b))}}
 </style>
 </head>
 <body>
@@ -78,7 +83,10 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
   <canvas id="c" role="img" aria-label="An animal that should not be able to fly, flapping through a row of gaps"></canvas>
   <div id="edge-top"></div><div id="edge-bottom"></div>
   <div id="score" hidden>0</div>
+  <div id="low">
+  <div id="chonk" role="img" aria-label="Chonk meter" hidden><i id="chonk1"></i><i id="chonk2"></i><i id="chonk3"></i><i id="chonk4"></i><i id="chonk5"></i></div>
   <p id="quirk" hidden></p>
+  </div>
   <section id="title">
     <h1>Unlikely Flyers</h1>
     <p id="hint">Tap, click or press space to flap</p>
@@ -113,7 +121,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
     <div class="card" id="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
       <h2 id="settings-title">Settings</h2>
       <button id="twists" role="switch" aria-checked="true" aria-describedby="twists-help">Fun twists<i></i></button>
-      <p id="twists-help">Every world gets a rule of its own, like low gravity in space. Turn this off to play the original game. Each has its own best score and leaderboard.</p>
+      <p id="twists-help"><span id="help-quirks">Every world has its own rule, like low gravity in space. </span><span id="help-snacks">Snacks give 2 points but make you rounder and heavier. </span>Turn this off to play the original game, which has its own scores.</p>
       <button id="done" class="close">Close</button>
     </div>
   </section>
@@ -126,10 +134,22 @@ const PILLAR_W = 74, SPACING = 270;
 const HIT_RX = 25, HIT_RY = 19;                                   // a little smaller than the drawing, so near misses feel fair
 const WORLD_EVERY = 10;                                           // points before the next world
 const SPEED = 175, GAP = 172;                                     // the same all game, as in the classic
-// Fun twists. Each world's own rule is in its WORLDS entry, and these say how the moving ones behave.
+// Fun twists. Players get one switch for all of them, in the settings. These flags are for whoever works on the game:
+// set one to false and that twist is gone for everyone, without removing its code.
+const TWISTS = {
+  quirks: true,                                                   // each world's own rule, such as wind or low gravity
+  snacks: true                                                    // snacks, their bonus points and the chonk meter
+};
+// Each world's own rule is in its WORLDS entry, and these say how the moving ones behave.
 const GUST_WARNING = .6, GUST_BLOWS = 1.4;                        // seconds you see the wind before it pushes, and seconds it pushes
 const SWAY_RATE = 1.8;                                            // how fast the jungle's gaps move up and down
 const MUD_R = 62, MUD_LASTS = 2.4;                                // smaller than a gap, so mud never hides both of its edges
+
+// Snacks, the same in every world. The most points a gap can bring is also in src/board.js, which checks the scores.
+const SNACK_POINTS = 2, SNACK_R = 16, SNACK_CHANCE = .7;           // the chance after each gap, but never twice in a row
+const SNACK_NEAR = 110, SNACK_FAR = 140;                          // how far off the direct path a snack sits; closer is easier
+const CHONK_MAX = 5, SLIM_AFTER = 3;                              // the fullest you can get, and gaps without a snack to lose one level
+const WIDER = .07, TALLER = .09, HEAVIER = .05;                   // what each level adds to the animal's size and to gravity
 
 const $ = id => document.getElementById(id);
 const canvas = $('c'), ctx = canvas.getContext('2d');
@@ -145,17 +165,20 @@ const store = {
 // mode: ready -> play -> fall (hit something) -> over (resting on the sea or ground). paused is separate.
 const G = {
   W: 360, mode: 'ready', paused: false, t: 0, scroll: 0, score: 0,
-  twists: store.get('unlikely-flyers-twists') !== 'off', best: 0,
+  twists: Object.values(TWISTS).includes(true) && store.get('unlikely-flyers-twists') !== 'off', best: 0,       // the player's switch
   y: 300, vy: 0, rot: 0, wing: 0, intro: 0, shake: 0, overAt: 0, grow: 1,
   world: 0,                                                       // index into WORLDS, for the animal in play
   made: 0, pillars: [], seams: [], bits: [],
-  gust: null, mud: [], mudIn: 0, sayUntil: 0                      // for the twists
+  chonk: 0, girth: 0, fasting: 0, snacks: [], pops: [],           // girth follows chonk smoothly, and fasting counts gaps since a snack
+  gust: null, mud: [], mudIn: 0, says: '', sayNext: '', sayUntil: 0                // for the twists
 };
 const bestKey = () => G.twists ? 'unlikely-flyers-twists-best' : 'happy-walrus-best';     // the first name of the game lives on here
 const loadBest = () => { G.best = Number(store.get(bestKey())) || 0; };
 loadBest();
-// One rule of a world's twist, or undefined when that world has no such rule or the twists are off.
-const rule = (name, world = G.world) => G.twists ? WORLDS[world].twist[name] : undefined;
+// Is this twist in play? Both its flag and the player's switch must be on.
+const twist = name => G.twists && TWISTS[name];
+// One rule of a world's twist, or undefined when that world has no such rule or the quirks are off.
+const rule = (name, world = G.world) => twist('quirks') ? WORLDS[world].twist[name] : undefined;
 const flyerX = () => clamp(G.W * .28, 84, 260);
 
 function addPillar(x) {
@@ -170,16 +193,25 @@ function addPillar(x) {
   const sway = rule('sway', world) ?? 0;
   const lo = GAP / 2 + 48 + sway, hi = SEA - GAP / 2 - 46 - sway;    // leaves room for the swaying
   const mid = clamp((last?.mid ?? 290) + (Math.random() * 2 - 1) * 165, lo, hi);
-  const p = { x, mid, world, sway, passed: false, seed: Math.random() };
+  const snack = twist('snacks') && last?.world === world && !last.snack && Math.random() < SNACK_CHANCE;       // never at a cloud
+  if (snack) addSnack((last.x + x + PILLAR_W) / 2, (last.mid + mid) / 2, world);
+  const p = { x, mid, world, sway, snack, passed: false, seed: Math.random() };
   place(p); G.pillars.push(p);
+}
+// Halfway between two obstacles, and always off the straight line between their gaps: a snack is a detour you choose.
+function addSnack(x, line, world) {
+  const off = SNACK_NEAR + Math.random() * (SNACK_FAR - SNACK_NEAR), sky = line - off, ground = line + off;
+  const y = sky < 60 ? ground : ground > SEA - 60 ? sky : Math.random() < .5 ? sky : ground;      // there is always room on one side
+  G.snacks.push({ x, y, world });
 }
 function place(p) {
   const y = p.mid + Math.sin(G.t * SWAY_RATE + p.seed * 6.28) * p.sway;
   p.top = y - GAP / 2; p.bottom = y + GAP / 2;
 }
 const randomWorld = () => Math.floor(Math.random() * WORLDS.length);
+const slim = () => ({ chonk: 0, girth: 0, fasting: 0, snacks: [], pops: [] });
 function start(again) {
-  Object.assign(G, { mode: 'play', paused: false, score: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [] });
+  Object.assign(G, { mode: 'play', paused: false, score: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], ...slim() });
   if (again) G.world = randomWorld();
   G.y = Math.min(G.y, 300);
   addPillar(Math.min(G.W + 130, flyerX() + 480));                                // wide screens don't wait long for the first one
@@ -187,7 +219,12 @@ function start(again) {
   enter(); flap(); ui();
 }
 // The animal has just arrived in a world: say what is different here.
-function enter() { G.gust = null; G.mudIn = 1.2; G.sayUntil = G.twists ? G.t + 2.4 : 0; }
+function enter() { G.gust = null; G.mudIn = 1.2; G.sayUntil = 0; G.sayNext = ''; if (twist('quirks')) say(WORLDS[G.world].twist.says); }
+// Shows a hint. One that is already up gets its full time first.
+function say(text) {
+  if (G.sayUntil) G.sayNext = text;
+  else { G.says = text; G.sayNext = ''; G.sayUntil = G.t + 2.4; }
+}
 // How hard the wind pushes right now: up is negative, down is positive.
 function wind(dt) {
   const force = rule('wind');
@@ -203,6 +240,20 @@ function throwMud() {
   const from = flyerX() + HIT_RX + MUD_R + 12, to = Math.max(from, Math.min(G.W - 20, from + 260));            // never on the pig
   G.mud.push({ x: from + Math.random() * (to - from), y: 130 + Math.random() * 290, age: 0, turn: Math.random() * 6 });
   G.mudIn = 3 + Math.random() * 1.5; sound.mud();
+}
+// A rounder animal is also bigger to bump into: what you see is what counts.
+const hitX = () => HIT_RX * (1 + WIDER * G.girth), hitY = () => HIT_RY * (1 + TALLER * G.girth);
+const reaches = s => ((s.x - flyerX()) / (hitX() + SNACK_R)) ** 2 + ((s.y - G.y) / (hitY() + SNACK_R)) ** 2 < 1;
+function eat(s) {
+  G.score += SNACK_POINTS; G.fasting = 0;
+  if (G.chonk < CHONK_MAX && ++G.chonk === CHONK_MAX) { say('Maximum chonk!'); ui(); }
+  G.pops.push({ x: s.x, y: s.y - 24, age: 0 });
+  sound.munch(); burst(7, s.y, -200, SNACKS[WORLDS[s.world].snack].crumbs); tally();
+}
+// Every few gaps without a snack, the animal loses one level.
+function digest() {
+  if (!G.chonk || ++G.fasting < SLIM_AFTER) return;
+  G.chonk--; G.fasting = 0; sound.slim();
 }
 function flap() { G.vy = rule('flap') ?? FLAP; G.wing = 1; sound.flap(); }
 function crash() {
@@ -225,7 +276,7 @@ function land() {
 function hits(p) {
   // Ellipse against the two ice blocks: nearest point of each block, measured in ellipse space.
   const x = flyerX(), nx = clamp(x, p.x, p.x + PILLAR_W);
-  const inside = ny => ((nx - x) / HIT_RX) ** 2 + ((ny - G.y) / HIT_RY) ** 2 < 1;
+  const inside = ny => ((nx - x) / hitX()) ** 2 + ((ny - G.y) / hitY()) ** 2 < 1;
   return inside(Math.min(G.y, p.top - 5)) || inside(Math.max(G.y, p.bottom + 3));
 }
 function step(dt) {
@@ -236,14 +287,17 @@ function step(dt) {
   G.bits = G.bits.filter(b => b.y < SEA + 20);
   for (const m of G.mud) { m.age += dt; m.y += 20 * dt; }
   G.mud = G.mud.filter(m => m.age < MUD_LASTS);
-  if (G.sayUntil && G.t > G.sayUntil) { G.sayUntil = 0; ui(); }
+  for (const p of G.pops) { p.age += dt; p.y -= 50 * dt; }
+  G.pops = G.pops.filter(p => p.age < .8);
+  if (G.sayUntil && G.t > G.sayUntil) { G.sayUntil = 0; if (G.sayNext) say(G.sayNext); ui(); }
   if (G.mode === 'ready') { G.scroll += 60 * dt; G.y = 300 + Math.sin(G.t * 2.4) * 9; return; }
   if (G.mode === 'over') { const bob = WORLDS[G.world].bob; G.y = SEA - 12 + Math.sin(G.t * 2.4) * 4 * bob; G.rot += ((-.12 + Math.sin(G.t * 1.7) * .06) * bob - G.rot) * Math.min(1, dt * 6); return; }
 
   G.intro = Math.min(1, G.intro + dt * 2.6);
   G.grow = Math.min(1, G.grow + dt * 1.6);
   const push = G.mode === 'play' ? wind(dt) : 0;
-  G.vy = Math.min(rule('maxFall') ?? MAX_FALL, G.vy + ((rule('gravity') ?? GRAVITY) + push) * dt);
+  G.girth += (G.chonk - G.girth) * Math.min(1, dt * 8);
+  G.vy = Math.min(rule('maxFall') ?? MAX_FALL, G.vy + ((rule('gravity') ?? GRAVITY) * (1 + HEAVIER * G.girth) + push) * dt);
   G.y += G.vy * dt;
   if (G.mode === 'fall') { G.rot += dt * 5; if (G.y > SEA) { G.rot %= Math.PI * 2; if (G.rot > Math.PI) G.rot -= Math.PI * 2; land(); } return; }
 
@@ -254,8 +308,10 @@ function step(dt) {
   if (rule('mud') && (G.mudIn -= dt) <= 0) throwMud();
   for (const p of G.pillars) {
     p.x -= dx; if (p.sway) place(p);
-    if (!p.passed && p.x + PILLAR_W / 2 < flyerX()) { p.passed = true; G.score++; sound.point(); $('score').textContent = G.score; }
+    if (!p.passed && p.x + PILLAR_W / 2 < flyerX()) { p.passed = true; G.score++; digest(); sound.point(); tally(); }
   }
+  for (const s of G.snacks) { s.x -= dx; if (reaches(s)) { s.eaten = true; eat(s); } }
+  G.snacks = G.snacks.filter(s => !s.eaten && s.x > -40);
   for (const s of G.seams) {
     s.x -= dx;
     if (!s.crossed && s.x < flyerX()) { s.crossed = true; G.world = s.to; enter(); ui(); sound.change(); burst(16, G.y, -160, '#ffffff'); }
@@ -298,6 +354,8 @@ const sound = {
   rustle() { this.noise(.45, .4, 3200); this.tone('sine', 260, 130, .7, .1, .2); },
   boing() { this.noise(.2, .3, 300); [0, .16, .28].forEach((w, i) => this.tone('sine', 150, 420 - i * 60, .15, .16 - i * .04, w)); },
   gust() { this.noise(1.6, .5, 900); },
+  munch() { [0, .09, .18].forEach(w => this.tone('square', 210, 95, .06, .09, w)); this.tone('triangle', 988, 1000, .14, .13, .24); },
+  slim() { this.tone('sine', 420, 760, .2, .1, .1); },
   mud() { this.noise(.18, .4, 420); },
   change() { this.noise(.3, .25, 2400); [523, 659, 784, 1047].forEach((f, i) => this.tone('triangle', f, f * 1.01, .14, .13, i * .06)); }
 };
@@ -741,9 +799,10 @@ function walrus() {
 // `twist` holds what is different when the fun twists are on. `says` tells the player. The rest are rules the game looks up
 // as it runs: gravity, flap and maxFall replace the usual numbers, wind is the strength of the gusts, sway is how far the
 // gaps move up and down, and mud throws some at the screen.
+// `snack` names what this animal can't resist, from SNACKS below.
 const WORLDS = [
   {
-    name: 'Arctic', edges: ['#2f8fc4', '#1e5874'], animal: walrus, obstacle: icePillar, landing: 'splash', spray: '#e8fbff', bob: 1, flop: 'Splash!', cheer: 'Tusk-tastic!',
+    name: 'Arctic', edges: ['#2f8fc4', '#1e5874'], animal: walrus, snack: 'fish', obstacle: icePillar, landing: 'splash', spray: '#e8fbff', bob: 1, flop: 'Splash!', cheer: 'Tusk-tastic!',
     twist: { says: 'Watch out for gusts!', wind: 480 },
     back() {
       const W = G.W;
@@ -758,7 +817,7 @@ const WORLDS = [
     front() { waves(SEA + 6, 4, 34, 1, paint.sea); waves(SEA + 32, 4, 48, 1.25, '#ffffff14'); }
   },
   {
-    name: 'Savanna', edges: ['#f0803c', '#82451f'], animal: elephant, obstacle: baobabPair, landing: 'thud', spray: '#e0a862', bob: 0, flop: 'Thud!', cheer: 'Ear-resistible!',
+    name: 'Savanna', edges: ['#f0803c', '#82451f'], animal: elephant, snack: 'peanut', obstacle: baobabPair, landing: 'thud', spray: '#e0a862', bob: 0, flop: 'Thud!', cheer: 'Ear-resistible!',
     twist: { says: 'Elephants are heavy!', gravity: 1750, maxFall: 700 },
     back() {
       const W = G.W;
@@ -774,7 +833,7 @@ const WORLDS = [
     front() { grass(SEA + 10, 18, 1, 16, paint.earth); grass(SEA + 44, 26, 1.2, 14, '#6b361a40'); }
   },
   {
-    name: 'Farm', edges: ['#4fb0ea', '#296133'], animal: pig, obstacle: siloPair, landing: 'splat', spray: '#7a5230', bob: 0, flop: 'Splat!', cheer: 'Hog wild!',
+    name: 'Farm', edges: ['#4fb0ea', '#296133'], animal: pig, snack: 'apple', obstacle: siloPair, landing: 'splat', spray: '#7a5230', bob: 0, flop: 'Splat!', cheer: 'Hog wild!',
     twist: { says: 'Mind the mud!', mud: true },
     back() {
       const W = G.W;
@@ -790,7 +849,7 @@ const WORLDS = [
     front() { grass(SEA + 10, 18, 1, 16, paint.field); grass(SEA + 44, 26, 1.2, 14, '#1f523040'); }
   },
   {
-    name: 'Jungle', edges: ['#12766b', '#0a3632'], animal: sloth, obstacle: vinePair, landing: 'rustle', spray: '#8fd05c', bob: 0, flop: 'Nap time!', cheer: 'Slow and steady!',
+    name: 'Jungle', edges: ['#12766b', '#0a3632'], animal: sloth, snack: 'banana', obstacle: vinePair, landing: 'rustle', spray: '#8fd05c', bob: 0, flop: 'Nap time!', cheer: 'Slow and steady!',
     twist: { says: 'The vines are moving!', sway: 28 },
     back() {
       const W = G.W;
@@ -804,7 +863,7 @@ const WORLDS = [
     front() { grass(SEA + 10, 22, 1, 24, paint.undergrowth); grass(SEA + 44, 30, 1.2, 18, '#07302c50'); }
   },
   {
-    name: 'Space', edges: ['#14173f', '#8f8ba8'], animal: human, obstacle: stationPair, landing: 'boing', spray: '#d9d5e3', bob: 0, flop: 'One small flop!', cheer: 'Out of this world!',
+    name: 'Space', edges: ['#14173f', '#8f8ba8'], animal: human, snack: 'donut', obstacle: stationPair, landing: 'boing', spray: '#d9d5e3', bob: 0, flop: 'One small flop!', cheer: 'Out of this world!',
     twist: { says: 'Low gravity!', gravity: 900, flap: -340, maxFall: 420 },
     back() {
       const W = G.W;
@@ -827,6 +886,56 @@ const WORLDS = [
     }
   }
 ];
+// Each snack is drawn around 0, 0 and is about as wide as its reach, SNACK_R. Crumbs fly when it is eaten.
+const SNACKS = {
+  fish: { crumbs: '#ffb14a', draw() {
+    shape('#e8782a', poly([[-8, 0], [-21, -10], [-18, 0], [-21, 10]]), 3);
+    shape('#ff9d3c', oval(2, 0, 16, 10), 3);
+    shape('#ffd08a', oval(3, 4, 10, 3));
+    shape('#e8782a', poly([[-2, -1], [-8, -5], [-7, 4]]));
+    shape('#fff', oval(10, -2, 3.4, 3.4)); shape(INK, oval(11, -2, 1.7, 1.7));
+  } },
+  peanut: { crumbs: '#e3b368', draw() {
+    const shell = () => { ctx.moveTo(-1, -7); ctx.bezierCurveTo(5, -15, 20, -12, 20, 0); ctx.bezierCurveTo(20, 12, 5, 15, -1, 7); ctx.bezierCurveTo(-7, 13, -20, 11, -20, 0); ctx.bezierCurveTo(-20, -11, -7, -13, -1, -7); ctx.closePath(); };
+    ctx.rotate(-.5);
+    shape('#e3b368', shell, 3);
+    for (const [x, y] of [[-13, -3], [-8, 4], [-13, 4], [6, -5], [13, -4], [8, 4], [14, 4]]) shape('#a8733a', oval(x, y, 1.7, 1.3));
+    shape('#f7d79c', oval(-11, -6.5, 4, 1.6, -.3)); shape('#f7d79c', oval(9, -8.5, 5, 1.6));
+  } },
+  apple: { crumbs: '#fff0c9', draw() {
+    shape(null, () => { ctx.moveTo(0, -9); ctx.quadraticCurveTo(0, -16, 4, -19); }, 3.5);
+    shape('#62a83c', () => { ctx.moveTo(3, -13); ctx.quadraticCurveTo(8, -22, 17, -18); ctx.quadraticCurveTo(13, -10, 3, -13); ctx.closePath(); }, 2.5);
+    shape('#e2412e', () => { ctx.moveTo(0, -9); ctx.bezierCurveTo(9, -16, 18, -9, 17, 1); ctx.bezierCurveTo(16, 12, 7, 19, 0, 15); ctx.bezierCurveTo(-7, 19, -16, 12, -17, 1); ctx.bezierCurveTo(-18, -9, -9, -16, 0, -9); ctx.closePath(); }, 3);
+    shape('#ff9a86', oval(-9, -3, 3, 5, .4));
+  } },
+  banana: { crumbs: '#fff3b0', draw() {
+    ctx.rotate(-.25);
+    shape('#ffd83d', () => { ctx.moveTo(-18, -10); ctx.quadraticCurveTo(-4, 5, 16, -9); ctx.lineTo(20, -5); ctx.quadraticCurveTo(12, 15, -4, 13); ctx.quadraticCurveTo(-17, 10, -22, -7); ctx.closePath(); }, 3);
+    shape(null, () => { ctx.moveTo(-15, -2); ctx.quadraticCurveTo(-2, 10, 14, -2); }, 1.6);
+    shape('#6b4a2a', oval(-20, -9, 3, 2.6)); shape('#6b4a2a', oval(18, -7, 2.6, 3));
+  } },
+  donut: { crumbs: '#ff9ecb', draw() {
+    shape('#d99a55', oval(0, 0, 18, 18), 3);
+    shape('#ff9ecb', () => { for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, d = 14 + Math.sin(a * 6) * 1.5; ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d); } ctx.closePath(); });
+    ['#fff', '#ffe14d', '#5ad1ff', '#fff', '#8ce06a', '#ffe14d', '#5ad1ff'].forEach((c, i) => { const a = i * .9; shape(c, oval(Math.cos(a) * 10, Math.sin(a) * 10, 2.6, 1.2, a * 2.3)); });
+    shape('#33408c', oval(0, 0, 5, 5), 3);
+  } }
+};
+function drawSnack({ x, y, world }) {
+  ctx.save(); ctx.translate(x, y + Math.sin(G.t * 3 + x * .01) * 3);
+  shape('#ffffff59', oval(0, 0, 27, 27));                                           // a glow, so it stands out in every world
+  ctx.lineJoin = ctx.lineCap = 'round';
+  SNACKS[WORLDS[world].snack].draw();
+  ctx.restore();
+}
+// The points float up from where the snack was.
+function pop({ x, y, age }) {
+  ctx.save(); ctx.globalAlpha = clamp((.8 - age) / .3, 0, 1); ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+  ctx.font = '30px "Titan One", "Arial Rounded MT Bold", sans-serif';
+  ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.strokeText('+' + SNACK_POINTS, x, y);
+  ctx.fillStyle = '#ffd23f'; ctx.fillText('+' + SNACK_POINTS, x, y);
+  ctx.restore();
+}
 // Draws a layer of every world on screen, each clipped to its own side of the cloud border.
 // On phones the bar above the game has the colour of the sky, so obstacles fade into the sky instead of being cut off by it.
 const HAZE = 60;
@@ -848,6 +957,7 @@ function draw() {
   if (G.shake) ctx.translate(Math.sin(G.t * 70) * 7 * G.shake, Math.cos(G.t * 57) * 5 * G.shake);
   eachWorld('back');
   for (const p of G.pillars) WORLDS[p.world].obstacle(p);
+  G.snacks.forEach(drawSnack);
   const seams = G.seams.filter(s => s.x < G.W + 100);
   if (phone.matches) eachWorld('haze');                                            // before the clouds, which cover the line between two skies
   if (G.mode !== 'over') for (const s of seams) border(s.x);
@@ -857,6 +967,7 @@ function draw() {
   for (const b of G.bits) shape(b.colour, oval(b.x, b.y, b.r, b.r));
   if (G.gust?.age > 0) streaks(G.gust);
   for (const m of G.mud) splat(m);
+  G.pops.forEach(pop);
 }
 // Lines in the air that slant the way the wind is about to push.
 function streaks({ age, way }) {
@@ -892,7 +1003,7 @@ function splat({ x, y, age, turn }) {
 function flyer() {
   const e = 1 - (1 - G.intro) ** 3, big = Math.min(3, G.W / 150);
   const x = G.W / 2 + (flyerX() - G.W / 2) * e, size = big + (1.1 - big) * e;
-  ctx.save(); ctx.translate(x, G.y + (1 - e) * 10); ctx.rotate(G.rot); ctx.scale(size, size);
+  ctx.save(); ctx.translate(x, G.y + (1 - e) * 10); ctx.rotate(G.rot); ctx.scale(size * (1 + WIDER * G.girth), size * (1 + TALLER * G.girth));
   ctx.lineJoin = ctx.lineCap = 'round';
   WORLDS[G.world].animal();
   ctx.restore();
@@ -905,8 +1016,14 @@ function resize() {
   const dpr = Math.min(devicePixelRatio || 1, 2), oldX = flyerX();
   canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
   scale = canvas.height / H; G.W = canvas.width / scale;
-  const shift = flyerX() - oldX; for (const p of [...G.pillars, ...G.seams]) p.x += shift;           // keep obstacles where they were relative to the animal
+  const shift = flyerX() - oldX; for (const p of [...G.pillars, ...G.seams, ...G.snacks]) p.x += shift;           // keep obstacles where they were relative to the animal
   gradients(); draw();
+}
+// The numbers that change during a run: the score and the chonk meter. The last circle drains with each gap without a snack.
+function tally() {
+  $('score').textContent = G.score;
+  for (let i = 1; i <= CHONK_MAX; i++) $('chonk' + i).style.cssText = `--d:${6 + i * 3}px;--full:${i < G.chonk ? 100 : i > G.chonk ? 0 : 100 - G.fasting / SLIM_AFTER * 100}%`;
+  $('chonk').setAttribute('aria-label', `Chonk meter: ${G.chonk} of ${CHONK_MAX}`);
 }
 function ui() {
   $('title').hidden = G.mode !== 'ready';
@@ -914,17 +1031,19 @@ function ui() {
   $('paused').hidden = !G.paused;
   $('pause').hidden = G.mode !== 'play' || G.paused;
   $('score').hidden = G.mode === 'ready' || G.mode === 'over' || G.paused;
-  $('score').textContent = $('final').textContent = G.score;
+  tally(); $('final').textContent = G.score;
+  $('chonk').hidden = !twist('snacks') || $('score').hidden;
   $('best').textContent = G.best;
   $('record').hidden = !G.record;
   $('quip').textContent = G.score >= 25 ? 'High-flying legend!' : G.score >= 10 ? WORLDS[G.world].cheer : G.score >= 3 ? 'Nice flapping!' : WORLDS[G.world].flop;
   $('waves').style.display = sound.on ? '' : 'none'; $('cross').style.display = sound.on ? 'none' : '';
   $('mute').setAttribute('aria-pressed', sound.on);
   $('quirk').hidden = G.mode !== 'play' || G.paused || !G.sayUntil;
-  $('quirk').textContent = WORLDS[G.world].twist.says;
+  $('quirk').textContent = G.says;
   $('twists').setAttribute('aria-checked', G.twists);
   const resting = G.mode === 'ready' || G.mode === 'over', { table } = board();
-  $('gear').hidden = !resting;                                    // so the rules can't change during a run
+  $('help-quirks').hidden = !TWISTS.quirks; $('help-snacks').hidden = !TWISTS.snacks;
+  $('gear').hidden = !resting || !Object.values(TWISTS).includes(true);                                    // so the rules can't change during a run
   $('trophy').hidden = !table || !resting;
   $('standing').hidden = !table || !(G.score || table.you.name);
   $('standing').textContent = standing();
@@ -1008,7 +1127,7 @@ function openBoard() {
 // Turning the twists on or off starts afresh from the title, so a score never sits next to the other game's best.
 function setTwists(on) {
   G.twists = on; store.set('unlikely-flyers-twists', on ? 'on' : 'off'); loadBest();
-  if (G.mode === 'over') Object.assign(G, { mode: 'ready', score: 0, record: false, rot: 0, intro: 0, pillars: [], seams: [], bits: [], mud: [] });
+  if (G.mode === 'over') Object.assign(G, { mode: 'ready', score: 0, record: false, rot: 0, intro: 0, pillars: [], seams: [], bits: [], mud: [], ...slim() });
   ui(); refresh();
 }
 $('gear').addEventListener('click', () => openSheet('settings'));
@@ -1049,7 +1168,7 @@ $('again').addEventListener('click', e => { e.currentTarget.blur(); press(); });
 $('pause').addEventListener('click', e => { e.currentTarget.blur(); pause(); });
 $('mute').addEventListener('click', e => { e.currentTarget.blur(); sound.on = !sound.on; store.set('happy-walrus-sound', sound.on ? 'on' : 'off'); sound.wake(); ui(); });
 // A finger that slides a little while tapping must not drag the page along. Safari doesn't always obey touch-action alone.
-document.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('#rows')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('#rows, #twists-help')) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
 // The bars above and below the game on a phone take on the sky and ground of the world the animal is in.

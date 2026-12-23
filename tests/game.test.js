@@ -13,7 +13,8 @@ const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const anything = () => new Proxy(function () {}, { get: (_, key) => key === Symbol.toPrimitive ? () => 0 : anything(), set: () => true, apply: () => anything() });
 
 // `server` stands in for the leaderboard: it gets the action and what was sent, and returns the reply. Without one, the game is offline.
-function loadGame(saved = {}, server) {
+// `flags` changes the twists' hidden flags, as an edit to the file would.
+function loadGame(saved = {}, server, flags = {}) {
   const elements = {};
   const element = id => ({
     hidden: new RegExp(`id="${id}"[^>]* hidden`).test(html), textContent: '', style: {}, attributes: {}, clientWidth: 390, clientHeight: 844,
@@ -37,16 +38,18 @@ function loadGame(saved = {}, server) {
     ResizeObserver: class { observe() {} },
     requestAnimationFrame() {}, addEventListener() {}, scrollTo() {}, navigator: {}, devicePixelRatio: 1
   });
-  vm.runInContext(script, browser);
+  const flagged = Object.entries(flags).reduce((code, [name, on]) => code.replace(new RegExp(`(const TWISTS = {[^}]*\\b${name}: )\\w+`), `$1${on}`), script);
+  vm.runInContext(flagged, browser);
   const read = code => vm.runInContext(code, browser);
   return { G: read('G'), WORLDS: read('WORLDS'), run: read, saved, elements, body, sent, listeners };
 }
 const replies = () => new Promise(done => setImmediate(done));                   // lets the pretend server answer
 const wait = (game, seconds) => { for (let i = 0; i < seconds * 120; i++) game.run('step(STEP)'); };
 
-// Flaps whenever the animal sinks close to the bottom of the next gap.
+// Flaps whenever the animal sinks close to the bottom of the next gap. Snacks are cleared away, so the score counts gaps.
 function playUntil(game, score) {
   game.run(`while (G.mode === 'play' && G.score < ${score}) {
+    G.snacks = [];
     const next = G.pillars.find(p => p.x + PILLAR_W + 25 > flyerX());
     if (G.y > next.bottom - 38 && G.vy > (G.y > next.bottom + 20 ? -250 : -100)) flap();
     step(STEP);
@@ -126,6 +129,7 @@ test('every world is complete and draws in every mode', () => {
   const game = loadGame();
   for (const [i, world] of game.WORLDS.entries()) {
     for (const part of ['animal', 'obstacle', 'back', 'front']) assert.equal(typeof world[part], 'function', `${world.name} needs ${part}`);
+    assert.equal(typeof game.run('SNACKS')[world.snack]?.draw, 'function', `${world.name} needs a snack`);
     assert.ok(world.twist.says && Object.keys(world.twist).length > 1, `${world.name} needs a twist`);
     assert.equal(typeof game.run('sound')[world.landing], 'function', `${world.name} needs a landing sound`);
     game.run(`G.mode = 'over'; start(true); G.world = ${i}; G.pillars = []; G.made = 0; addPillar(200)`);
@@ -158,15 +162,16 @@ test('the edges of the screen take the colours of the current world', () => {
   }
 });
 
-test('a sliding finger cannot drag the page, only the leaderboard list', () => {
+test('a sliding finger cannot drag the page, only the text that scrolls', () => {
   const { listeners } = loadGame();
   const slide = place => {
     let stopped = false;
-    listeners.touchmove({ cancelable: true, target: { closest: name => name === place }, preventDefault() { stopped = true; } });
+    listeners.touchmove({ cancelable: true, target: { closest: names => names.split(', ').includes(place) }, preventDefault() { stopped = true; } });
     return stopped;
   };
   assert.equal(slide('#stage'), true);
   assert.equal(slide('#rows'), false);
+  assert.equal(slide('#twists-help'), false);
 });
 
 test('movement is even from picture to picture, on slow and fast screens', () => {
@@ -192,6 +197,117 @@ for (const [name, saved] of [['with twists', {}], ['in the original game', { 'un
     }
   });
 }
+
+// Puts a snack right on the animal in one world, and lets it eat.
+const feed = game => game.run(`G.snacks = [{ x: flyerX(), y: G.y, world: G.world }]; step(STEP)`);
+
+test('a snack gives 2 points and one level of chonk, once, in every world', () => {
+  for (const [i, world] of loadGame().WORLDS.entries()) {
+    const game = loadGame();
+    game.run(`G.world = ${i}; press()`);
+    feed(game);
+    game.run('step(STEP); draw()');
+    assert.deepEqual([game.G.score, game.G.chonk, game.G.snacks.length], [2, 1, 0], world.name);
+    assert.equal(game.elements.score.textContent, 2);
+  }
+});
+
+test('chonk makes the animal bigger and heavier, up to a limit', () => {
+  const game = loadGame();
+  game.run('G.world = 2; press()');
+  const size = game.run('hitY()'), max = game.run('CHONK_MAX');
+  for (let i = 0; i < max + 2; i++) feed(game);
+  assert.equal(game.G.chonk, max);
+  assert.equal(game.G.score, (max + 2) * 2, 'a full animal still gets the points');
+  game.run('G.girth = G.chonk');
+  assert.ok(game.run('hitY()') > size * 1.3);
+  const fall = girth => game.run(`G.y = 200; G.vy = 0; G.chonk = G.girth = ${girth}; step(STEP); G.vy`);
+  assert.ok(fall(max) > fall(0) * 1.2);
+});
+
+test('a hint gets its full time before the next one shows', () => {
+  const game = loadGame();
+  game.run('G.world = 0; press(); G.chonk = CHONK_MAX - 1');
+  const { quirk } = game.elements, hint = game.WORLDS[0].twist.says;
+  feed(game);
+  assert.equal(quirk.textContent, hint);
+  game.run('G.t = G.sayUntil; step(STEP)');
+  assert.equal(quirk.textContent, 'Maximum chonk!');
+  assert.equal(quirk.hidden, false);
+  game.run('G.world = 1; enter(); ui()');
+  assert.equal(quirk.textContent, game.WORLDS[1].twist.says, 'a new world goes first');
+  game.run('G.t = G.sayUntil; step(STEP)');
+  assert.equal(quirk.hidden, true);
+});
+
+test('every third gap without a snack takes one level off, and a snack starts the count again', () => {
+  const game = loadGame();
+  game.run('press(); G.chonk = 2; digest(); digest()');
+  assert.equal(game.G.chonk, 2);
+  feed(game);
+  game.run('digest(); digest()');
+  assert.equal(game.G.chonk, 3);
+  game.run('digest()');
+  assert.equal(game.G.chonk, 2);
+  game.run('for (let i = 0; i < 20; i++) digest()');
+  assert.equal(game.G.chonk, 0);
+});
+
+test('the fullest animal can still beat the gaps: 100 obstacles, 20 times', () => {
+  for (let i = 0; i < 20; i++) {
+    const game = loadGame();
+    game.run('press(); digest = () => {}; G.chonk = CHONK_MAX');
+    playUntil(game, 100);
+    assert.equal(game.G.score, 100, `crashed in ${game.WORLDS[game.G.world].name}`);
+  }
+});
+
+test('snacks are a detour, never follow each other directly, and stay clear of the clouds', () => {
+  const game = loadGame();
+  game.run('press(); G.snacks = []; for (let i = 0; i < 400; i++) addPillar(G.pillars.at(-1).x + SPACING)');
+  const { snacks, seams, pillars } = game.G;
+  assert.ok(snacks.length > 100);
+  for (const [i, s] of snacks.entries()) {
+    const next = pillars.findIndex(p => p.x > s.x), line = (pillars[next - 1].mid + pillars[next].mid) / 2;
+    const off = Math.abs(s.y - line);
+    assert.ok(off > 109.9 && off < 140.1, `${off} from the straight line`);
+    assert.ok(s.y >= 60 && s.y <= game.run('SEA') - 60);
+    assert.equal(s.world, pillars[next].world);
+    assert.ok(!i || s.x - snacks[i - 1].x > 500);
+    assert.ok(seams.every(c => Math.abs(c.x - s.x) > 100));
+  }
+});
+
+test('snacks are rarely eaten by accident', () => {
+  let eaten = 0, passed = 0;
+  for (let i = 0; i < 10; i++) {
+    const game = loadGame();
+    game.run('press(); var ate = 0, eatIt = eat; eat = s => { ate++; eatIt(s); }; var seen = new Set()');
+    game.run(`while (G.mode === 'play' && G.made < 100) {
+      const next = G.pillars.find(p => p.x + PILLAR_W + 25 > flyerX());
+      for (const s of G.snacks) if (s.x < flyerX() + 60) seen.add(s);
+      if (G.y > next.bottom - 38 && G.vy > (G.y > next.bottom + 20 ? -250 : -100)) flap();
+      step(STEP);
+    }`);
+    eaten += game.run('ate'); passed += game.run('seen.size');
+  }
+  assert.ok(passed > 200);
+  assert.ok(eaten / passed < .15, `${eaten} of ${passed} eaten by a bot that ignores them`);
+});
+
+test('a new run starts slim, and so does the title after changing the setting', () => {
+  const game = loadGame();
+  game.run('press()');
+  feed(game); feed(game);
+  wait(game, 4);
+  assert.equal(game.G.mode, 'over');
+  assert.ok(game.G.girth > 1, 'still round on the score card');
+  game.elements.twists.react.click();
+  assert.deepEqual([game.G.chonk, game.G.girth, game.G.snacks.length], [0, 0, 0]);
+  game.elements.twists.react.click();
+  game.run('G.chonk = G.girth = 3; start(true)');
+  assert.deepEqual([game.G.chonk, game.G.girth], [0, 0]);
+});
 
 // Drops the animal through open air in one world for a while, and says how far it fell.
 function drop(world, saved = {}) {
@@ -249,16 +365,43 @@ test('mud never lands on the pig or hides a whole gap, and washes off', () => {
   assert.ok(game.G.mud.length < 3);
 });
 
-test('without twists nothing sways, blows or splats, and nothing is announced', () => {
+test('without twists nothing sways, blows, splats or tempts, and nothing is announced', () => {
   const game = loadGame({ 'unlikely-flyers-twists': 'off' });
   game.run('press()');
+  assert.equal(game.elements.chonk.hidden, true);
   for (let n = 1; n <= 50; n++) {
+    assert.equal(game.G.snacks.length, 0);
     playUntil(game, n);
     assert.equal(game.G.gust, null);
     assert.equal(game.G.mud.length, 0);
     assert.ok(game.G.pillars.every(p => !p.sway));
     assert.equal(game.elements.quirk.hidden, true);
   }
+});
+
+test('every twist is on for everyone, unless its hidden flag is off', () => {
+  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true });
+  for (const quirks of [true, false]) for (const snacks of [true, false]) {
+    const game = loadGame({}, undefined, { quirks, snacks });
+    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks });
+    game.run('G.world = 4; press()');
+    const label = JSON.stringify({ quirks, snacks });
+    assert.equal(game.run("rule('gravity')"), quirks ? 900 : undefined, label);
+    assert.equal(game.elements.quirk.hidden, !quirks, label);
+    assert.equal(game.elements.chonk.hidden, !snacks, label);
+    assert.equal(game.elements['help-quirks'].hidden, !quirks, label);
+    assert.equal(game.elements['help-snacks'].hidden, !snacks, label);
+    game.run('for (let i = 0; i < 60; i++) addPillar(G.pillars.at(-1).x + SPACING)');
+    assert.equal(game.G.snacks.length > 0, snacks, label);
+    assert.equal(game.G.pillars.some(p => p.sway), quirks, label);
+  }
+});
+
+test('with every flag off, only the original game is left, and no switch', () => {
+  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false });
+  assert.equal(game.G.twists, false);
+  assert.equal(game.G.best, 12);
+  assert.equal(game.elements.gear.hidden, true);
 });
 
 test('the setting is remembered, and each game keeps its own best score', () => {
