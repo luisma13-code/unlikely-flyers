@@ -190,4 +190,5 @@ test('the speed check matches the real game', async () => {
   const gap = number('SPACING') / number('SPEED');
   assert.equal(secondsPerPoint(false), gap);
   assert.equal(secondsPerPoint(true), gap / (1 + number('SNACK_POINTS') / 2), 'at most one snack every second gap');
+  assert.equal(secondsPerPoint(true, '2026-12-25'), gap / (1 + number('SNACK_POINTS')), 'a snack at every gap on Feast Day');
 });

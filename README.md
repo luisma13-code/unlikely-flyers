@@ -12,7 +12,7 @@ Tap, click or press space to flap. `P` pauses and `M` mutes.
 
 Each world has a twist: gusts in the Arctic, a heavy elephant, mud on the screen at the farm, moving vines in the jungle and low gravity in space. There are also snacks: each one gives 2 bonus points and makes you rounder and heavier, up to five levels. Every 3 gaps without a snack slim you down by one. Yellow flags on the way show where the best runs of other players on the leaderboard ended, and a red one shows yours. Turn all of this off in the settings to play the original game.
 
-The daily challenge gives everyone the same run for one day, with a leaderboard that starts empty every morning. Try as often as you like: your best score counts.
+The daily challenge gives everyone the same run for one day, with a leaderboard that starts empty every morning. Each day of the week has its own silly rule, such as low gravity everywhere on Moon Day, and a goal that earns a stamp. Come back every day to build a streak. Try as often as you like: your best score counts.
 
 To play from your own copy, open `public/index.html` in any modern browser. The leaderboard and the two recorded sounds need a server, so they are missing there.
 
@@ -32,13 +32,17 @@ Two sounds are recordings from Freesound, trimmed to fit and free for anyone to 
 
 ## Daily challenge
 
-The day is the player's own calendar date, so a new challenge starts at midnight wherever they are. Nothing about it is stored or sent: the date itself makes the run.
+The day is the player's own calendar date, so a new challenge starts at midnight wherever they are. The run isn't stored or sent anywhere: the date itself makes it.
 
 - **Same luck for everyone:** a computer's random numbers can come from a starting value, called a seed, and the same seed always gives the same numbers. A normal game uses `Math.random()`, which can't be repeated. The daily challenge uses `seeded()` with the date as the seed. Obstacles, snacks, wind and mud all take their numbers from `luck`, so anything new that is random and changes how a run plays must do that too. What only looks nice, such as splashes, can keep using `Math.random()`.
 - **Same timing for everyone:** the first obstacle is equally far away on every screen, and moving vines start from the same place.
 - **First world:** it moves on by one each day.
+- **Rule of the day:** `DAYS` has an entry for each day of the week. Its `rule` works like a world's `twist`, but counts in every world and wins from the world's own. `rule('gravity')` looks at the day first, then at the world.
+- **Goal of the day:** each entry in `DAYS` has four goals that take turns, one a week, and `GOALS` says how each kind is counted. A test looks for a way to do every goal on its own day's run, then plays it back in the real game. If you add a rule or a goal that can't be done, it fails.
+- **Streak and stamp:** the days in a row, the goal and the best score of the day are kept in the player's browser, so they don't follow them to another device.
+- **Trying other days:** on a preview (or `localhost`) the challenge has buttons for the next day and for the same rule a week later, with another goal. Those runs are not saved and not sent to the leaderboard. The live game doesn't have the buttons, so nobody can practise tomorrow's run.
 - **Leaderboard:** the server only takes a score for a date that it is somewhere in the world at that moment.
-- **Sharing:** the score card shares `/daily`, which opens the challenge of the day it is opened.
+- **Sharing:** the score card shares the day's name, your best score, place and streak, with a link to `/daily`. That opens the challenge of the day it is opened.
 
 Changing the tuning, the worlds or the order in which numbers are taken from `luck` also changes that day's run, so scores from before and after such an update don't compare.
 
@@ -56,7 +60,7 @@ Each browser makes up a secret id and keeps it, so there are no accounts or pass
 
 1. When a run starts, the game asks the server for a ticket, and the server notes the time.
 2. When the run ends, the game sends the ticket and the score.
-3. The server checks that the ticket is real, unused, and old enough for that score, since a gap takes about a second and a half and brings 1 point, or up to 2 on average with snacks. Then it saves the score if it is that player's best.
+3. The server checks that the ticket is real, unused, and old enough for that score, since a gap takes about a second and a half and brings 1 point, or up to 2 on average with snacks (3 in the daily challenge, which has a day with a snack at every gap). Then it saves the score if it is that player's best.
 
 Each internet connection can send up to 200 requests a minute, far more than a houseful of players needs. Past that, the server answers "too many requests" without touching the database, and the game plays on. It counts connections because a script can make up a new player id for every request. Cloudflare does the counting, roughly and separately in each of its locations. The cap is under `ratelimits` in `wrangler.jsonc`, once for the live game and once for previews.
 

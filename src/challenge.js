@@ -6,7 +6,7 @@ const WHO = new Map([['walrus', 'A walrus'], ['elephant', 'An elephant'], ['pig'
 export function challengePage(page, { origin, pathname }) {
   if (/^\/daily\/?$/i.test(pathname)) return withTags(page, {
     title: 'Can you beat the daily challenge?',
-    description: 'The same obstacles for everyone, for one day only. How far can you get?',
+    description: 'A new silly rule and goal every day, and the same run for everyone. How far can you get?',
     url: origin + '/daily'
   });
   const [, score, animal, original] = pathname.toLowerCase().match(/^\/beat\/([1-9]\d{0,3})\/([a-z]+)(\/original)?\/?$/) ?? [];

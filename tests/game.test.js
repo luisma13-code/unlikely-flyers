@@ -37,7 +37,7 @@ function loadGame(saved = {}, server, flags = {}) {
     matchMedia: query => ({ matches: query.includes('coarse') }),                    // a phone
     ResizeObserver: class { observe() {} },
     requestAnimationFrame() {}, addEventListener() {}, scrollTo() {}, navigator: {}, devicePixelRatio: 1,
-    location: { protocol: 'https:', origin: 'https://game.test', pathname: address }, history: { replaceState(state, title, to) { browser.location.pathname = to; } }
+    location: { protocol: 'https:', origin: 'https://game.test', hostname: host, pathname: address }, history: { replaceState(state, title, to) { browser.location.pathname = to; } }
   });
   const flagged = Object.entries(flags).reduce((code, [name, on]) => code.replace(new RegExp(`(const TWISTS = {[^}]*\\b${name}: )\\w+`), `$1${on}`), script);
   vm.runInContext(flagged, browser);
@@ -46,7 +46,7 @@ function loadGame(saved = {}, server, flags = {}) {
 }
 const replies = () => new Promise(done => setImmediate(done));                   // lets the pretend server answer
 // Opens the game from a link, such as a challenge.
-let address = '/';
+let address = '/', host = 'play.unlikely-flyers.workers.dev';
 function openLink(path, saved, flags) { address = path; try { return loadGame(saved, null, flags); } finally { address = '/'; } }
 const wait = (game, seconds) => { for (let i = 0; i < seconds * 120; i++) game.run('step(STEP)'); };
 
@@ -58,7 +58,7 @@ function playUntil(game, score) {
     G.snacks = [];
     const at = G.pillars.findIndex(p => p.x + PILLAR_W + hitX() > flyerX()), next = G.pillars[at], after = G.pillars[at + 1];
     const left = (next.x + PILLAR_W + hitX() - flyerX()) / SPEED;          // seconds until it is clear of this obstacle
-    const pull = (rule('gravity') ?? GRAVITY) * (1 + HEAVIER * G.girth) + (rule('wind') ?? 0);
+    const pull = (rule('gravity') ?? GRAVITY) * (1 + HEAVIER * G.girth + (rule('wind') ?? 0) / GRAVITY);
     const drops = after?.mid > next.mid && G.y + G.vy * left + pull * left ** 2 / 2 < next.bottom - hitY();
     if (!drops && G.y > next.bottom - 38 && G.vy > (G.y > next.bottom + 20 ? -250 : -100)) flap();
     step(STEP);
@@ -671,7 +671,7 @@ test('the daily challenge keeps its own best score for the day, and leaves the o
   const game = openDaily('2026-12-23', { saved, link: false });
   assert.equal(game.G.best, 0);
   assert.equal(game.elements.day.hidden, false);
-  assert.match(game.elements.day.textContent, /December 23/);
+  assert.equal(game.elements['day-name'].textContent, 'Today is Wobble Day 🪀');
   game.run('press(); G.score = 6; G.y = SEA; step(STEP)');
   assert.equal(game.G.best, 6);
   assert.equal(game.elements['best-says'].textContent, 'Best today');
@@ -732,11 +732,200 @@ test('a beaten dare is not waiting after the daily challenge', () => {
   }
 });
 
-test('sharing the daily challenge names the day and links to the challenge', () => {
+const crashNow = 'G.y = SEA; step(STEP)', click = (game, id) => game.elements[id].react.click({ currentTarget: game.elements[id] });
+const WEEK = ['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26'];       // Sunday to Saturday
+
+test('each day of the week has its own rule, in every world, and says so', () => {
+  const seen = { 'Tiny Day': "hitX() < 16 && hitY() < 12", 'Moon Day': "rule('gravity') === 900 && rule('flap') === -340", 'Storm Day': "rule('wind') > 0",
+    'Wobble Day': "rule('sway') > 0", 'Mud Day': "rule('mud')", 'Feast Day': "rule('feast')", 'Full Chonk Day': "G.chonk === CHONK_MAX && G.girth === CHONK_MAX" };
+  assert.deepEqual(WEEK.map(day => openDaily(day).run('theme().name')), Object.keys(seen));
+  for (const day of WEEK) {
+    const game = openDaily(day), { name, says } = game.run('theme()');
+    game.run('press()');
+    assert.equal(game.elements.quirk.textContent, says);
+    for (let world = 0; world < 5; world++) assert.ok(game.run(`G.world = ${world}; ${seen[name]}`), `${name} in world ${world}`);
+    game.run(crashNow); wait(game, 1);
+    click(game, 'swap');
+    for (let world = 0; world < 5; world++) {
+      assert.equal(game.run('G.world = ' + world + "; rule('gravity')"), { 1: 1750, 4: 900 }[world], `${name} must not reach the normal game`);
+      assert.ok(game.run("hitX() === HIT_RX && G.chonk === 0 && !rule('feast')"), name);
+    }
+  }
+});
+
+test('on Feast Day every gap has a snack, except at a cloud', () => {
+  const game = openDaily('2026-12-25');
+  game.run('press(); for (let i = 0; i < 40; i++) addPillar(G.pillars.at(-1).x + SPACING)');
+  assert.ok(game.G.pillars.every(p => p.snack === (p.before % 10 !== 0)));
+});
+
+test('a world does not announce its own rule when the rule of the day replaces it', () => {
+  const says = (day, world) => { const game = openDaily(day); game.run(`press(); G.world = ${world}; enter()`); return game.G.says; };
+  assert.equal(says('2026-12-21', 1), 'Low gravity everywhere!', 'elephants are not heavy on Moon Day');
+  assert.equal(says('2026-12-21', 2), 'Mind the mud!');
+});
+
+// Finds a way to do a day's goal, or returns null. It follows many flights at once through the day's run, flapping at most ten
+// times a second and staying `room` clear of every obstacle, and of flights that are at almost the same place and speed it keeps
+// the one closest to the goal. Returns the moments to flap, in steps, so that the real game can play them back.
+function planGoal(game, { kind, n }, room = 6, seconds = 70) {
+  const { H, SEA, STEP, PILLAR_W, HIT_RX, HIT_RY, WIDER, TALLER, HEAVIER, SNACK_R, CHONK_MAX, SLIM_AFTER } =
+    game.run('({ H, SEA, STEP, PILLAR_W, HIT_RX, HIT_RY, WIDER, TALLER, HEAVIER, SNACK_R, CHONK_MAX, SLIM_AFTER })');
+  // What happens around the animal doesn't depend on how it flies, so let the game play that part with nobody in the way.
+  game.run(`var push = 0, blow = wind; wind = dt => push = blow(dt); hits = () => false; eat = s => { s.eaten = false; }; press(); G.vy = 0;`);
+  const size = game.run("rule('size') ?? 1"), x = game.run('flyerX()'), look = game.run(`() => {
+    const gravity = rule('gravity') ?? GRAVITY, flap = rule('flap') ?? FLAP, maxFall = rule('maxFall') ?? MAX_FALL;       // as they are when the step begins
+    G.y = 300; G.vy = 0; step(STEP);
+    return { push, gaps: G.gaps, visits: G.visits, gravity, flap, maxFall,
+      near: G.pillars.filter(p => Math.abs(p.x + PILLAR_W / 2 - flyerX()) < 90).map(p => [p.x, p.top, p.bottom]),
+      snacks: G.snacks.filter(s => Math.abs(s.x - flyerX()) < 70).map(s => [s.x, s.y, s]) }; }`);
+  const chonk = game.run('G.chonk'), progress = {
+    gaps: f => f.gaps, worlds: f => f.visits - 1, points: f => f.gaps + 2 * f.eaten, eat: f => f.eaten, fast: f => f.since, chonk: f => f.chonk, slim: f => CHONK_MAX - f.chonk
+  }[kind];
+  const fly = (f, now, flaps) => {
+    if (flaps) f.vy = now[0].flap;
+    for (const at of now) {
+      f.girth += (f.chonk - f.girth) * Math.min(1, STEP * 8);
+      f.vy = Math.min(at.maxFall, f.vy + (at.gravity * (1 + HEAVIER * f.girth) + at.push) * STEP);
+      f.y += f.vy * STEP;
+      if (f.y < 26) { f.y = 26; f.vy = Math.max(0, f.vy); }
+      if (at.gaps > f.gaps) { f.gaps++; f.since++; if (f.chonk && ++f.fasting >= SLIM_AFTER) { f.chonk--; f.fasting = 0; } }
+      const wide = size * HIT_RX * (1 + WIDER * f.girth), tall = size * HIT_RY * (1 + TALLER * f.girth);
+      for (const [sx, sy, id] of at.snacks) if (f.last !== id && ((sx - x) / (wide + SNACK_R)) ** 2 + ((sy - f.y) / (tall + SNACK_R)) ** 2 < 1) {
+        f.last = id; f.eaten++; f.fasting = f.since = 0; f.chonk = Math.min(CHONK_MAX, f.chonk + 1);
+      }
+      f.visits = at.visits;
+      if (f.y > SEA - 12 - room) return false;
+      for (const [px, top, bottom] of at.near) {
+        if (px - x < wide + room && x - px - PILLAR_W < wide + room && (f.y - top < tall + room || bottom - f.y < tall + room)) return false;
+      }
+    }
+    return true;
+  };
+  let flights = [{ y: 300, vy: game.run("rule('flap') ?? FLAP"), chonk, girth: chonk, fasting: 0, gaps: 0, eaten: 0, since: 0, visits: 1, last: null, flaps: null }];
+  for (let t = 0; t < seconds * 120; t += 12) {
+    const now = Array.from({ length: 12 }, look), next = new Map();
+    for (const from of flights) for (const flaps of [false, true]) {
+      const f = { ...from };
+      if (!fly(f, now, flaps)) continue;
+      if (flaps) f.flaps = { at: t, before: from.flaps };
+      if (progress(f) >= n) { const all = []; for (let e = f.flaps; e; e = e.before) all.unshift(e.at); return { flaps: all, steps: t + 12, gaps: f.gaps }; }
+      const key = Math.round(f.y / 7) * 1000 + Math.round(f.vy / 60), best = next.get(key);
+      if (!best || progress(f) > progress(best) || progress(f) === progress(best) && f.chonk < best.chonk) next.set(key, f);
+    }
+    flights = [...next.values()];
+    if (!flights.length) return null;
+  }
+  return null;
+}
+
+test('every goal can be done on its own day, with room to spare', () => {
+  // The rules come round every week and each has four goals, so 28 days have them all.
+  const seen = new Set();
+  for (let i = 0; i < 28; i++) {
+    const day = new Date(Date.parse(WEEK[0]) + i * 864e5).toISOString().slice(0, 10);
+    const goal = openDaily(day).run('({ ...goal(), of: theme().name })'), what = `${goal.of} ${day}: ${goal.text}`;
+    seen.add(`${goal.of} ${goal.kind} ${goal.n}`);
+    const plan = planGoal(openDaily(day), goal);
+    assert.ok(plan, `no way to do it: ${what}`);
+    const game = openDaily(day);
+    game.run(`{ const at = new Set(${JSON.stringify(plan.flaps)}); press(); for (let i = 0; i < ${plan.steps}; i++) { if (at.has(i)) flap(); step(STEP); } }`);
+    assert.equal(game.run('goalDone()'), true, `the game disagrees: ${what}`);
+  }
+  assert.equal(seen.size, 28);
+});
+
+test('the goal gets its stamp the moment it is done, and keeps it for the day', () => {
+  const saved = {}, game = openDaily('2026-12-23', { saved });            // Wobble Day: pass 15 gaps
+  assert.equal(game.elements['day-goal'].textContent, 'Goal: Pass 15 gaps');
+  assert.equal(game.elements.badge.hidden, true);
+  game.run('press(); G.gaps = G.score = 14; ui()');
+  assert.deepEqual([game.elements.badge.hidden, game.elements.badge.textContent], [false, 'Daily 🪀 14/15']);
+  assert.equal(game.elements.goal.textContent, 'Goal: Pass 15 gaps (14 of 15)');
+  game.run('G.gaps = G.score = 15; tally()');
+  assert.equal(game.elements.badge.textContent, 'Daily 🪀 ✓');
+  assert.equal(game.G.sayNext, 'Goal done!', 'after the hint that is still up');
+  game.run(crashNow); wait(game, 1);
+  assert.deepEqual([game.elements.goal.textContent, game.elements.goal.className], ['✓ Pass 15 gaps', 'done']);
+  game.run('press()');
+  assert.equal(game.elements.badge.textContent, 'Daily 🪀 ✓', 'also in the next run');
+  assert.equal(openDaily('2026-12-23', { saved }).elements['day-goal'].textContent, 'Goal done ✓ Pass 15 gaps');
+  assert.match(openDaily('2026-12-24', { saved }).elements['day-goal'].textContent, /^Goal: /);
+});
+
+test('a snack starts the count without eating again', () => {
   const game = openDaily('2026-12-23');
-  game.run('press(); G.score = 7; G.y = SEA; step(STEP)');
-  assert.match(game.run('dareText()'), /7.*daily challenge for December 23/);
+  game.run('press(); G.since = 9'); feed(game);
+  assert.deepEqual([game.G.since, game.G.eaten], [0, 1]);
+});
+
+test('the streak counts days in a row with a score', () => {
+  const saved = {}, play = (day, score = 1) => { const game = openDaily(day, { saved }); game.run(`press(); G.score = ${score}; ${crashNow}`); return game; };
+  assert.equal(play('2026-12-23').run('inARow()'), '', 'one day is no streak yet');
+  assert.equal(play('2026-12-24').run('inARow()'), '2 days in a row');
+  assert.equal(play('2026-12-24').run('inARow()'), '2 days in a row', 'a second run on the same day changes nothing');
+  assert.equal(play('2026-12-25', 0).run('streak()'), 2, 'still there, waiting for a score');
+  assert.match(openDaily('2026-12-25', { saved }).elements['day-note'].textContent, /play to make it 3/);
+  assert.equal(play('2026-12-23').run('streak()'), 2, 'where it is still yesterday');
+  assert.equal(play('2026-12-25').run('streak()'), 3);
+  assert.equal(play('2026-12-27').run('streak()'), 1, 'a missed day starts it over');
+  for (const [day, next] of [['2026-12-31', '2027-01-01'], ['2027-03-28', '2027-03-29']]) { play(day); assert.equal(play(next).run('streak()'), 2, next); }
+});
+
+test('the card leads with the place of the day, and sharing tells the whole day', async () => {
+  const table = { total: 12, rows: [{ rank: 2, name: 'Ana', score: 26 }, { rank: 3, name: 'Me', score: 24, you: true }], you: { name: 'Me', score: 24 } };
+  const saved = { 'unlikely-flyers-daily-streak': '2026-12-20 3' };
+  const game = openDaily('2026-12-21', { saved, server: action => action === 'start' ? { run: 'ticket' } : table });
+  game.run(`press(); G.score = 24; ${crashNow}`);
+  assert.doesNotMatch(game.elements.quip.textContent, /of 12/, 'not while the score is on its way');
+  await replies();
+  assert.equal(game.elements.quip.textContent, '3rd of 12 today');
+  assert.equal(game.elements.standing.textContent, '2 behind Ana');
+  assert.equal(game.elements['which-day'].textContent, 'Moon Day 🌙, 4 days in a row');
+  assert.equal(game.run('dareText()'), 'Moon Day 🌙 24 points, 3rd of 12, 4 days in a row. Can you beat me?');
   assert.equal(game.run('dareLink()'), 'https://game.test/daily');
+  game.run("dailyStore().set(DAILY_GOAL, G.daily)"); wait(game, 1); game.run(`press(); ${crashNow}`);
+  assert.match(game.run('dareText()'), /24 points, goal done, 3rd of 12/, 'the best of the day, not the last run');
+  assert.equal(game.elements.share.hidden, false);
+});
+
+test('a preview can try other days, and none of it is saved or sent', async () => {
+  const table = { total: 0, rows: [], you: { name: null, score: 0 } }, server = action => action === 'start' ? { run: 'ticket' } : table;
+  const saved = { 'unlikely-flyers-daily-best': '2026-12-23 5 5', 'unlikely-flyers-daily-streak': '2026-12-23 2' };
+  host = 'claude-some-branch-play.unlikely-flyers.workers.dev';
+  let game;
+  try { game = openDaily('2026-12-23', { saved, server }); } finally { host = 'play.unlikely-flyers.workers.dev'; }
+  await replies();
+  assert.equal(game.elements.tryout.hidden, false);
+  const before = { ...saved }, sent = game.sent.length;
+  click(game, 'next-day');
+  assert.match(game.elements['day-name'].textContent, /Dec 24 is Mud Day/);
+  assert.deepEqual([game.G.best, game.run('streak()')], [0, 0]);
+  const first = game.run('goal().text');
+  const course = () => game.run('JSON.stringify(G.pillars.map(p => p.mid))');
+  game.run('press(); addPillar(900); addPillar(1200)');
+  const tried = course();
+  game.run(`G.score = 9; ${crashNow}`); wait(game, 1);
+  assert.deepEqual([game.G.best, game.elements.tryout.hidden, game.elements.trophy.hidden], [9, false, true]);
+  click(game, 'next-day');
+  assert.equal(game.G.mode, 'ready');
+  game.run(`press(); G.score = 3; ${crashNow}`); wait(game, 1);
+  assert.equal(game.run('inARow()'), '2 days in a row', 'the streak can be tried too');
+  click(game, 'next-goal');
+  assert.notEqual(game.run('goal().text'), first);
+  await replies();
+  assert.equal(game.sent.length, sent, 'nothing reaches the leaderboard');
+  for (const [key, value] of Object.entries(before)) assert.equal(saved[key], value, key);
+  click(game, 'real-day');
+  assert.deepEqual([game.G.daily, game.G.trial, game.G.best, game.run('streak()')], ['2026-12-23', null, 5, 2]);
+  const real = openDaily('2026-12-24'); real.run('press(); addPillar(900); addPillar(1200)');
+  assert.equal(real.run('JSON.stringify(G.pillars.map(p => p.mid))'), tried, 'the same run as on the day itself');
+});
+
+test('the live game offers no other days', () => {
+  const game = openDaily('2026-12-23');
+  assert.equal(game.elements.tryout.hidden, true);
+  assert.equal(game.elements['day-name'].textContent, 'Today is Wobble Day 🪀');
 });
 
 test('a daily run is sent to the board of the day it started', async () => {

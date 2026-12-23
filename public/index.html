@@ -43,11 +43,19 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #title{justify-content:space-between}
 #title div{display:flex;flex-direction:column;align-items:center;gap:10px}
 #title #dare,#title #day{max-width:340px;border-radius:22px;background:#ffd23f}
-#daily{pointer-events:auto;background:var(--ink);color:#fff;border-radius:99px;padding:9px 22px}
+#day b,#daily b{display:block;font:400 21px/1.2 "Titan One","Arial Rounded MT Bold",sans-serif}
+#day span{display:block}#day-note{font-size:14px;margin-top:4px}
+#daily{pointer-events:auto;background:var(--ink);color:#fff;border-radius:22px;padding:9px 22px;max-width:340px}
 /* Level with the score and a little see-through, to keep clear of the gaps and snacks below. */
-#target{position:absolute;top:var(--t);left:var(--l);margin:0;background:var(--snow);border-radius:99px;padding:2px 12px;font-size:16px;opacity:.85;pointer-events:none}
-#target.beaten,#verdict.beaten{background:#ffd23f}
-#which-day{margin:4px 0 0}
+#target,#badge{position:absolute;top:var(--t);left:var(--l);margin:0;background:var(--snow);border-radius:99px;padding:2px 12px;font-size:16px;opacity:.85;pointer-events:none}
+#target.beaten,#verdict.beaten,#badge.done{background:#ffd23f}
+#which-day,#goal{margin:4px 0 0}
+#goal.done{display:inline-block;color:#1f7a4d;border:3px solid;border-radius:10px;padding:2px 12px;margin:8px 0 0;transform:rotate(-3deg)}
+/* Only on previews: a way to try other days. */
+#tryout{position:absolute;left:var(--l);right:var(--r);bottom:var(--b);display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;pointer-events:none;font-size:14px}
+#tryout p{margin:0;width:100%;text-align:center}#tryout p span{background:var(--snow);border-radius:99px;padding:2px 12px}
+#tryout button{pointer-events:auto;background:var(--snow);border:2px dashed var(--ink);border-radius:99px;padding:4px 12px}
+.trying #title,.trying #over{padding-bottom:calc(var(--b) + 84px)}
 #verdict{margin:8px 0 0;border-radius:99px;padding:3px 10px}
 #title p,#paused p{margin:0;background:var(--snow);border-radius:99px;padding:9px 22px}
 #over,#paused{justify-content:center;gap:14px}
@@ -87,7 +95,8 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 @media(max-height:430px){section{padding-top:var(--t)}.card{padding:10px 22px 14px}dl{margin:4px 0 10px}dd{font-size:34px}h2{font-size:24px}
   .sheet .card{width:min(460px,100%)}#chonk{height:28px;margin-bottom:calc(-1*var(--b))}}
 /* A phone on its side is wide and low, so the buttons sit next to each other. */
-@media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center}#title #dare,#title #day{max-width:none;padding:5px 18px}#over .card{width:min(430px,100%)}#next{display:flex;gap:12px}#about{display:flex;justify-content:center;gap:14px}#about p{margin:2px 0 0}#share{margin:0}#swap{margin:2px 0 -8px}}
+@media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center}#title #dare,#title #day{max-width:none;padding:5px 18px}#over .card{width:min(430px,100%)}#next{display:flex;gap:12px}#about{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;font-size:14px}#about p{margin:2px 0 0}#about .done{padding:0 8px;border-width:2px}#share{margin:0}#swap{margin:2px 0 -8px}
+  .trying #over{padding-bottom:var(--b)}#over:not([hidden])~#tryout{right:auto;width:104px;font-size:12px}#over:not([hidden])~#tryout button{padding:4px 8px}}
 </style>
 </head>
 <body>
@@ -101,13 +110,13 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
   </div>
   <section id="title">
     <h1>Unlikely Flyers</h1>
-    <div><p id="dare" hidden></p><p id="day" hidden></p><button id="daily" hidden></button><p id="hint">Tap, click or press space to flap</p></div>
+    <div><p id="dare" hidden></p><p id="day" hidden><b id="day-name"></b><span id="day-rule"></span><span id="day-goal"></span><span id="day-note"></span></p><button id="daily" hidden><b id="daily-says"></b><span id="daily-why"></span></button><p id="hint">Tap, click or press space to flap</p></div>
   </section>
   <section id="paused" hidden><h1>Paused</h1><p>Tap or press space to carry on</p></section>
   <section id="over" hidden>
     <div class="card" role="status">
       <h2 id="quip">Splash!</h2>
-      <div id="about"><p id="which-day" hidden></p><p id="record" hidden>New best score</p></div>
+      <div id="about"><p id="which-day" hidden></p><p id="record" hidden>New best score</p><p id="goal" hidden></p></div>
       <p id="verdict" hidden></p>
       <dl><dt>Score</dt><dd id="final">0</dd><dt id="best-says">Best</dt><dd id="best">0</dd></dl>
       <button id="standing" hidden></button>
@@ -117,6 +126,8 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
     </div>
   </section>
   <p id="target" hidden></p>
+  <p id="badge" hidden></p>
+  <div id="tryout" hidden><p><span id="trying"></span></p><button id="next-day">Next day</button><button id="next-goal">Next goal</button><button id="real-day">Back to today</button></div>
   <nav id="buttons">
     <button id="trophy" aria-label="Leaderboard" hidden><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5a3.5 3.5 0 0 0 4 4M17 6h3.5a3.5 3.5 0 0 1-4 4M12 15v5M8 20h8"/></svg></button>
     <button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="2.6"/><circle cx="10" cy="17" r="2.6"/></svg></button>
@@ -137,7 +148,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
     <div class="card" id="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
       <h2 id="settings-title">Settings</h2>
       <button id="twists" role="switch" aria-checked="true" aria-describedby="twists-help">Fun twists<i></i></button>
-      <p id="twists-help"><span id="help-quirks">Every world has its own rule, like low gravity in space. </span><span id="help-snacks">Snacks give 2 points but make you rounder and heavier. </span><span id="help-ghosts">Flags show where your best run and other players' ended. </span><span id="help-daily">The daily challenge is the same for everyone. </span>Turn this off to play the original game, which has its own scores.</p>
+      <p id="twists-help"><span id="help-quirks">Every world has its own rule, like low gravity in space. </span><span id="help-snacks">Snacks give 2 points but make you rounder and heavier. </span><span id="help-ghosts">Flags show where your best run and other players' ended. </span><span id="help-daily">The daily challenge has a new rule and goal every day, the same for everyone. </span>Turn this off to play the original game, which has its own scores.</p>
       <button id="done" class="close">Close</button>
     </div>
   </section>
@@ -189,6 +200,8 @@ const G = {
   y: 300, vy: 0, rot: 0, wing: 0, intro: 0, shake: 0, overAt: 0, grow: 1,
   world: 0,                                                       // index into WORLDS, for the animal in play
   gaps: 0,                                                        // how far this run got; with snacks, that is less than the score
+  eaten: 0, since: 0, near: 0,                                     // for the goal of the day: snacks eaten, gaps since the last one, and how close you got
+  trial: null,                                                    // on a preview, another day being tried out, or null for the real one
   made: 0, pillars: [], seams: [], bits: [],
   began: 0, visits: 0,                                            // when the run started, and how many worlds it has been in
   chonk: 0, girth: 0, fasting: 0, snacks: [], pops: [],           // girth follows chonk smoothly, and fasting counts gaps since a snack
@@ -196,23 +209,28 @@ const G = {
 };
 const bestKey = () => G.twists ? 'unlikely-flyers-twists-best' : 'happy-walrus-best';     // the first name of the game lives on here
 const DAILY_BEST = 'unlikely-flyers-daily-best';                    // holds a day, a score and how far that run got, such as "2026-12-31 14 9"
+// A day that is only tried out is remembered until the page closes, so it can't touch the real best, goal or streak.
+const tried = {}, trialStore = { get: k => tried[k] ?? null, set(k, v) { tried[k] = v; } };
+const dailyStore = () => G.trial ? trialStore : store;
 function loadBest() {
   let score = store.get(bestKey()), gaps = store.get(bestKey() + '-gaps');
   if (G.daily) {
-    const [day, ...best] = (store.get(DAILY_BEST) ?? '').split(' ');
+    const [day, ...best] = (dailyStore().get(DAILY_BEST) ?? '').split(' ');
     [score, gaps] = day === G.daily ? best : [];
   }
   G.best = Number(score) || 0; G.bestGaps = Number(gaps) || 0;
 }
 function saveBest() {
-  if (G.daily) store.set(DAILY_BEST, `${G.daily} ${G.best} ${G.bestGaps}`);
+  if (G.daily) dailyStore().set(DAILY_BEST, `${G.daily} ${G.best} ${G.bestGaps}`);
   else { store.set(bestKey(), G.best); store.set(bestKey() + '-gaps', G.bestGaps); }
 }
 loadBest();
 // Is this twist in play? Both its flag and the player's switch must be on.
 const twist = name => G.twists && TWISTS[name];
-// One rule of a world's twist, or undefined when that world has no such rule or the quirks are off.
-const rule = (name, world = G.world) => twist('quirks') ? WORLDS[world].twist[name] : undefined;
+// One rule of the game, or undefined when nothing special goes. The daily challenge's rule of the day counts in every world and
+// wins from the world's own.
+const dayRule = name => G.daily ? theme().rule[name] : undefined;
+const rule = (name, world = G.world) => dayRule(name) ?? (twist('quirks') ? WORLDS[world].twist[name] : undefined);
 const flyerX = () => clamp(G.W * .28, 84, 260);
 
 // Everything random that changes how a run plays comes from here. A normal game rolls real dice. The daily challenge makes
@@ -243,7 +261,7 @@ function addPillar(x) {
   const sway = rule('sway', world) ?? 0;
   const lo = GAP / 2 + 48 + sway, hi = SEA - GAP / 2 - 46 - sway;    // leaves room for the swaying
   const mid = clamp((last?.mid ?? 290) + (luck.course() * 2 - 1) * 165, lo, hi);
-  const snack = twist('snacks') && last?.world === world && !last.snack && luck.course() < SNACK_CHANCE;       // never at a cloud
+  const snack = twist('snacks') && last?.world === world && (rule('feast') || !last.snack && luck.course() < SNACK_CHANCE);       // never at a cloud
   if (snack) addSnack((last.x + x + PILLAR_W) / 2, (last.mid + mid) / 2, world);
   const p = { x, mid, world, sway, snack, before, passed: false, seed: luck.course() };
   place(p); G.pillars.push(p);
@@ -261,24 +279,26 @@ function place(p) {
 // Did the swaying obstacle just reach the top and start back down? Its leaves rustle then.
 const turns = (p, dt) => { const speed = t => Math.cos(t * SWAY_RATE + p.seed * 6.28); return speed(G.t - dt) < 0 && speed(G.t) >= 0; };
 const randomWorld = () => Math.floor(Math.random() * WORLDS.length);
-const slim = () => ({ chonk: 0, girth: 0, fasting: 0, snacks: [], pops: [] });
+const slim = () => ({ chonk: rule('chonk') ?? 0, girth: rule('chonk') ?? 0, fasting: 0, snacks: [], pops: [] });
 function start(again) {
-  Object.assign(G, { mode: 'play', paused: false, score: 0, gaps: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], began: G.t, visits: 0, ...slim() });
   if (G.daily) newDay();
   else if (again) G.world = dared()?.world ?? randomWorld();         // a dare keeps its animal until it is beaten
+  Object.assign(G, { mode: 'play', paused: false, score: 0, gaps: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], began: G.t, visits: 0, eaten: 0, since: 0, near: 0, ...slim() });
   luck.course = dice('course');
   G.y = G.daily ? 300 : Math.min(G.y, 300);
   // Wide screens don't wait long for the first obstacle. In the daily challenge it takes the same time on every screen, and so
   // does all that follows: where the vines are when you reach them, and when the wind blows.
   addPillar(G.daily ? flyerX() + 480 : Math.min(G.W + 130, flyerX() + 480));
-  run = ask('start'); shareNews = '';
+  run = G.trial ? null : ask('start'); shareNews = '';
   enter(); flap(); ui();
 }
 // The animal has just arrived in a world: say what is different here.
 function enter() {
   G.gust = null; G.mudIn = 1.2; G.sayUntil = 0; G.sayNext = ''; G.visits++;
   luck.wind = dice('wind ' + G.visits); luck.mud = dice('mud ' + G.visits);
-  if (twist('quirks')) say(WORLDS[G.world].twist.says);
+  if (G.daily && G.visits === 1) say(theme().says);
+  const { says, ...quirk } = WORLDS[G.world].twist;
+  if (twist('quirks') && !Object.keys(quirk).some(name => dayRule(name))) say(says);       // unless the rule of the day replaces it
 }
 // Shows a hint. One that is already up gets its full time first.
 function say(text) {
@@ -287,8 +307,8 @@ function say(text) {
 }
 // How hard the wind pushes right now: up is negative, down is positive.
 function wind(dt) {
-  const force = rule('wind');
-  if (!force) return 0;
+  if (!rule('wind')) return 0;
+  const force = rule('wind') * (rule('gravity') ?? GRAVITY) / GRAVITY;       // weaker in low gravity, or it would carry you off
   G.gust ??= { age: -1.4 - luck.wind() * 1.6, way: luck.wind() < .5 ? -1 : 1 };       // a negative age is the calm before it
   const g = G.gust, before = g.age;
   g.age += dt;
@@ -302,10 +322,11 @@ function throwMud() {
   G.mudIn = 3 + luck.mud() * 1.5; sound.mud();
 }
 // A rounder animal is also bigger to bump into: what you see is what counts.
-const hitX = () => HIT_RX * (1 + WIDER * G.girth), hitY = () => HIT_RY * (1 + TALLER * G.girth);
+const wideness = () => (rule('size') ?? 1) * (1 + WIDER * G.girth), tallness = () => (rule('size') ?? 1) * (1 + TALLER * G.girth);
+const hitX = () => HIT_RX * wideness(), hitY = () => HIT_RY * tallness();
 const reaches = s => ((s.x - flyerX()) / (hitX() + SNACK_R)) ** 2 + ((s.y - G.y) / (hitY() + SNACK_R)) ** 2 < 1;
 function eat(s) {
-  G.score += SNACK_POINTS; G.fasting = 0;
+  G.score += SNACK_POINTS; G.fasting = 0; G.eaten++; G.since = 0;
   if (G.chonk < CHONK_MAX && ++G.chonk === CHONK_MAX) { say('Maximum chonk!'); ui(); }
   G.pops.push({ x: s.x, y: s.y - 24, age: 0 });
   sound.munch(); burst(7, s.y, -200, SNACKS[WORLDS[s.world].snack].crumbs); tally();
@@ -330,7 +351,8 @@ function land() {
   sound[w.landing](); burst(26, SEA, -470, w.spray);
   G.record = G.score > G.best;
   if (G.record) { G.best = G.score; G.bestGaps = G.gaps; saveBest(); }
-  if (G.score) send(board(), { run, score: G.score, gaps: G.gaps });
+  if (G.daily && G.score) keepStreak();
+  if (G.score && !G.trial) send(board(), { run, score: G.score, gaps: G.gaps });
   ui();
 }
 function hits(p) {
@@ -370,7 +392,7 @@ function step(dt) {
   for (const p of G.pillars) {
     p.x -= dx; if (p.sway) place(p);
     if (p === next && p.sway && turns(p, dt)) sound.leaves();
-    if (!p.passed && p.x + PILLAR_W / 2 < flyerX()) { p.passed = true; G.score++; G.gaps++; digest(); sound.point(); tally(); }
+    if (!p.passed && p.x + PILLAR_W / 2 < flyerX()) { p.passed = true; G.score++; G.gaps++; G.since++; digest(); sound.point(); tally(); }
   }
   for (const s of G.snacks) { s.x -= dx; if (reaches(s)) { s.eaten = true; eat(s); } }
   G.snacks = G.snacks.filter(s => !s.eaten && s.x > -40);
@@ -906,7 +928,7 @@ function walrus() {
 // `snack` names what this animal can't resist, from SNACKS below.
 const WORLDS = [
   {
-    name: 'Arctic', edges: ['#2f8fc4', '#1e5874'], animal: walrus, snack: 'fish', obstacle: icePillar, landing: 'splash', spray: '#e8fbff', bob: 1, flop: 'Splash!', cheer: 'Tusk-tastic!',
+    name: 'Arctic', place: 'the Arctic', edges: ['#2f8fc4', '#1e5874'], animal: walrus, snack: 'fish', obstacle: icePillar, landing: 'splash', spray: '#e8fbff', bob: 1, flop: 'Splash!', cheer: 'Tusk-tastic!',
     twist: { says: 'Watch out for gusts!', wind: 480 },
     back() {
       const W = G.W;
@@ -921,7 +943,7 @@ const WORLDS = [
     front() { waves(SEA + 6, 4, 34, 1, paint.sea); waves(SEA + 32, 4, 48, 1.25, '#ffffff14'); }
   },
   {
-    name: 'Savanna', edges: ['#f0803c', '#82451f'], animal: elephant, snack: 'peanut', obstacle: baobabPair, landing: 'thud', spray: '#e0a862', bob: 0, flop: 'Thud!', cheer: 'Ear-resistible!',
+    name: 'Savanna', place: 'the savanna', edges: ['#f0803c', '#82451f'], animal: elephant, snack: 'peanut', obstacle: baobabPair, landing: 'thud', spray: '#e0a862', bob: 0, flop: 'Thud!', cheer: 'Ear-resistible!',
     twist: { says: 'Elephants are heavy!', gravity: 1750, maxFall: 700, flapSound: 'heavyFlap' },
     back() {
       const W = G.W;
@@ -937,7 +959,7 @@ const WORLDS = [
     front() { grass(SEA + 10, 18, 1, 16, paint.earth); grass(SEA + 44, 26, 1.2, 14, '#6b361a40'); }
   },
   {
-    name: 'Farm', edges: ['#4fb0ea', '#296133'], animal: pig, snack: 'apple', obstacle: siloPair, landing: 'splat', spray: '#7a5230', bob: 0, flop: 'Splat!', cheer: 'Hog wild!',
+    name: 'Farm', place: 'the farm', edges: ['#4fb0ea', '#296133'], animal: pig, snack: 'apple', obstacle: siloPair, landing: 'splat', spray: '#7a5230', bob: 0, flop: 'Splat!', cheer: 'Hog wild!',
     twist: { says: 'Mind the mud!', mud: true },
     back() {
       const W = G.W;
@@ -953,7 +975,7 @@ const WORLDS = [
     front() { grass(SEA + 10, 18, 1, 16, paint.field); grass(SEA + 44, 26, 1.2, 14, '#1f523040'); }
   },
   {
-    name: 'Jungle', edges: ['#12766b', '#0a3632'], animal: sloth, snack: 'banana', obstacle: vinePair, landing: 'rustle', spray: '#8fd05c', bob: 0, flop: 'Nap time!', cheer: 'Slow and steady!',
+    name: 'Jungle', place: 'the jungle', edges: ['#12766b', '#0a3632'], animal: sloth, snack: 'banana', obstacle: vinePair, landing: 'rustle', spray: '#8fd05c', bob: 0, flop: 'Nap time!', cheer: 'Slow and steady!',
     twist: { says: 'The vines are moving!', sway: 28 },
     back() {
       const W = G.W;
@@ -967,7 +989,7 @@ const WORLDS = [
     front() { grass(SEA + 10, 22, 1, 24, paint.undergrowth); grass(SEA + 44, 30, 1.2, 18, '#07302c50'); }
   },
   {
-    name: 'Space', edges: ['#14173f', '#8f8ba8'], animal: human, snack: 'donut', obstacle: stationPair, landing: 'boing', spray: '#d9d5e3', bob: 0, flop: 'One small flop!', cheer: 'Out of this world!',
+    name: 'Space', place: 'space', edges: ['#14173f', '#8f8ba8'], animal: human, snack: 'donut', obstacle: stationPair, landing: 'boing', spray: '#d9d5e3', bob: 0, flop: 'One small flop!', cheer: 'Out of this world!',
     twist: { says: 'Low gravity!', gravity: 900, flap: -340, maxFall: 420, flapSound: 'floatyFlap' },
     back() {
       const W = G.W;
@@ -1135,7 +1157,7 @@ function splat({ x, y, age, turn }) {
 function flyer() {
   const e = 1 - (1 - G.intro) ** 3, big = Math.min(3, G.W / 150);
   const x = G.W / 2 + (flyerX() - G.W / 2) * e, size = big + (1.1 - big) * e;
-  ctx.save(); ctx.translate(x, G.y + (1 - e) * 10); ctx.rotate(G.rot); ctx.scale(size * (1 + WIDER * G.girth), size * (1 + TALLER * G.girth));
+  ctx.save(); ctx.translate(x, G.y + (1 - e) * 10); ctx.rotate(G.rot); ctx.scale(size * wideness(), size * tallness());
   ctx.lineJoin = ctx.lineCap = 'round';
   WORLDS[G.world].animal();
   ctx.restore();
@@ -1156,6 +1178,7 @@ function tally() {
   $('score').textContent = G.score;
   for (let i = 1; i <= CHONK_MAX; i++) $('chonk' + i).style.cssText = `--d:${6 + i * 3}px;--full:${i < G.chonk ? 100 : i > G.chonk ? 0 : 100 - G.fasting / SLIM_AFTER * 100}%`;
   $('chonk').setAttribute('aria-label', `Chonk meter: ${G.chonk} of ${CHONK_MAX}`);
+  goalUi();
 }
 function ui() {
   $('title').hidden = G.mode !== 'ready';
@@ -1188,16 +1211,86 @@ function today() {
   const now = new Date(), two = n => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
-const dayName = day => new Date(day + 'T12:00').toLocaleDateString('en', { month: 'long', day: 'numeric' });
+const dayNumber = day => Math.round(Date.parse(day) / 864e5);
+const dayAfter = (day, days = 1) => new Date(Date.parse(day) + days * 864e5).toISOString().slice(0, 10);
+const dayName = (day, month = 'long') => new Date(day + 'T12:00').toLocaleDateString('en', { month, day: 'numeric' });
 // Each day starts one world further than the day before.
-const dayWorld = day => Math.round(Date.parse(day) / 864e5) % WORLDS.length;
+const dayWorld = day => dayNumber(day) % WORLDS.length;
+
+// Each day of the week has a name and one silly rule for everyone, on top of what the worlds do. A `rule` here has the same names as
+// a world's `twist`, plus: feast (a snack at every gap), chonk (how round you start) and size (how big you are).
+// The goals take turns, one a week. A test proves that each one can be done on its own day's run.
+const DAYS = [
+  { name: 'Tiny Day', emoji: '🐜', says: 'Everyone is tiny!', what: 'Everyone is tiny, all day', rule: { size: .6 }, goals: [['gaps', 20], ['eat', 8], ['points', 35], ['fast', 15]] },       // Sunday
+  { name: 'Moon Day', emoji: '🌙', says: 'Low gravity everywhere!', what: 'Low gravity everywhere', rule: { gravity: 900, flap: -340, maxFall: 420, flapSound: 'floatyFlap' }, goals: [['eat', 8], ['fast', 15], ['worlds', 2], ['points', 30]] },
+  { name: 'Storm Day', emoji: '🌪️', says: 'Wind everywhere!', what: 'Wind in every world', rule: { wind: 480 }, goals: [['worlds', 1], ['points', 20], ['eat', 6], ['gaps', 15]] },
+  { name: 'Wobble Day', emoji: '🪀', says: 'Everything wobbles!', what: 'Every gap moves up and down', rule: { sway: 28 }, goals: [['eat', 6], ['gaps', 15], ['points', 25], ['worlds', 1]] },
+  { name: 'Mud Day', emoji: '🐖', says: 'Mud everywhere!', what: 'Mud flies in every world', rule: { mud: true }, goals: [['points', 25], ['worlds', 2], ['fast', 12], ['eat', 8]] },
+  { name: 'Feast Day', emoji: '🍩', says: 'Snacks at every gap!', what: 'Snacks at every gap', snacky: true, rule: { feast: true }, goals: [['chonk', CHONK_MAX], ['eat', 12], ['fast', 10], ['points', 40]] },
+  { name: 'Full Chonk Day', emoji: '🐘', says: 'You start at maximum chonk!', what: 'You start at maximum chonk', snacky: true, rule: { chonk: CHONK_MAX }, goals: [['slim', CHONK_MAX], ['eat', 6], ['gaps', 15], ['points', 25]] }
+];
+// The kinds of goal: what to do, and how much of it this run has done so far. All of it has to happen in one run.
+const GOALS = {
+  gaps: { does: n => `Pass ${n} gaps`, done: () => G.gaps },
+  points: { does: n => `Score ${n} points`, done: () => G.score },
+  worlds: { does: (n, day) => `Reach ${WORLDS[(dayWorld(day) + n) % WORLDS.length].place}`, done: () => G.visits - 1 },
+  eat: { does: n => `Eat ${n} snacks`, done: () => G.eaten, snacky: true },
+  fast: { does: n => `Pass ${n} gaps without eating`, done: () => G.since, snacky: true },
+  chonk: { does: () => 'Reach maximum chonk', done: () => G.chonk, snacky: true },
+  slim: { does: () => 'Get back to normal size', done: () => CHONK_MAX - G.chonk, snacky: true }
+};
+function theme(day = G.daily ?? today()) {
+  const it = DAYS[(dayNumber(day) + 4) % 7];                       // day 0 was a Thursday
+  return it.snacky && !TWISTS.snacks ? DAYS[1] : it;
+}
+function goal(day = G.daily) {
+  const goals = theme(day).goals.filter(([kind]) => TWISTS.snacks || !GOALS[kind].snacky);
+  const [kind, n] = goals[Math.floor((dayNumber(day) + 4) / 7) % goals.length];
+  return { kind, n, text: GOALS[kind].does(n, day), done: GOALS[kind].done };
+}
+const DAILY_GOAL = 'unlikely-flyers-daily-goal';                    // the last day whose goal you did
+const goalDone = () => dailyStore().get(DAILY_GOAL) === G.daily;
+// Runs with every change of the score. The moment the goal is done, it gets its stamp, even if the run ends badly.
+function goalUi() {
+  const { daily } = G;
+  $('badge').hidden = !daily || $('score').hidden;
+  $('goal').hidden = !daily;
+  if (!daily) return;
+  const { n, text, done } = goal();
+  if (G.mode === 'play') G.near = Math.max(G.near, Math.min(n, done()));
+  if (G.mode === 'play' && G.near === n && !goalDone()) {
+    dailyStore().set(DAILY_GOAL, daily);
+    say('Goal done!'); sound.change(); burst(24, G.y, -320, '#ffd23f');
+    return ui();
+  }
+  const won = goalDone();
+  $('badge').textContent = `Daily ${theme().emoji} ${won ? '✓' : `${Math.min(n, done())}/${n}`}`;
+  $('badge').setAttribute('aria-label', `Daily challenge. ${won ? 'Goal done' : 'Goal'}: ${text}`);
+  $('goal').textContent = won ? `✓ ${text}` : `Goal: ${text} (${G.near} of ${n})`;
+  $('badge').className = $('goal').className = won ? 'done' : '';
+}
+// The streak: how many days in a row you scored in the daily challenge. Kept as the last day and the count, such as "2026-12-31 4".
+const DAILY_STREAK = 'unlikely-flyers-daily-streak';
+function readStreak() {
+  const [day, count] = (dailyStore().get(DAILY_STREAK) ?? '').split(' ');
+  return { ago: dayNumber(G.daily) - dayNumber(day), count: Number(count) || 0 };      // ago is below 0 after flying to where it is still yesterday
+}
+const streak = () => { const { ago, count } = readStreak(); return ago <= 1 ? count : 0; };
+function keepStreak() { if (!(readStreak().ago <= 0)) dailyStore().set(DAILY_STREAK, `${G.daily} ${streak() + 1}`); }
+const inARow = () => streak() > 1 ? `${streak()} days in a row` : '';
+// Your place on the day's leaderboard, such as "3rd of 12", once you are on it and it is up to date.
+function dayPlace() {
+  const { table, sending, missed } = board(), me = table?.rows.find(r => r.you);
+  return G.daily && me && !sending && !missed ? `${nth(me.rank)} of ${table.total}` : '';
+}
+
 const dailyLink = () => /^\/daily\/?$/i.test(location.pathname);     // a shared link opens the challenge right away
 // Like a dare, this leaves the player's own setting for the twists as it was.
-function takeDaily() { G.daily = today(); G.twists = true; G.world = dayWorld(G.daily); loadBest(); }
+function takeDaily() { G.daily = G.trial ?? today(); G.twists = true; G.world = dayWorld(G.daily); loadBest(); }
 // Every run looks at the date, in case it is past midnight.
 function newDay() { const before = G.daily; takeDaily(); if (G.daily !== before) refresh(); }
 function leaveDaily() {
-  G.daily = null;
+  G.daily = G.trial = null;
   if (dailyLink()) history.replaceState(null, '', '/');
   if (challenge) takeChallenge(); else { G.twists = ownSetting(); loadBest(); }
 }
@@ -1208,15 +1301,36 @@ function swapDaily() {
   toTitle(); refresh();
 }
 function dailyUi() {
-  const { daily } = G;
+  const { daily, trial } = G, { name, emoji, what } = theme(), place = dayPlace();
   $('day').hidden = $('which-day').hidden = !daily;
   if (daily) {
-    $('day').textContent = `Daily challenge, ${dayName(daily)}. The same run for everyone, and your best try counts.`;
-    $('which-day').textContent = `Daily challenge, ${dayName(daily)}`;
+    const played = readStreak().ago <= 0;
+    $('day-name').textContent = `${trial ? dayName(trial, 'short') : 'Today'} is ${name} ${emoji}`;
+    $('day-rule').textContent = what + '.';
+    $('day-goal').textContent = `${goalDone() ? 'Goal done ✓' : 'Goal:'} ${goal().text}`;
+    $('day-note').textContent = `Everyone gets the same run, until midnight.${!inARow() ? '' : played ? ` ${inARow()}!` : ` ${inARow()}: play to make it ${streak() + 1}.`}`;
+    $('which-day').textContent = [`${name} ${emoji}`, inARow()].filter(Boolean).join(', ');
+    if (place) $('quip').textContent = `${place} today`;
   }
   $('best-says').textContent = daily ? 'Best today' : 'Best';
   $('daily').hidden = $('swap').hidden = !twist('daily');
-  $('daily').textContent = $('swap').textContent = daily ? 'Back to the normal game' : "Play today's challenge";
+  $('daily-says').textContent = daily ? '' : `Today is ${name} ${emoji}`;
+  $('daily-why').textContent = daily ? 'Back to the normal game' : `${what}. Play the daily challenge!`;
+  $('swap').textContent = daily ? 'Back to the normal game' : `Play today's challenge: ${name} ${emoji}`;
+  const trying = !!daily && isPreview() && (G.mode === 'ready' || G.mode === 'over');
+  $('tryout').hidden = !trying; $('stage').className = trying ? 'trying' : '';
+  $('trying').textContent = trial ? 'Trying another day: nothing is saved' : 'Preview only: try other days';
+  $('real-day').hidden = !trial;
+}
+// Every rule and goal would take weeks to come by, so a preview of the game can skip ahead. The live game can't: that would let
+// people practise tomorrow's run.
+const isPreview = () => /-play\.unlikely-flyers\.workers\.dev$|^localhost$/.test(location.hostname);
+function tryDay(day) {
+  if (tooSoon()) return;
+  G.trial = day; takeDaily(); toTitle(); refresh();
+}
+for (const [id, day] of [['next-day', () => dayAfter(G.daily)], ['next-goal', () => dayAfter(G.daily, 7)], ['real-day', () => null]]) {
+  $(id).addEventListener('click', e => { e.currentTarget.blur(); tryDay(day()); });
 }
 for (const id of ['daily', 'swap']) $(id).addEventListener('click', e => { e.currentTarget.blur(); swapDaily(); });
 
@@ -1260,17 +1374,22 @@ function challengeUi() {
     $('verdict').textContent = won ? `You beat your friend's ${dare.score}!` : `${dare.score + 1 - G.score} more to beat ${dare.score}`;
   }
   $('target').className = $('verdict').className = won ? 'beaten' : '';
-  $('share').hidden = !G.score;
-  $('share-says').textContent = shareNews || (won ? 'Dare them back' : 'Dare a friend');
+  $('share').hidden = !(G.daily ? G.best : G.score);
+  $('share-says').textContent = shareNews || (G.daily ? 'Share your day' : won ? 'Dare them back' : 'Dare a friend');
 }
 // The moment the friend's score is passed, in the middle of a run.
 function cheer() {
   if (G.mode !== 'play' || !beaten() || challenge.cheered) return;
   challenge.cheered = true; sound.change(); burst(24, G.y, -320, '#ffd23f'); challengeUi();
 }
+// The daily challenge shares the whole day: your best score, and what else you did.
+function dayText() {
+  const { name, emoji } = theme(), points = `${G.best} point${G.best === 1 ? '' : 's'}`;
+  return `${name} ${emoji} ${[points, goalDone() && 'goal done', dayPlace(), inARow()].filter(Boolean).join(', ')}. Can you beat me?`;
+}
 function dareText() {
+  if (G.daily) return dayText();
   const brag = beaten() ? `You scored ${challenge.score}, I scored ${G.score}.` : BRAGS[WORLDS[G.world].animal.name](G.score);
-  if (G.daily) return `${brag} That was the daily challenge for ${dayName(G.daily)}, the same for everyone. Can you beat my score?`;
   return `${brag} Can you beat my score?${G.twists ? '' : ' (Original game, no twists.)'}`;
 }
 function dareLink() {
@@ -1299,8 +1418,8 @@ let run = null;                                                   // the server'
 // table: the latest version, or null if it was never reached. unsent: a finished run the server hasn't confirmed yet.
 // sending: it is on its way now. missed: the last run didn't reach the leaderboard.
 const newBoard = (twists, day) => ({ game: { twists, day }, table: null, unsent: null, sending: false, missed: false });
-const boards = { original: newBoard(false), twists: newBoard(true) };
-const board = () => G.daily ? boards[G.daily] ??= newBoard(true, G.daily) : G.twists ? boards.twists : boards.original;
+const boards = { original: newBoard(false), twists: newBoard(true), trial: newBoard(true) };      // a day that is tried out never reaches the server
+const board = () => G.trial ? boards.trial : G.daily ? boards[G.daily] ??= newBoard(true, G.daily) : G.twists ? boards.twists : boards.original;
 
 async function ask(action, more) {
   try {
@@ -1313,7 +1432,7 @@ async function ask(action, more) {
 }
 // `at` is the board the news is about, which may no longer be the one on screen.
 function update(at, news) { if (news) at.table = news; ui(); if (!$('board').hidden) showRows(); }
-function refresh() { const at = board(); return ask('show', at.game).then(news => update(at, news)); }
+function refresh() { const at = board(); if (at === boards.trial) return; return ask('show', at.game).then(news => update(at, news)); }
 async function send(at, finished) {
   if (at.unsent && at.unsent.score >= finished.score) finished = at.unsent;             // after a lost connection, keep the better run
   at.unsent = finished; at.sending = true;
@@ -1335,13 +1454,14 @@ function standing() {
   if (!table.you.name) return 'Join the leaderboard';
   const at = table.rows.findIndex(r => r.you), me = table.rows[at], ahead = table.rows[at - 1];
   if (!me) return 'See the leaderboard';
+  if (!ahead && G.daily) return 'See the leaderboard';             // the card already leads with your place
   if (!ahead) return `You're 1st of ${table.total}!`;
-  const behind = ahead.score - me.score;
-  return `You're ${nth(me.rank)}, ${behind ? behind + ' behind' : 'level with'} ${ahead.name}`;
+  const behind = ahead.score - me.score, gap = `${behind ? behind + ' behind' : 'level with'} ${ahead.name}`;
+  return G.daily ? gap[0].toUpperCase() + gap.slice(1) : `You're ${nth(me.rank)}, ${gap}`;
 }
 function showRows() {
   const { table } = board();
-  $('which').textContent = G.daily ? `Daily challenge, ${dayName(G.daily)}` : G.twists ? 'With fun twists' : 'The original game';
+  $('which').textContent = G.daily ? `${theme().name} ${theme().emoji}, ${dayName(G.daily)}` : G.twists ? 'With fun twists' : 'The original game';
   $('rows').replaceChildren(...table.rows.map(r => {
     const row = document.createElement('li');
     if (r.you) row.className = 'you';
@@ -1374,7 +1494,8 @@ function setTwists(on) {
   toTitle(); refresh();
 }
 function toTitle() {
-  if (G.mode === 'over') Object.assign(G, { mode: 'ready', score: 0, record: false, rot: 0, intro: 0, pillars: [], seams: [], bits: [], mud: [], ...slim() });
+  if (G.mode === 'over') Object.assign(G, { mode: 'ready', score: 0, record: false, rot: 0, intro: 0, pillars: [], seams: [], bits: [], mud: [] });
+  Object.assign(G, slim());
   ui();
 }
 $('gear').addEventListener('click', () => openSheet('settings'));
@@ -1448,7 +1569,7 @@ function frame(now) {
 const watcher = new ResizeObserver(resize); watcher.observe(canvas);
 G.world = randomWorld();
 if (challenge) takeChallenge();
-else if (TWISTS.daily && dailyLink()) takeDaily();
+else if (TWISTS.daily && dailyLink()) { takeDaily(); Object.assign(G, slim()); }
 edges(); resize(); ui(); requestAnimationFrame(t => { last = t; frame(t); });
 refresh();
 </script>
