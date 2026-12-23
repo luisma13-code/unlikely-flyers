@@ -258,6 +258,8 @@ function place(p) {
   const y = p.mid + Math.sin((G.t - G.began) * SWAY_RATE + p.seed * 6.28) * p.sway;
   p.top = y - GAP / 2; p.bottom = y + GAP / 2;
 }
+// Did the swaying obstacle just reach the top and start back down? Its leaves rustle then.
+const turns = (p, dt) => { const speed = t => Math.cos(t * SWAY_RATE + p.seed * 6.28); return speed(G.t - dt) < 0 && speed(G.t) >= 0; };
 const randomWorld = () => Math.floor(Math.random() * WORLDS.length);
 const slim = () => ({ chonk: 0, girth: 0, fasting: 0, snacks: [], pops: [] });
 function start(again) {
@@ -313,7 +315,7 @@ function digest() {
   if (!G.chonk || ++G.fasting < SLIM_AFTER) return;
   G.chonk--; G.fasting = 0; sound.slim();
 }
-function flap() { G.vy = rule('flap') ?? FLAP; G.wing = 1; sound.flap(); }
+function flap() { G.vy = rule('flap') ?? FLAP; G.wing = 1; sound[rule('flapSound') ?? 'flap'](); }
 function crash() {
   G.mode = 'fall'; G.gust = null; G.vy = -300; G.shake = calm.matches ? 0 : 1;
   sound.bonk(); navigator.vibrate?.(60);
@@ -364,8 +366,10 @@ function step(dt) {
   const dx = SPEED * dt;
   G.scroll += dx;
   if (rule('mud') && (G.mudIn -= dt) <= 0) throwMud();
+  const next = G.pillars.find(p => !p.passed);
   for (const p of G.pillars) {
     p.x -= dx; if (p.sway) place(p);
+    if (p === next && p.sway && turns(p, dt)) sound.leaves();
     if (!p.passed && p.x + PILLAR_W / 2 < flyerX()) { p.passed = true; G.score++; G.gaps++; digest(); sound.point(); tally(); }
   }
   for (const s of G.snacks) { s.x -= dx; if (reaches(s)) { s.eaten = true; eat(s); } }
@@ -381,16 +385,47 @@ function step(dt) {
   if (G.pillars.some(hits)) crash();
 }
 
-// ---------- Sound, made on the fly so there are no files to load ----------
+// ---------- Sound, made on the fly except for two recordings in public/sounds ----------
 const sound = {
-  on: store.get('happy-walrus-sound') !== 'off', ac: null, hiss: {},
-  wake() { try { this.ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (this.ac.state !== 'running') this.ac.resume().catch(() => {}); } catch { /* no audio here */ } },
-  tone(type, f0, f1, len, vol, wait = 0) {
+  on: store.get('happy-walrus-sound') !== 'off', ac: null, hiss: {}, clips: {},
+  wake() { try { this.ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (this.ac.state !== 'running') this.ac.resume().catch(() => {}); if (G.mode !== 'play') { this.load('munch'); this.load('splat'); } } catch { /* no audio here */ } },
+  // Fetches a recording once. If that fails, the game plays on without it and a tap before the next run tries again.
+  async load(name) {
+    if (this.clips[name]) return;                                   // here already, or on its way
+    this.clips[name] = 'loading';
+    try { this.clips[name] = await this.ac.decodeAudioData(await (await fetch(`/sounds/${name}.wav`)).arrayBuffer()); } catch { this.clips[name] = null; }
+  },
+  clip(name, vol) {
+    const buffer = this.clips[name];
+    if (!this.on || !buffer || buffer === 'loading') return;
+    const s = this.ac.createBufferSource(), g = this.ac.createGain();
+    s.buffer = buffer; g.gain.value = vol; s.connect(g).connect(this.ac.destination); s.start();
+  },
+  // A note that slides from one pitch to another. `soft` is how long it takes to swell; without it, the note starts with a knock.
+  tone(type, f0, f1, len, vol, wait = 0, soft = 0) {
     if (!this.on || !this.ac) return;
-    const t = this.ac.currentTime + wait, o = this.ac.createOscillator(), g = this.ac.createGain();
+    const t = this.ac.currentTime + wait, o = this.ac.createOscillator();
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
-    o.connect(g).connect(this.ac.destination); o.start(t); o.stop(t + len);
+    o.connect(this.swell(t, len, vol, soft)); o.start(t); o.stop(t + len);
+  },
+  // A volume that rises for `soft` seconds and then fades out.
+  swell(t, len, vol, soft) {
+    const g = this.ac.createGain();
+    g.gain.setValueAtTime(soft ? .001 : vol, t); if (soft) g.gain.linearRampToValueAtTime(vol, t + soft);
+    g.gain.exponentialRampToValueAtTime(.001, t + len);
+    g.connect(this.ac.destination); return g;
+  },
+  // Moving air: hiss around one pitch that slides to another. A higher `q` sounds more like a whistle or something wet.
+  air(len, vol, f0, f1, { wait = 0, soft = len * .35, q = .8 } = {}) {
+    if (!this.on || !this.ac) return;
+    const a = this.ac, t = a.currentTime + wait, s = a.createBufferSource(), f = a.createBiquadFilter();
+    if (!this.breath) {
+      this.breath = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const d = this.breath.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    s.buffer = this.breath; s.loop = true;
+    f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len);
+    s.connect(f).connect(this.swell(t, len, vol, soft)); s.start(t, Math.random()); s.stop(t + len);     // never quite the same twice
   },
   noise(len, vol, freq) {
     if (!this.on || !this.ac) return;
@@ -403,7 +438,9 @@ const sound = {
     s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
     s.connect(f).connect(g).connect(a.destination); s.start();
   },
-  flap() { this.noise(.13, .3, 700); this.tone('sine', 210, 330, .11, .12); },
+  flap() { this.air(.24, .15, 650, 300); },
+  heavyFlap() { this.air(.32, .34, 620, 230); this.tone('sine', 230, 130, .26, .1, .03, .07); },          // the elephant's big ears
+  floatyFlap() { this.air(.3, .08, 1500, 2600); this.tone('sine', 330, 520, .42, .055, 0, .12); this.tone('sine', 333, 527, .42, .03, .05, .12); },
   point() { this.tone('triangle', 784, 790, .09, .16); this.tone('triangle', 1175, 1180, .17, .16, .08); },
   bonk() { this.tone('square', 170, 60, .2, .13); this.tone('sawtooth', 150, 82, .4, .09, .1); },
   splash() { this.noise(.6, .5, 1500); },
@@ -411,10 +448,19 @@ const sound = {
   splat() { this.noise(.4, .55, 480); this.tone('sawtooth', 190, 420, .12, .08, .2); this.tone('sawtooth', 230, 150, .18, .08, .34); },
   rustle() { this.noise(.45, .4, 3200); this.tone('sine', 260, 130, .7, .1, .2); },
   boing() { this.noise(.2, .3, 300); [0, .16, .28].forEach((w, i) => this.tone('sine', 150, 420 - i * 60, .15, .16 - i * .04, w)); },
-  gust() { this.noise(1.6, .5, 900); },
-  munch() { [0, .09, .18].forEach(w => this.tone('square', 210, 95, .06, .09, w)); this.tone('triangle', 988, 1000, .14, .13, .24); },
+  // A breeze that swells with the push of the wind and dies down with it, and a faint whistle on top.
+  gust() { this.air(2, .22, 320, 620, { soft: 1 }); this.air(1.6, .13, 700, 950, { wait: .3, soft: .8, q: 5 }); },
+  munch() { this.clip('munch', .5); },
   slim() { this.tone('sine', 420, 760, .2, .1, .1); },
-  mud() { this.noise(.18, .4, 420); },
+  mud() { this.clip('splat', .35); },
+  // Rustling leaves: a soft rush of air with many tiny brushes in it, spread a little differently each time.
+  leaves() {
+    this.air(.85, .07, 2600, 3800, { soft: .35 });
+    for (let i = 0; i < 9; i++) {
+      const pitch = 2800 + Math.random() * 2600;
+      this.air(.05 + Math.random() * .07, .08 + Math.random() * .08, pitch, pitch * .8, { wait: i * .075 + Math.random() * .05, soft: .02 });
+    }
+  },
   change() { this.noise(.3, .25, 2400); [523, 659, 784, 1047].forEach((f, i) => this.tone('triangle', f, f * 1.01, .14, .13, i * .06)); }
 };
 
@@ -856,7 +902,7 @@ function walrus() {
 // ---------- The worlds. Add one here (scenery, obstacle, animal, twist) and it joins the rotation. ----------
 // `twist` holds what is different when the fun twists are on. `says` tells the player. The rest are rules the game looks up
 // as it runs: gravity, flap and maxFall replace the usual numbers, wind is the strength of the gusts, sway is how far the
-// gaps move up and down, and mud throws some at the screen.
+// gaps move up and down, mud throws some at the screen, and flapSound names another sound for the flap.
 // `snack` names what this animal can't resist, from SNACKS below.
 const WORLDS = [
   {
@@ -876,7 +922,7 @@ const WORLDS = [
   },
   {
     name: 'Savanna', edges: ['#f0803c', '#82451f'], animal: elephant, snack: 'peanut', obstacle: baobabPair, landing: 'thud', spray: '#e0a862', bob: 0, flop: 'Thud!', cheer: 'Ear-resistible!',
-    twist: { says: 'Elephants are heavy!', gravity: 1750, maxFall: 700 },
+    twist: { says: 'Elephants are heavy!', gravity: 1750, maxFall: 700, flapSound: 'heavyFlap' },
     back() {
       const W = G.W;
       ctx.fillStyle = paint.savannaSky; ctx.fillRect(-10, -10, W + 20, H + 20);
@@ -922,7 +968,7 @@ const WORLDS = [
   },
   {
     name: 'Space', edges: ['#14173f', '#8f8ba8'], animal: human, snack: 'donut', obstacle: stationPair, landing: 'boing', spray: '#d9d5e3', bob: 0, flop: 'One small flop!', cheer: 'Out of this world!',
-    twist: { says: 'Low gravity!', gravity: 900, flap: -340, maxFall: 420 },
+    twist: { says: 'Low gravity!', gravity: 900, flap: -340, maxFall: 420, flapSound: 'floatyFlap' },
     back() {
       const W = G.W;
       ctx.fillStyle = paint.spaceSky; ctx.fillRect(-10, -10, W + 20, H + 20);

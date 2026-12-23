@@ -14,11 +14,13 @@ Each world has a twist: gusts in the Arctic, a heavy elephant, mud on the screen
 
 The daily challenge gives everyone the same run for one day, with a leaderboard that starts empty every morning. Try as often as you like: your best score counts.
 
-To play from your own copy, open `public/index.html` in any modern browser. The leaderboard needs a server, so it stays hidden there.
+To play from your own copy, open `public/index.html` in any modern browser. The leaderboard and the two recorded sounds need a server, so they are missing there.
 
 ## How it is built
 
-The game is `public/index.html`: HTML and CSS for the page, and plain JavaScript drawing on a canvas. There is nothing to install or build. The art and sounds are made in code.
+The game is `public/index.html`: HTML and CSS for the page, and plain JavaScript drawing on a canvas. There is nothing to install or build. The art and most sounds are made in code.
+
+Two sounds are recordings from Freesound, trimmed to fit and free for anyone to use ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): the munch is [crunch_munch.wav by konstati](https://freesound.org/people/konstati/sounds/646849/) and the mud is [Cartoon Splat by Breviceps](https://freesound.org/people/Breviceps/sounds/445117/). They are in `public/sounds`.
 
 - **Tuning:** gravity, speed and gap size are constants at the top of the script.
 - **Worlds:** each entry in the `WORLDS` list has its own scenery, obstacle, animal, snack and twist. Add an entry to add a world.
