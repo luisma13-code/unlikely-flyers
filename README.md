@@ -10,7 +10,7 @@ A one-button browser game where animals that have no business flying do it anywa
 
 Tap, click or press space to flap. `P` pauses and `M` mutes.
 
-Each world has a twist: gusts in the Arctic, a heavy elephant, mud on the screen at the farm, moving vines in the jungle and low gravity in space. There are also snacks: each one gives 2 bonus points and makes you rounder and heavier, up to five levels. Every 3 gaps without a snack slim you down by one. Turn all of this off in the settings to play the original game.
+Each world has a twist: gusts in the Arctic, a heavy elephant, mud on the screen at the farm, moving vines in the jungle and low gravity in space. There are also snacks: each one gives 2 bonus points and makes you rounder and heavier, up to five levels. Every 3 gaps without a snack slim you down by one. Yellow flags on the way show where the best runs of other players on the leaderboard ended, and a red one shows yours. Turn all of this off in the settings to play the original game.
 
 To play from your own copy, open `public/index.html` in any modern browser. The leaderboard needs a server, so it stays hidden there.
 
@@ -21,8 +21,9 @@ The game is `public/index.html`: HTML and CSS for the page, and plain JavaScript
 - **Tuning:** gravity, speed and gap size are constants at the top of the script.
 - **Worlds:** each entry in the `WORLDS` list has its own scenery, obstacle, animal, snack and twist. Add an entry to add a world.
 - **Twists:** a world's `twist` lists only what is different there, such as `gravity: 900`. The game asks `rule('gravity')` as it runs and uses the usual number when there is no answer, which is always the case with twists off.
-- **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules and `snacks` for snacks and the chonk meter. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
+- **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules, `snacks` for snacks and the chonk meter, and `ghosts` for the flags where your best run and others' ended. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
 - **Snacks:** a snack appears between some obstacles, always off the direct line, so it's a choice. Eating raises `G.chonk`, and size, hit area and weight all follow from that one number.
+- **Ghosts:** the leaderboard's reply says how many gaps each player's best run cleared, and `flag` draws a flag at the obstacle after that. Up to 12 players are in a reply: the top 10, you, and whoever is just ahead of you. Your own flag comes from your browser, so it works without the leaderboard too.
 - **Leaderboard:** the only part that needs a server. See below.
 
 ## Challenges
@@ -35,7 +36,7 @@ A new animal needs a line in `BRAGS` in `public/index.html` and in `WHO` in `src
 
 ## Leaderboard
 
-Each browser makes up a secret id and keeps it, so there are no accounts or passwords. The id, the name a player types and their best scores are all that is stored. The game with twists and the original have separate boards.
+Each browser makes up a secret id and keeps it, so there are no accounts or passwords. The id, the name a player types, their best scores and how far the best run with twists got are all that is stored. The game with twists and the original have separate boards.
 
 1. When a run starts, the game asks the server for a ticket, and the server notes the time.
 2. When the run ends, the game sends the ticket and the score.

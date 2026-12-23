@@ -12,10 +12,10 @@ async function newBoard() {
   const sql = { exec(query, ...values) { const rows = db.prepare(query).all(...values); return { toArray: () => rows }; } };
   const clock = { now: 1e12 };
   const board = new Board(sql, () => clock.now);
-  const play = (player, score, seconds = score * 2, twists = false) => {
+  const play = (player, score, seconds = score * 2, twists = false, gaps) => {
     const { run } = board.start(player);
     clock.now += seconds * 1000;
-    return board.finish(player, run, score, twists);
+    return board.finish(player, run, score, twists, gaps);
   };
   return { board, clock, play, reopen: () => new Board(sql, () => clock.now) };
 }
@@ -78,7 +78,7 @@ test('the twists have their own board, with the same names', async () => {
   board.rename('a', 'Ana'); board.rename('b', 'Ben');
   play('a', 9); play('b', 5);
   assert.equal(board.show('a', true).rows.length, 0);
-  assert.deepEqual(play('b', 7, 14, true).rows, [{ rank: 1, name: 'Ben', score: 7, you: true }]);
+  assert.deepEqual(play('b', 7, 14, true, 5).rows, [{ rank: 1, name: 'Ben', score: 7, you: true, gaps: 5 }]);
   play('b', 3, 6, true);
   assert.equal(board.show('b', true).you.score, 7, 'only the best counts');
   assert.deepEqual(board.show('a').rows.map(r => [r.name, r.score]), [['Ana', 9], ['Ben', 5]]);
@@ -94,6 +94,35 @@ test('scores from before the twists stay on the original board', async () => {
   const board = new Board({ exec(query, ...values) { const rows = db.prepare(query).all(...values); return { toArray: () => rows }; } });
   assert.deepEqual(board.show('a').you, { name: 'Ana', score: 31 });
   assert.deepEqual(board.show('a', true).you, { name: 'Ana', score: 0 });
+});
+
+test('the twists board says how far the best run got, not the latest one', async () => {
+  const { board, play } = await newBoard();
+  board.rename('a', 'Ana');
+  const gaps = () => board.show('b', true).rows[0].gaps;
+  play('a', 9, 20, true, 6); assert.equal(gaps(), 6);
+  play('a', 8, 20, true, 8); assert.equal(gaps(), 6);
+  play('a', 12, 30, true, 7); assert.equal(gaps(), 7);
+  play('a', 13, 30, true); assert.equal(gaps(), null, 'an older copy of the game does not say');
+  let score = 13;
+  for (const odd of [0, -1, 2.5, '7', 99, {}]) {
+    assert.equal(play('a', ++score, 60, true, odd).counted, true);
+    assert.equal(gaps(), null, String(odd));
+  }
+});
+
+test('scores from before the snacks get their distance once, and later ones stay unknown', async () => {
+  const { Board } = await import('../src/board.js');
+  const db = new DatabaseSync(':memory:');
+  const before = Date.parse('2026-12-22T22:00:00Z'), after = Date.parse('2026-12-23T03:00:00Z');
+  db.exec(`CREATE TABLE players (id TEXT PRIMARY KEY, name TEXT, score INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);
+    CREATE TABLE twist_scores (player TEXT PRIMARY KEY, score INTEGER NOT NULL, at INTEGER NOT NULL);
+    INSERT INTO players VALUES ('a', 'Ana', 0, 1), ('b', 'Ben', 0, 1);
+    INSERT INTO twist_scores VALUES ('a', 31, ${before}), ('b', 20, ${after})`);
+  const open = () => new Board({ exec(query, ...values) { const rows = db.prepare(query).all(...values); return { toArray: () => rows }; } });
+  for (const board of [open(), open()]) {
+    assert.deepEqual(board.show('c', true).rows.map(r => [r.name, r.score, r.gaps]), [['Ana', 31, 31], ['Ben', 20, null]]);
+  }
 });
 
 test('a name that is not allowed changes nothing', async () => {

@@ -133,7 +133,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
     <div class="card" id="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
       <h2 id="settings-title">Settings</h2>
       <button id="twists" role="switch" aria-checked="true" aria-describedby="twists-help">Fun twists<i></i></button>
-      <p id="twists-help"><span id="help-quirks">Every world has its own rule, like low gravity in space. </span><span id="help-snacks">Snacks give 2 points but make you rounder and heavier. </span>Turn this off to play the original game, which has its own scores.</p>
+      <p id="twists-help"><span id="help-quirks">Every world has its own rule, like low gravity in space. </span><span id="help-snacks">Snacks give 2 points but make you rounder and heavier. </span><span id="help-ghosts">Flags show where your best run and other players' ended. </span>Turn this off to play the original game, which has its own scores.</p>
       <button id="done" class="close">Close</button>
     </div>
   </section>
@@ -150,7 +150,8 @@ const SPEED = 175, GAP = 172;                                     // the same al
 // set one to false and that twist is gone for everyone, without removing its code.
 const TWISTS = {
   quirks: true,                                                   // each world's own rule, such as wind or low gravity
-  snacks: true                                                    // snacks, their bonus points and the chonk meter
+  snacks: true,                                                   // snacks, their bonus points and the chonk meter
+  ghosts: true                                                    // flags where your best run and other players' ended
 };
 // Each world's own rule is in its WORLDS entry, and these say how the moving ones behave.
 const GUST_WARNING = .6, GUST_BLOWS = 1.4;                        // seconds you see the wind before it pushes, and seconds it pushes
@@ -178,15 +179,16 @@ const store = {
 const ownSetting = () => Object.values(TWISTS).includes(true) && store.get('unlikely-flyers-twists') !== 'off';       // the player's switch
 const G = {
   W: 360, mode: 'ready', paused: false, t: 0, scroll: 0, score: 0,
-  twists: ownSetting(), best: 0,
+  twists: ownSetting(), best: 0, bestGaps: 0,                      // your best score, and how far that run got
   y: 300, vy: 0, rot: 0, wing: 0, intro: 0, shake: 0, overAt: 0, grow: 1,
   world: 0,                                                       // index into WORLDS, for the animal in play
+  gaps: 0,                                                        // how far this run got; with snacks, that is less than the score
   made: 0, pillars: [], seams: [], bits: [],
   chonk: 0, girth: 0, fasting: 0, snacks: [], pops: [],           // girth follows chonk smoothly, and fasting counts gaps since a snack
   gust: null, mud: [], mudIn: 0, says: '', sayNext: '', sayUntil: 0                // for the twists
 };
 const bestKey = () => G.twists ? 'unlikely-flyers-twists-best' : 'happy-walrus-best';     // the first name of the game lives on here
-const loadBest = () => { G.best = Number(store.get(bestKey())) || 0; };
+const loadBest = () => { G.best = Number(store.get(bestKey())) || 0; G.bestGaps = Number(store.get(bestKey() + '-gaps')) || 0; };
 loadBest();
 // Is this twist in play? Both its flag and the player's switch must be on.
 const twist = name => G.twists && TWISTS[name];
@@ -202,13 +204,13 @@ function addPillar(x) {
     G.seams.push({ x: x - (SPACING - PILLAR_W) / 2, from: world, to, crossed: false });
     world = to;
   }
-  G.made++;
+  const before = G.made++;                                         // gaps to clear before this obstacle
   const sway = rule('sway', world) ?? 0;
   const lo = GAP / 2 + 48 + sway, hi = SEA - GAP / 2 - 46 - sway;    // leaves room for the swaying
   const mid = clamp((last?.mid ?? 290) + (Math.random() * 2 - 1) * 165, lo, hi);
   const snack = twist('snacks') && last?.world === world && !last.snack && Math.random() < SNACK_CHANCE;       // never at a cloud
   if (snack) addSnack((last.x + x + PILLAR_W) / 2, (last.mid + mid) / 2, world);
-  const p = { x, mid, world, sway, snack, passed: false, seed: Math.random() };
+  const p = { x, mid, world, sway, snack, before, passed: false, seed: Math.random() };
   place(p); G.pillars.push(p);
 }
 // Halfway between two obstacles, and always off the straight line between their gaps: a snack is a detour you choose.
@@ -224,7 +226,7 @@ function place(p) {
 const randomWorld = () => Math.floor(Math.random() * WORLDS.length);
 const slim = () => ({ chonk: 0, girth: 0, fasting: 0, snacks: [], pops: [] });
 function start(again) {
-  Object.assign(G, { mode: 'play', paused: false, score: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], ...slim() });
+  Object.assign(G, { mode: 'play', paused: false, score: 0, gaps: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], ...slim() });
   if (again) G.world = dared()?.world ?? randomWorld();              // a dare keeps its animal until it is beaten
   G.y = Math.min(G.y, 300);
   addPillar(Math.min(G.W + 130, flyerX() + 480));                                // wide screens don't wait long for the first one
@@ -282,8 +284,8 @@ function land() {
   G.mode = 'over'; G.gust = null; G.y = SEA - 12; G.overAt = G.t; G.intro = 1;
   sound[w.landing](); burst(26, SEA, -470, w.spray);
   G.record = G.score > G.best;
-  if (G.record) { G.best = G.score; store.set(bestKey(), G.best); }
-  if (G.score) send(board(), { run, score: G.score });
+  if (G.record) { G.best = G.score; G.bestGaps = G.gaps; store.set(bestKey(), G.best); store.set(bestKey() + '-gaps', G.bestGaps); }
+  if (G.score) send(board(), { run, score: G.score, gaps: G.gaps });
   ui();
 }
 function hits(p) {
@@ -321,7 +323,7 @@ function step(dt) {
   if (rule('mud') && (G.mudIn -= dt) <= 0) throwMud();
   for (const p of G.pillars) {
     p.x -= dx; if (p.sway) place(p);
-    if (!p.passed && p.x + PILLAR_W / 2 < flyerX()) { p.passed = true; G.score++; digest(); sound.point(); tally(); }
+    if (!p.passed && p.x + PILLAR_W / 2 < flyerX()) { p.passed = true; G.score++; G.gaps++; digest(); sound.point(); tally(); }
   }
   for (const s of G.snacks) { s.x -= dx; if (reaches(s)) { s.eaten = true; eat(s); } }
   G.snacks = G.snacks.filter(s => !s.eaten && s.x > -40);
@@ -941,6 +943,33 @@ function drawSnack({ x, y, world }) {
   SNACKS[WORLDS[world].snack].draw();
   ctx.restore();
 }
+// Whose best run ended at this obstacle? The leaderboard comes with how far each player on it got.
+const fallen = p => (board().table?.rows ?? []).filter(r => !r.you && r.gaps === p.before).map(r => r.name);
+// How far your own best run got. The leaderboard knows it for a best from before this browser kept it.
+const ownBest = () => G.bestGaps || board().table?.rows.find(r => r.you)?.gaps;
+// A pole in the ground just before the obstacle, with a yellow flag for other players and a red one above it for your own best.
+// If several players crashed there, it names the best and counts the rest.
+function flag(p) {
+  const [name, ...others] = fallen(p), own = ownBest() === p.before;
+  if (!name && !own) return;
+  ctx.save(); ctx.translate(p.x - 22, SEA + (1 - G.grow) ** 3 * 200); ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+  const tall = name && own ? 143 : 106;
+  shape('#fff9ec', () => ctx.roundRect(-3, -tall, 6, tall + 24, 3), 2.5);
+  if (name) banner(-100, 44, '#ffd23f', INK, others.length ? `${name} +${others.length}` : name, 'crashed here', p.seed);
+  if (own) banner(6 - tall, 32, '#e2412e', '#fff', 'Your best', '', p.seed);
+  ctx.restore();
+}
+// One flag on the pole, hanging down from `y`.
+function banner(y, high, fill, ink, text, small, seed) {
+  ctx.font = '19px "Titan One", "Arial Rounded MT Bold", sans-serif';
+  const wide = clamp(ctx.measureText(text).width, 82, 128), long = wide + 24, wave = Math.sin(G.t * 4 + seed * 6) * 3, low = y + high;
+  shape(fill, () => {
+    ctx.moveTo(-3, y); ctx.quadraticCurveTo(-long / 2, y + wave, -long, y); ctx.lineTo(-long + 9, y + high / 2); ctx.lineTo(-long, low);
+    ctx.quadraticCurveTo(-long / 2, low + wave, -3, low); ctx.closePath();
+  }, 3);
+  ctx.fillStyle = ink; ctx.fillText(text, -wide / 2 - 9, y + 22 + wave / 2, wide);      // a long name is squeezed to fit
+  if (small) { ctx.font = '800 13px Nunito, "Trebuchet MS", sans-serif'; ctx.fillText(small, -wide / 2 - 9, y + 37 + wave / 2, wide); }
+}
 // The points float up from where the snack was.
 function pop({ x, y, age }) {
   ctx.save(); ctx.globalAlpha = clamp((.8 - age) / .3, 0, 1); ctx.textAlign = 'center'; ctx.lineJoin = 'round';
@@ -970,10 +999,11 @@ function draw() {
   if (G.shake) ctx.translate(Math.sin(G.t * 70) * 7 * G.shake, Math.cos(G.t * 57) * 5 * G.shake);
   eachWorld('back');
   for (const p of G.pillars) WORLDS[p.world].obstacle(p);
-  G.snacks.forEach(drawSnack);
   const seams = G.seams.filter(s => s.x < G.W + 100);
   if (phone.matches) eachWorld('haze');                                            // before the clouds, which cover the line between two skies
   if (G.mode !== 'over') for (const s of seams) border(s.x);
+  if (twist('ghosts')) for (const p of G.pillars) flag(p);                         // behind the snacks and the animal, so it never hides them
+  G.snacks.forEach(drawSnack);
   flyer();
   eachWorld('front');
   for (const s of seams) border(s.x, G.mode === 'over' ? -10 : SEA + 20);          // cover the join in the ground too
@@ -1055,7 +1085,7 @@ function ui() {
   $('quirk').textContent = G.says;
   $('twists').setAttribute('aria-checked', G.twists);
   const resting = G.mode === 'ready' || G.mode === 'over', { table } = board();
-  $('help-quirks').hidden = !TWISTS.quirks; $('help-snacks').hidden = !TWISTS.snacks;
+  $('help-quirks').hidden = !TWISTS.quirks; $('help-snacks').hidden = !TWISTS.snacks; $('help-ghosts').hidden = !TWISTS.ghosts;
   $('gear').hidden = !resting || !Object.values(TWISTS).includes(true);                                    // so the rules can't change during a run
   $('trophy').hidden = !table || !resting;
   $('standing').hidden = !table || !(G.score || table.you.name);
@@ -1158,7 +1188,7 @@ async function send(at, finished) {
   if (at.unsent && at.unsent.score >= finished.score) finished = at.unsent;             // after a lost connection, keep the better run
   at.unsent = finished; at.sending = true;
   const ticket = await finished.run;
-  const news = ticket && await ask('finish', { twists: at.twists, run: ticket.run, score: finished.score });
+  const news = ticket && await ask('finish', { twists: at.twists, run: ticket.run, score: finished.score, gaps: finished.gaps });
   if (at.unsent !== finished) return;                             // a newer run has taken over
   at.sending = false;
   if (news || !ticket) at.unsent = null;                          // without a ticket there is nothing to try again

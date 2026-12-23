@@ -12,7 +12,7 @@ export class Leaderboard extends DurableObject {
   }
   // `twists` is true for the game with fun twists. A page from before they existed doesn't send it, and gets the original board.
   start({ player }) { return this.board.start(player); }
-  finish({ player, run, score, twists }) { return this.board.finish(player, String(run), score, twists === true); }
+  finish({ player, run, score, twists, gaps }) { return this.board.finish(player, String(run), score, twists === true, gaps); }
   rename({ player, name, twists }) { return this.board.rename(player, name, twists === true); }
   show({ player, twists }) { return this.board.show(player, twists === true); }
 }
