@@ -342,10 +342,20 @@ function step(dt) {
   if (G.pillars.some(hits)) crash();
 }
 
-// ---------- Sound, made on the fly so there are no files to load ----------
+// ---------- Sound, made on the fly except for two recordings in public/sounds ----------
 const sound = {
-  on: store.get('happy-walrus-sound') !== 'off', ac: null, hiss: {},
-  wake() { try { this.ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (this.ac.state !== 'running') this.ac.resume().catch(() => {}); } catch { /* no audio here */ } },
+  on: store.get('happy-walrus-sound') !== 'off', ac: null, hiss: {}, clips: null,
+  wake() { try { this.ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (this.ac.state !== 'running') this.ac.resume().catch(() => {}); if (!this.clips) { this.clips = {}; this.load('munch'); this.load('splat'); } } catch { /* no audio here */ } },
+  // Fetches a recording once, on the first tap. Without a connection the game just plays without it.
+  async load(name) {
+    try { this.clips[name] = await this.ac.decodeAudioData(await (await fetch(`/sounds/${name}.wav`)).arrayBuffer()); } catch { /* play on without it */ }
+  },
+  clip(name, vol) {
+    const buffer = this.clips?.[name];
+    if (!this.on || !buffer) return;                       // off, or not here yet
+    const s = this.ac.createBufferSource(), g = this.ac.createGain();
+    s.buffer = buffer; g.gain.value = vol; s.connect(g).connect(this.ac.destination); s.start();
+  },
   // A note that slides from one pitch to another. `soft` is how long it takes to swell; without it, the note starts with a knock.
   tone(type, f0, f1, len, vol, wait = 0, soft = 0) {
     if (!this.on || !this.ac) return;
@@ -395,23 +405,9 @@ const sound = {
   boing() { this.noise(.2, .3, 300); [0, .16, .28].forEach((w, i) => this.tone('sine', 150, 420 - i * 60, .15, .16 - i * .04, w)); },
   // A breeze that swells with the push of the wind and dies down with it, and a faint whistle on top.
   gust() { this.air(2, .22, 320, 620, { soft: 1 }); this.air(1.6, .13, 700, 950, { wait: .3, soft: .8, q: 5 }); },
-  // Three soft chews with the mouth closed: a muffled press, and a little crumbling inside it.
-  munch() {
-    [0, .17, .34].forEach((wait, i) => {
-      const vol = 1 - i * .2;
-      this.air(.13, .34 * vol, 750, 360, { wait, soft: .035, q: 1.2 });
-      this.air(.07, .09 * vol, 1700, 1100, { wait: wait + .035, soft: .025 });
-      this.tone('sine', 210, 140, .12, .06 * vol, wait, .035);
-    });
-  },
+  munch() { this.clip('munch', .5); },
   slim() { this.tone('sine', 420, 760, .2, .1, .1); },
-  // A splat: a short "sp", the wide wet slap, then a few drops.
-  mud() {
-    this.air(.045, .16, 3200, 2000, { soft: .02 });
-    this.air(.2, .42, 1500, 280, { wait: .03, soft: .008, q: .9 });
-    this.tone('sine', 260, 90, .14, .12, .03, .01);
-    [.2, .27, .37].forEach((wait, i) => this.tone('sine', 380 + i * 90, 760 + i * 130, .05, .05 - i * .01, wait, .015));
-  },
+  mud() { this.clip('splat', .35); },
   // Rustling leaves: a soft rush of air with many tiny brushes in it, spread a little differently each time.
   leaves() {
     this.air(.85, .07, 2600, 3800, { soft: .35 });

@@ -720,3 +720,14 @@ test('the leaves rustle now and then, not all the time', () => {
   const { WORLDS } = loadGame(), rustles = soundsOf(WORLDS.findIndex(w => w.name === 'Jungle'), 14).filter(name => name === 'leaves').length;
   assert.ok(rustles >= 1 && rustles <= 10, `${rustles} rustles in 14 seconds`);
 });
+
+test('the recordings are fetched on the first tap, from files that exist', async () => {
+  const game = loadGame(), asked = [];
+  game.run('globalThis').window = { AudioContext: class { state = 'running'; decodeAudioData = async () => ({ duration: 1 }); } };
+  game.run('globalThis').fetch = async address => { asked.push(address); return { arrayBuffer: async () => null }; };
+  game.run('sound.wake()'); await replies();
+  game.run('sound.wake()'); await replies();
+  assert.equal(asked.length, 2, 'each one once');
+  for (const address of asked) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', address)), `${address} is missing`);
+  assert.equal(game.run('sound.clips.munch.duration + sound.clips.splat.duration'), 2);
+});
