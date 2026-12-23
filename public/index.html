@@ -58,11 +58,11 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #mirror{position:static;width:100%;height:116px;flex:none;border-radius:16px;border:3px solid var(--ink)}
 #racks{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;min-height:72px}
 #racks h3{margin:0;font:inherit;text-align:left}
-#who,#outfits{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#who,#outfits,#places{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#places{grid-template-columns:repeat(5,1fr);flex:none}
 .tile{padding:2px;background:#eef5f9;border:3px solid transparent;border-radius:14px;aspect-ratio:1;display:grid;place-items:center}
 .tile canvas{position:static;width:100%;height:100%}
 .tile.gold{background:#fff3c4}
-.tile[aria-pressed=true]{border-color:var(--ink);background:#ffe48a}
+.tile[aria-pressed=true]{border-color:var(--ink);background:#ffe48a}#places .tile[aria-pressed=false]{opacity:.6}
 #wearing,#next-prize{font-size:14px;line-height:1.3}
 #samples{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:13px}
 #samples p{width:100%}#samples button{background:none;border:2px dashed var(--ink);border-radius:99px;padding:2px 10px;min-height:36px}
@@ -114,7 +114,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 @media(max-height:600px) and (min-height:431px){#day #day-note,#day #day-prize{display:none}#mirror{height:78px}#wardrobe .card{gap:8px;padding:14px 20px}#prize{min-height:32px;margin:4px 0 0}#title div{gap:6px}#title #day,#daily,#title #hint{padding:6px 18px}#title #day{line-height:1.25}
   #over .card{padding:12px 22px 14px}dl{margin:6px 0 10px}dd{font-size:36px}h2{font-size:26px}#share{margin-top:10px}#swap{margin:4px 0 -8px}#about{font-size:14px}}
 /* A phone on its side is wide and low, so the buttons sit next to each other. */
-@media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center;align-self:stretch}#title #dare,#title #day{max-width:none;padding:5px 18px}#title #day{max-width:min(290px,38%)}#day:not([hidden])~#daily{margin-left:auto}#day #day-note,#day #day-prize{display:none}#mirror{height:64px}#prize{margin:2px 0 0;min-height:32px;padding:0 12px}#wardrobe .card{gap:6px}#who,#outfits{grid-template-columns:repeat(6,1fr)}#over .card{width:min(430px,100%);padding:6px 22px 10px}#over dl{margin-bottom:4px}#next{display:flex;gap:12px}#about{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;font-size:14px}#about p{margin:2px 0 0}#about .done{padding:0 8px;border-width:2px}#share{margin:0}#swap{margin:2px 0 -8px}
+@media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center;align-self:stretch}#title #dare,#title #day{max-width:none;padding:5px 18px}#title #day{max-width:min(290px,38%)}#day:not([hidden])~#daily{margin-left:auto}#day #day-note,#day #day-prize{display:none}#mirror{height:64px}#prize{margin:2px 0 0;min-height:32px;padding:0 12px}#wardrobe .card{display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto auto auto auto 1fr auto;gap:6px 14px;width:min(640px,100%)}#wardrobe-title{display:none}#wardrobe .card>*{grid-column:1}#wardrobe #racks{grid-column:2;grid-row:1/8;height:0;min-height:100%}#hung{grid-row:7}#who,#outfits{grid-template-columns:repeat(5,1fr)}#over .card{width:min(430px,100%);padding:6px 22px 10px}#over dl{margin-bottom:4px}#next{display:flex;gap:12px}#about{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;font-size:14px}#about p{margin:2px 0 0}#about .done{padding:0 8px;border-width:2px}#share{margin:0}#swap{margin:2px 0 -8px}
   .trying #over{padding-bottom:var(--b)}#over:not([hidden])~#tryout{right:auto;width:104px;font-size:12px}#over:not([hidden])~#tryout button{padding:4px 8px}}
 </style>
 </head>
@@ -168,8 +168,9 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
     <div class="card" id="wardrobe-card" role="dialog" aria-modal="true" aria-labelledby="wardrobe-title" tabindex="-1">
       <h2 id="wardrobe-title">Wardrobe</h2>
       <canvas id="mirror" role="img"></canvas>
+      <div id="places" role="group" aria-label="World"></div>
       <p id="wearing" role="status"></p>
-      <div id="racks"><h3 id="who-says">Fly as</h3><div id="who"></div><h3 id="outfits-say">Wear</h3><div id="outfits"></div></div>
+      <div id="racks"><h3 id="who-says"></h3><div id="who"></div><h3 id="outfits-say"></h3><div id="outfits"></div></div>
       <p id="next-prize"></p>
       <div id="samples" hidden><p>Preview only, nothing is saved</p><button id="add-stamp">+1 stamp</button><button id="add-all">Unlock all</button><button id="add-none">Undo</button></div>
       <button id="hung" class="close">Close</button>
@@ -179,7 +180,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
     <div class="card" id="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
       <h2 id="settings-title">Settings</h2>
       <button id="twists" role="switch" aria-checked="true" aria-describedby="twists-help">Fun twists<i></i></button>
-      <p id="twists-help"><span id="help-quirks">Every world has its own rule, like low gravity in space. </span><span id="help-snacks">Snacks give 2 points but make you rounder and heavier. </span><span id="help-ghosts">Flags show where your best run and other players' ended. </span><span id="help-daily">The daily challenge has a new rule and goal every day, the same for everyone. </span><span id="help-rewards">Its goals earn stamps that unlock outfits and a secret character. </span>Turn this off to play the original game, which has its own scores.</p>
+      <p id="twists-help"><span id="help-quirks">Every world has its own rule, like low gravity in space. </span><span id="help-snacks">Snacks give 2 points but make you rounder and heavier. </span><span id="help-ghosts">Flags show where your best run and other players' ended. </span><span id="help-daily">The daily challenge has a new rule and goal every day, the same for everyone. </span><span id="help-rewards">Its goals earn stamps that unlock outfits and more characters. </span>Turn this off to play the original game, which has its own scores.</p>
       <button id="done" class="close">Close</button>
     </div>
   </section>
@@ -815,7 +816,7 @@ function elephant() {
   eyes([22, 34], -9);
   shape(pink, oval(17, 0, 3.8, 2.6));
   ear(skin, pink, 8, -7);                                                            // near ear
-  dress('hat', 23, -23, 1, .08); dress('head', 25, -6, 1.02);
+  dress('hat', 23, -23, 1, .08); dress('head', 25, -6, 1.02); dress('own', 0, 0);
 }
 // Pigs might fly, given cardboard wings.
 function pig() {
@@ -856,6 +857,7 @@ function pig() {
   shape('#ee6f78', oval(15, -1, 3.8, 2.6));
   shape(null, () => { ctx.moveTo(23, 6); ctx.quadraticCurveTo(27, 10, 32, 8); }, 2.5);
   dress('hat', 23, -20, .95); dress('head', 26, -5, .98);
+  dress('own', 0, 0);                                                                // the cape goes under the near wing
   wing(card, -8, -4, true);
 }
 // A sleepy sloth holding two big leaves. Its eyes only open for the effort of a flap.
@@ -895,13 +897,22 @@ function sloth() {
   shape(null, () => { ctx.moveTo(21, 5); ctx.quadraticCurveTo(27, 10, 33, 5); }, 2.2);
   dress('hat', 22, -21, 1); dress('head', 23, -5, 1);
   leaf('#5fbd5b', -9, -1, true);
+  dress('own', 0, 0);
 }
 // The most unlikely flyer of all: an office worker in a goldfish-bowl helmet.
 function human() {
-  const L = 3, skin = '#e0a878', shirt = '#f7f8ff', fold = '#c3cae6', suit = '#3f4f86', dark = '#2c3866';
+  person({
+    skin: '#e0a878', shirt: '#f7f8ff', fold: '#c3cae6', suit: '#3f4f86', dark: '#2c3866', shoes: '#6b3f2c', blush: '#ee8a72',
+    hair(front) { if (front) shape('#4a2f27', () => { ctx.moveTo(10, 1); ctx.quadraticCurveTo(4, -17, 16, -22); ctx.quadraticCurveTo(30, -28, 40, -13); ctx.quadraticCurveTo(28, -11, 21, -15); ctx.quadraticCurveTo(18, -8, 15, -5); ctx.lineTo(14, 2); ctx.closePath(); }, 3); }
+  });
+}
+// Everyone from the space office. `hair` is asked for what goes behind the head and then in front, and `holds` and `coat` are extras.
+function person({ skin, shirt, fold, suit, dark, shoes, blush, hair, holds, coat }) {
+  const L = 3;
   const up = lift(), flying = G.mode === 'play';
   const arm = (cloth, dx, dy) => {
     ctx.save(); ctx.translate(dx, dy); ctx.rotate(.95 - up * 2.2);
+    holds?.(cloth === shirt);
     shape(skin, oval(-31, 0, 6.5, 6), L);
     for (const a of [-5, 0, 5]) shape(skin, oval(-37, a, 4, 2.1, a * -.05), 2);      // fingers spread for lift
     shape(cloth, () => ctx.roundRect(-27, -6.5, 33, 13, 6), L);
@@ -910,7 +921,7 @@ function human() {
   };
   const leg = (cloth, y, kick) => {
     ctx.save(); ctx.translate(-13, y); ctx.rotate(kick);
-    shape('#6b3f2c', () => { ctx.moveTo(-29, -6); ctx.lineTo(-37, -6); ctx.quadraticCurveTo(-41, 4, -36, 13); ctx.quadraticCurveTo(-30, 13, -29, 6); ctx.closePath(); }, L);
+    shape(shoes, () => { ctx.moveTo(-29, -6); ctx.lineTo(-37, -6); ctx.quadraticCurveTo(-41, 4, -36, 13); ctx.quadraticCurveTo(-30, 13, -29, 6); ctx.closePath(); }, L);
     shape(cloth, () => ctx.roundRect(-30, -6.5, 34, 13, 5), L);
     dress('foot', -36, 1, 1, Math.PI / 2);
     ctx.restore();
@@ -919,6 +930,7 @@ function human() {
   arm(fold, 5, -5);
   const kick = Math.sin(G.t * (flying ? 15 : 4)) * (flying ? .3 : .12);              // swimming does not help either
   leg(dark, -1, -.12 - kick); leg(suit, 9, .06 + kick);
+  coat?.();
   const torso = () => { ctx.moveTo(-17, -8); ctx.quadraticCurveTo(-4, -16, 14, -11); ctx.lineTo(17, 13); ctx.quadraticCurveTo(0, 23, -17, 17); ctx.closePath(); };
   shape(shirt, torso);
   ctx.save(); ctx.beginPath(); torso(); ctx.clip(); shape(fold, () => { ctx.moveTo(-20, 10); ctx.quadraticCurveTo(0, 17, 20, 7); ctx.lineTo(20, 26); ctx.lineTo(-20, 26); }); ctx.restore();
@@ -927,21 +939,23 @@ function human() {
   dress('waist', -9, 4, .74);
   const fl = Math.sin(G.t * 12) * 4;                                                 // everyone else gets a scarf
   shape('#e2412e', () => { ctx.moveTo(14, 9); ctx.quadraticCurveTo(4, 23 + fl, -13, 23 - fl); ctx.lineTo(-20, 29 - fl); ctx.lineTo(-11, 32 - fl); ctx.quadraticCurveTo(8, 32 + fl, 18, 14); ctx.closePath(); }, L);
+  hair(false);
   shape(skin, () => ctx.ellipse(25, -4, 16, 16.5, 0, 0, 7), L);                      // head
-  shape('#4a2f27', () => { ctx.moveTo(10, 1); ctx.quadraticCurveTo(4, -17, 16, -22); ctx.quadraticCurveTo(30, -28, 40, -13); ctx.quadraticCurveTo(28, -11, 21, -15); ctx.quadraticCurveTo(18, -8, 15, -5); ctx.lineTo(14, 2); ctx.closePath(); }, L);
+  hair(true);
   shape(skin, oval(13, 0, 4, 4.6), 2.5);                                             // ear
   eyes([24, 35], -5);
   const panic = G.mode === 'fall' || (flying && G.vy > 140);
   if (panic) shape('#7a2f33', oval(31, 6, 3.6, 4.4), 2.5);
   else shape(null, () => { ctx.moveTo(25, 4); ctx.quadraticCurveTo(30, 9, 36, 4); }, 2.6);
   shape(null, () => { const b = panic ? 3 : 0; ctx.moveTo(20.5, -10 - b * .3); ctx.lineTo(27, -11 - b); ctx.moveTo(32.5, -11 - b); ctx.lineTo(38, -10 - b * .3); }, 2.4);
-  shape('#ee8a72', oval(20, 3, 3, 2));
+  shape(blush, oval(20, 3, 3, 2));
   const glass = oval(25, -2, 25, 25.5);
   shape('#bfe9ff30', glass, L);
   ctx.beginPath(); ctx.ellipse(25, -2, 19.5, 20, 0, 3.5, 4.35); ctx.strokeStyle = '#ffffffe0'; ctx.lineWidth = 3.5; ctx.stroke();
   shape('#dfe3f2', () => ctx.roundRect(8, 16, 25, 7, 3.5), L);                       // helmet collar
   dress('hat', 25, -26); dress('head', 25, -2);                                      // hats go on top of the glass
   arm(shirt, 1, 1);
+  dress('own', 0, 0);
 }
 function walrus() {
   const L = 3, skin = '#a85b3c', shade = '#7f3f2b', light = '#c97b52';
@@ -976,12 +990,13 @@ function walrus() {
   for (const [a, b] of [[15, 3], [20, 7], [24, 3], [35, 3], [40, 7], [42, 2]]) shape('#7f3f2b', oval(a, b, 1.2, 1.2));
   eyes([14, 28], -14);
   shape('#f0805f', oval(8.5, -5, 3.6, 2.6));
-  dress('hat', 17, -25, 1, .06); dress('head', 25, -4, 1.08);
+  dress('hat', 17, -25, 1, .06); dress('head', 25, -4, 1.08); dress('own', 0, 0);
 }
-// ---------- Outfits and secret characters, unlocked with stamps from the daily challenge. They only change how things look. ----------
-// Every animal calls dress() for each spot where it can wear something: 'back', 'foot' (once per foot), 'waist', 'hat' and 'head'.
+// ---------- Outfits and more characters, most of them unlocked with stamps. They only change how things look. ----------
+// Every animal calls dress() for each spot where it can wear something: 'back', 'foot' (once per foot), 'waist', 'hat', 'head' and
+// 'own', for the outfit made only for it.
 // So one drawing fits all of them, and a new animal can wear every outfit if it has all the spots.
-const SPOTS = ['back', 'foot', 'waist', 'hat', 'head'];
+const SPOTS = ['back', 'foot', 'waist', 'hat', 'head', 'own'];
 const GOLD = ['#ffd23f', '#d9981c', '#fff3b8'];
 let wearing = null;                                               // what the animal being drawn has on: { outfit, gold } or null
 function dress(spot, x, y, size = 1, turn = 0) {
@@ -990,10 +1005,10 @@ function dress(spot, x, y, size = 1, turn = 0) {
   wearing.outfit.draw(...(wearing.gold ? GOLD : wearing.outfit.colours));
   ctx.restore();
 }
-// Draws an animal in the player's own look, or a secret character in its place.
-function dressed(animal, { character, outfit, gold } = look()) {
+// Draws one of the CHARACTERS in what the player dressed it in.
+function dressed({ id, draw }, { outfit, gold } = clothes(id)) {
   wearing = outfit ? { outfit, gold } : null;
-  (character?.draw ?? animal)();
+  draw();
   wearing = null;
   if (gold) for (const [x, y, wait] of [[-34, -24, 0], [44, -30, 2], [-6, 34, 4]]) twinkle(x, y, Math.max(0, Math.sin(G.t * 3 + wait)) * 8);
 }
@@ -1061,9 +1076,90 @@ const OUTFITS = {
     shape(null, tube, 3);
     shape(dark, () => { ctx.moveTo(9, -42); ctx.quadraticCurveTo(20, -42, 20, -38); ctx.quadraticCurveTo(14, -33, 8, -35); ctx.closePath(); }, 2.5);
     shape(main, oval(3, -39, 9.5, 9), 3); shape(INK, oval(6, -41, 1.6, 2));
+  } },
+  // One special outfit for each character. These are only for the character in `only` and drawn around its own middle, so they can sit
+  // anywhere on it. `stamps` is how many it takes to unlock.
+  tophat: { name: 'top hat', only: 'walrus', stamps: 13, colours: ['#3b3558', '#e2412e', '#ffd84d'], tile: [1.3, -24, 48], draw(main, dark, light) {
+    shape(main, () => { ctx.moveTo(8, -29); ctx.lineTo(5, -51); ctx.quadraticCurveTo(16, -55, 28, -51); ctx.lineTo(26, -29); ctx.closePath(); }, 3);
+    shape(dark, () => ctx.rect(8, -37, 18.5, 6), 2);
+    shape(main, oval(17, -28, 17, 4.5), 3);
+    shape('#ffffff50', oval(28, -14, 6.5, 6.5)); ctx.beginPath(); ctx.arc(28, -14, 6.5, 0, 7); ctx.moveTo(34, -12); ctx.quadraticCurveTo(42, -6, 35, 9); ctx.strokeStyle = light; ctx.lineWidth = 2.4; ctx.stroke();
+  } },
+  mouse: { name: 'mouse pilot', only: 'elephant', stamps: 19, colours: ['#d9d3dc', '#f0a3a0', '#e2412e'], tile: [1.8, -42, 66], draw(main, dark, light) {
+    const bob = Math.sin(G.t * 8) * 1.2;
+    shape(null, () => { ctx.moveTo(14, -27); ctx.quadraticCurveTo(4, -28, 3, -37 + bob); }, 2.4);
+    shape(main, oval(20, -31, 7.5, 7), 2.6);
+    shape(light, () => { ctx.moveTo(24, -37 + bob); ctx.quadraticCurveTo(13, -42, 5, -35 + bob * 3); ctx.lineTo(8, -31 + bob * 3); ctx.quadraticCurveTo(15, -36, 24, -33); ctx.closePath(); }, 2.2);
+    shape(main, oval(18, -47 + bob, 4.5, 4.8), 2.4); shape(dark, oval(18, -47 + bob, 2, 2.3));
+    shape(main, oval(25, -41 + bob, 8, 6.2), 2.6);
+    shape(main, oval(25, -48.5 + bob, 4.5, 4.8), 2.4); shape(dark, oval(25, -48.5 + bob, 2, 2.3));
+    shape(INK, oval(28, -42 + bob, 1.4, 1.7)); shape(dark, oval(33.5, -40 + bob, 2.1, 1.8), 1.5);
+  } },
+  cape: { name: 'hero cape', only: 'pig', stamps: 33, colours: ['#5b4bd1', '#3a2d96', '#ffd84d'], tile: [.95, 12, 14], draw(main, dark, light) {
+    const fl = Math.sin(G.t * 9) * 4;
+    shape(main, () => { ctx.moveTo(7, -25); ctx.quadraticCurveTo(-18, -36 + fl, -56, -30 - fl); ctx.quadraticCurveTo(-50, -20, -55, -4 - fl); ctx.quadraticCurveTo(-20, -12 + fl, 3, -8); ctx.closePath(); }, 3);
+    shape(light, () => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 3 : 7; ctx.lineTo(-30 + Math.cos(a) * r, -21 + fl * .3 + Math.sin(a) * r); } ctx.closePath(); }, 1.6);
+    shape(dark, () => { ctx.moveTo(8, -15); ctx.quadraticCurveTo(23, -21, 39, -14); ctx.quadraticCurveTo(37, -5, 29, -6); ctx.quadraticCurveTo(24, -11, 20, -6); ctx.quadraticCurveTo(10, -4, 8, -15); ctx.closePath(); }, 2.4);
+    shape('#ffffff', oval(16.5, -11, 4.2, 4)); shape('#ffffff', oval(30.5, -11, 4.2, 4));
+    eyes([17, 30], -11);
+  } },
+  nightcap: { name: 'nightcap', only: 'sloth', stamps: 43, colours: ['#4f7fd6', '#ffffff', '#ffd84d'], tile: [1.2, -10, 33], draw(main, dark, light) {
+    const sway = Math.sin(G.t * 4) * 3;
+    const hat = () => { ctx.moveTo(6, -18); ctx.bezierCurveTo(6, -38, 0, -44, -14, -32 + sway); ctx.bezierCurveTo(-4, -56, 34, -50, 37, -18); ctx.closePath(); };
+    shape(main, hat);
+    ctx.save(); ctx.beginPath(); hat(); ctx.clip(); for (const x of [-2, 14, 30]) shape(light, poly([[x, -56], [x + 5, -56], [x + 8, -14], [x + 3, -14]])); ctx.restore();
+    shape(null, hat, 3);
+    shape(dark, () => ctx.roundRect(4, -23, 35, 8, 4), 3);
+    shape(dark, oval(-14, -29 + sway, 5.5, 5.5), 2.6);
+  } },
+  jetpack: { name: 'homemade jetpack', only: 'human', stamps: 53, colours: ['#e2412e', '#a92a1c', '#ffffff'], tile: [1.25, 24, 18], draw(main, dark, light) {
+    for (let i = 0; i < 3; i++) { const puff = (G.t * 2 + i / 3) % 1; ctx.globalAlpha = (1 - puff) * .9; shape('#ffffff', oval(-31 - puff * 20, -15 + Math.sin(i * 4) * 3, 3 + puff * 6, 3 + puff * 6)); }
+    ctx.globalAlpha = 1;
+    shape('#5d6270', poly([[-20, -19], [-28, -22], [-28, -8], [-20, -11]]), 2.6);      // it's a fire extinguisher
+    shape(main, () => ctx.roundRect(-21, -23, 30, 15, 7), 3);
+    shape(light, () => ctx.rect(-11, -21.5, 10, 12)); shape(dark, () => ctx.rect(-8.5, -18, 5, 5));
+    shape(null, () => { ctx.moveTo(9, -16); ctx.quadraticCurveTo(14, -18, 11, -25); }, 3);
+  } },
+  muffs: { name: 'fluffy ear muffs', only: 'polarbear', stamps: 36, colours: ['#ff7fa8', '#c9376a', '#ffc4d8'], tile: [1.15, -26, 21], draw(main, dark, light) {
+    for (const [c, w] of [[INK, 7.5], [dark, 3]]) { ctx.beginPath(); ctx.moveTo(9, -10); ctx.bezierCurveTo(4, -36, 40, -38, 40, -14); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
+    const fluff = (x, y, r) => () => { for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, d = r + Math.sin(a * 9) * 1.3; ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } ctx.closePath(); };
+    shape(main, fluff(8, -8, 9), 3); shape(light, oval(6, -11, 3.5, 2.6, -.4));
+  } },
+  crown: { name: 'crown', only: 'lion', stamps: 46, colours: ['#ffd23f', '#e2412e', '#5ad1ff'], tile: [1.5, -33, 53], draw(main, dark, light) {
+    shape(main, poly([[8, -23], [5, -43], [14, -35], [22, -47], [30, -35], [39, -43], [36, -23]]), 3);
+    for (const [x, y] of [[5, -44], [22, -48], [39, -44]]) shape(main, oval(x, y, 2.8, 2.8), 2.2);
+    shape(light, oval(22, -30, 3, 3.5), 1.8); shape(dark, oval(13.5, -29, 2.2, 2.4), 1.6); shape(dark, oval(30.5, -29, 2.2, 2.4), 1.6);
+  } },
+  cowboy: { name: 'cowboy hat', only: 'cow', stamps: 56, colours: ['#a8683a', '#6f3f1f', '#ffd84d'], tile: [1.15, -25, 37], draw(main, dark, light) {
+    shape(main, () => { ctx.moveTo(10, -24); ctx.bezierCurveTo(9, -46, 16, -46, 22, -41); ctx.bezierCurveTo(29, -47, 37, -44, 35, -24); ctx.closePath(); }, 3);
+    shape(dark, () => ctx.rect(11, -30, 23.5, 5)); shape(light, oval(22.5, -27.5, 3, 3), 1.6);
+    shape(main, () => { ctx.moveTo(-5, -31); ctx.quadraticCurveTo(6, -23, 23, -25); ctx.quadraticCurveTo(40, -24, 49, -32); ctx.quadraticCurveTo(46, -17, 23, -18); ctx.quadraticCurveTo(0, -16, -5, -31); ctx.closePath(); }, 3);
+  } },
+  bananas: { name: 'banana hat', only: 'monkey', stamps: 65, colours: ['#ffd83d', '#6b4a2a', '#fff3a6'], tile: [1.4, -30, 47], draw(main, dark, light) {
+    for (const [x, y, turn] of [[10, -26, -1], [34, -26, 1], [17, -31, -.4], [28, -31, .4]]) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(Math.sign(turn), 1); ctx.rotate(Math.abs(turn));
+      shape(main, () => { ctx.moveTo(-3, 9); ctx.quadraticCurveTo(-11, -3, -1, -15); ctx.lineTo(3, -15); ctx.quadraticCurveTo(-1, -3, 5, 9); ctx.closePath(); }, 2.6);
+      shape(dark, oval(1, -15.5, 2.6, 2), 1.4);
+      ctx.restore();
+    }
+    shape(dark, () => ctx.roundRect(9, -25, 27, 6, 3), 2.6); shape(light, oval(22.5, -22, 2.4, 1.8));
+  } },
+  idea: { name: 'bright idea', only: 'scientist', stamps: 60, colours: ['#ffe45c', '#8b93a5', '#fffbe0'], tile: [1.15, -29, 48], draw(main, dark, light) {
+    const y = -44 + Math.sin(G.t * 3) * 1.5;
+    ctx.globalAlpha = .3 + Math.sin(G.t * 6) * .12; shape(main, oval(25, y, 17, 17)); ctx.globalAlpha = 1;
+    shape(main, () => { ctx.moveTo(20, y + 9); ctx.bezierCurveTo(19, y + 4, 15, y + 3, 15, y - 2); ctx.bezierCurveTo(15, y - 15, 35, y - 15, 35, y - 2); ctx.bezierCurveTo(35, y + 3, 31, y + 4, 30, y + 9); ctx.closePath(); }, 2.8);
+    shape(dark, () => ctx.roundRect(20, y + 8, 10, 7, 2), 2.4);
+    shape(null, () => { ctx.moveTo(22, y + 7); ctx.lineTo(22, y); ctx.lineTo(25, y + 3); ctx.lineTo(28, y); ctx.lineTo(28, y + 7); }, 1.6); shape(light, oval(20, y - 5, 2, 3, .5));
+  } },
+  runner: { name: 'race number', only: 'ostrich', stamps: 70, colours: ['#ffffff', '#e2412e', '#3d9be0'], tile: [1.05, -8, 14], draw(main, dark, light) {
+    shape(dark, () => { ctx.moveTo(20, -26); ctx.quadraticCurveTo(31, -33, 42, -26); ctx.lineTo(42, -21.5); ctx.quadraticCurveTo(31, -28.5, 20, -21.5); ctx.closePath(); }, 2.4);
+    ctx.save(); ctx.translate(-10, 5); ctx.rotate(-.08);
+    shape(main, () => ctx.roundRect(-13, -10, 26, 19, 3), 2.6); shape(light, () => ctx.rect(-11.5, -8.5, 23, 4));
+    ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.font = '13px "Titan One", "Arial Rounded MT Bold", sans-serif'; ctx.fillText('1', 0, 7);
+    ctx.restore();
   } }
 };
-for (const [id, outfit] of Object.entries(OUTFITS)) outfit.id = id;
+for (const [id, outfit] of Object.entries(OUTFITS)) { outfit.id = id; if (outfit.only) outfit.spot = 'own'; }
 // The world's fastest runner, and no use at all in the air. Its little wings do their best.
 function ostrich() {
   const L = 3, plume = '#565c7e', shade = '#3d4260', light = '#8088ad', skin = '#f0b9a4', pale = '#fff6ea';
@@ -1104,6 +1200,163 @@ function ostrich() {
   shape(light, () => { ctx.moveTo(6, -5); ctx.bezierCurveTo(-8, -13, -22, -9, -30, -5); ctx.lineTo(-24, 0); ctx.lineTo(-30, 5); ctx.lineTo(-20, 6); ctx.lineTo(-20, 11); ctx.bezierCurveTo(-8, 11, 2, 9, 6, 5); ctx.closePath(); }, L);
   shape(pale, poly([[-30, -5], [-24, 0], [-30, 5], [-20, 6], [-20, 11], [-14, 9], [-17, -8]]), 2);
   ctx.restore();
+  dress('own', 0, 0);
+}
+// The second animal of each world. The four-legged ones share a body, and each brings its own head, tail, marks and whatever it
+// hopes to fly with.
+function beast({ skin, shade, light, foot, rate, tail, marks, wing, head }) {
+  const L = 3, up = lift();
+  const flapper = (x, y, near) => { ctx.save(); ctx.translate(x, y); ctx.rotate(.75 - up * 1.9); wing(near); ctx.restore(); };
+  dress('back', -20, -16);
+  flapper(3, -9, false);
+  tail();
+  const kick = G.mode === 'play' ? Math.sin(G.t * rate) * 3 : 0;
+  const leg = (x, fill, k) => { shape(fill, () => ctx.roundRect(x + k, 12, 13, 19, 5), L); shape(foot, () => ctx.roundRect(x + k + 1.5, 25.5, 10, 4.5, 2)); dress('foot', x + 6.5 + k, 31, .85); };
+  leg(-19, shade, kick); leg(10, shade, -kick);
+  const body = oval(-4, 0, 34, 24);
+  shape(skin, body);
+  ctx.save(); ctx.beginPath(); body(); ctx.clip();
+  shape(shade, () => { ctx.moveTo(-44, 9); ctx.quadraticCurveTo(-4, 24, 38, 9); ctx.lineTo(38, 34); ctx.lineTo(-44, 34); });
+  shape(light, oval(-9, -21, 20, 6)); marks?.();
+  ctx.restore();
+  shape(null, body, L);
+  leg(-31, skin, -kick); leg(-1, skin, kick);
+  dress('waist', -15, 0, .96);
+  scarf();
+  head();
+  dress('hat', 23, -21, .98); dress('head', 26, -5);
+  flapper(-9, -4, true);
+  dress('own', 0, 0);
+}
+// Snowshoes are made for walking on snow, not on air.
+function polarbear() {
+  const L = 3, skin = '#fbfdff', shade = '#c3d7e6';
+  beast({
+    skin, shade, light: '#ffffff', foot: '#5b6b7c', rate: 9,
+    tail() { shape(skin, oval(-38, -4, 6, 5.5), L); },
+    wing(near) {
+      shape(near ? '#f3dfb4' : '#c9a86c', oval(-25, 0, 17, 9), L);
+      shape(null, () => { for (const x of [-34, -28, -22, -16]) { ctx.moveTo(x, -6); ctx.lineTo(x + 3, 6); } ctx.moveTo(-40, 0); ctx.lineTo(-10, 0); }, 1.6);
+      shape(near ? skin : shade, () => ctx.roundRect(-11, -6.5, 18, 13, 6), L);
+    },
+    head() {
+      for (const [x, fill] of [[34, shade], [11, skin]]) { shape(fill, oval(x, -21, 6, 6), L); shape('#8fa9bd', oval(x, -20.5, 2.6, 2.6)); }
+      shape(skin, oval(23, -6, 18.5, 16.5), L);
+      shape('#e6eff6', oval(35, 0, 10, 8), L);
+      shape(INK, oval(41, -4, 4.5, 3.2));
+      shape(null, () => { ctx.moveTo(31, 3); ctx.quadraticCurveTo(35, 6, 39, 3); }, 2.3);
+      eyes([18, 31], -11);
+      shape('#f6b3b0', oval(15, 0, 3.8, 2.6));
+    }
+  });
+}
+// The king of the savanna travels by paper fan.
+function lion() {
+  const L = 3, skin = '#f0b54a', shade = '#c98528', light = '#f9d483', mane = '#a9552a', deep = '#813c1c';
+  beast({
+    skin, shade, light, foot: '#8a5418', rate: 10,
+    tail() {
+      const wag = Math.sin(G.t * 7) * 5;
+      for (const [c, w] of [[INK, 8], [skin, 3.5]]) { ctx.beginPath(); ctx.moveTo(-34, -2); ctx.quadraticCurveTo(-46, -2, -48, -14 + wag); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
+      shape(mane, oval(-48, -18 + wag, 5.5, 7), 2.8);
+    },
+    wing(near) {
+      const fan = () => { ctx.moveTo(-6, 0); for (let i = 0; i <= 8; i++) { const a = Math.PI - .75 + i * 1.5 / 8, d = i % 2 ? 36 : 32; ctx.lineTo(-6 + Math.cos(a) * d, Math.sin(a) * d); } ctx.closePath(); };
+      shape(near ? '#fff3d6' : '#d9bd8f', fan, L);
+      shape(null, () => { for (let i = 1; i < 8; i++) { const a = Math.PI - .75 + i * 1.5 / 8; ctx.moveTo(-6, 0); ctx.lineTo(-6 + Math.cos(a) * 30, Math.sin(a) * 30); } }, 1.4);
+      shape(near ? skin : shade, () => ctx.roundRect(-11, -6, 18, 12, 6), L);
+    },
+    head() {
+      const ruff = (r, wave) => () => { for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 2, d = r + Math.sin(a * 11 + Math.sin(G.t * 5) * .3) * wave; ctx.lineTo(22 + Math.cos(a) * d, -6 + Math.sin(a) * d); } ctx.closePath(); };
+      shape(mane, ruff(22, 2.2), L); shape(deep, ruff(17.5, 1.5));
+      for (const x of [12, 33]) { shape(skin, oval(x, -20, 5, 5), 2.5); shape(deep, oval(x, -19.5, 2, 2)); }
+      shape(skin, oval(24, -5, 15.5, 14), 2.5);
+      shape('#fff0cf', oval(30, 1.5, 9, 6.8), 2.3);
+      shape('#7a3b2c', poly([[27.5, -5], [36, -5], [32, -.5]]), 1.5);
+      shape(null, () => { ctx.moveTo(32, 0); ctx.lineTo(32, 3); ctx.moveTo(27, 3); ctx.quadraticCurveTo(29.5, 6, 32, 3); ctx.quadraticCurveTo(34.5, 6, 37, 3); }, 2);
+      eyes([19, 31], -10);
+      shape('#ee8a52', oval(15, -1, 3.2, 2.3));
+    }
+  });
+}
+// Chickens can't really fly either, but nobody told the cow.
+function cow() {
+  const L = 3, skin = '#fffaf2', shade = '#d9cfc6', patch = '#4a4350', pink = '#f7b1ae';
+  beast({
+    skin, shade, light: '#ffffff', foot: '#4a4350', rate: 11,
+    tail() {
+      const wag = Math.sin(G.t * 8) * 5;
+      shape(null, () => { ctx.moveTo(-35, -4); ctx.quadraticCurveTo(-46, -4, -47, 8 + wag); }, 4);
+      shape(patch, oval(-47, 12 + wag, 4, 6), 2);
+      shape(pink, () => { ctx.ellipse(-9, 24, 9, 6, 0, 0, 7); }, 2.5);
+    },
+    marks() { shape(patch, oval(-22, -12, 13, 11, .4)); shape(patch, oval(-24, 13, 8, 6, -.3)); shape(patch, oval(4, 6, 8, 9, .3)); },
+    wing(near) {
+      shape(near ? '#ffd98a' : '#d3a552', () => { ctx.moveTo(6, -6); ctx.bezierCurveTo(-8, -17, -26, -15, -39, -9); ctx.quadraticCurveTo(-34, -4, -30, -3); ctx.quadraticCurveTo(-36, 0, -38, 3); ctx.quadraticCurveTo(-30, 6, -25, 4); ctx.quadraticCurveTo(-28, 9, -28, 12); ctx.bezierCurveTo(-14, 14, 0, 11, 6, 6); ctx.closePath(); }, L);
+      if (near) shape(null, () => { for (const [x, y] of [[-8, -6], [-17, -7], [-12, 1], [-20, 2]]) { ctx.moveTo(x + 4, y - 2); ctx.quadraticCurveTo(x - 3, y + 1, x + 3, y + 4); } }, 1.8);
+      shape('#b5743a', () => ctx.rect(-4, -10, 4.5, 20), 2);                         // the strap that holds it on
+    },
+    head() {
+      for (const [x, s] of [[14, -1], [31, 1]]) shape('#f0dfb5', () => { ctx.moveTo(x - 3.5, -19); ctx.quadraticCurveTo(x + s * 2, -27, x + s * 9, -31); ctx.quadraticCurveTo(x + s * 9, -22, x + 4, -18); ctx.closePath(); }, 2.5);
+      shape(skin, oval(42, -15, 7, 4, -.3), L); shape(patch, oval(4, -14, 8, 4.5, .35), L);
+      const face = oval(23, -7, 16.5, 16);
+      shape(skin, face);
+      ctx.save(); ctx.beginPath(); face(); ctx.clip(); shape(patch, oval(13, -15, 11, 11, .3)); ctx.restore();
+      shape(null, face, L);
+      shape(pink, oval(29, 3, 14, 8.5), L);
+      shape('#a8575c', oval(26, 1, 2.2, 1.7)); shape('#a8575c', oval(36, 1, 2.2, 1.7));
+      shape(null, () => { ctx.moveTo(26, 6.5); ctx.quadraticCurveTo(31, 9, 36, 6); }, 2);
+      shape('#ffffff', oval(16.5, -11, 4.8, 5.2));                                   // so the eye shows on the dark patch
+      eyes([17, 32], -11);
+    }
+  });
+}
+// Banana peels are slippery, which has to help.
+function monkey() {
+  const L = 3, skin = '#95603c', shade = '#6b3f26', light = '#b67c50', face = '#f0c9a0';
+  beast({
+    skin, shade, light, foot: '#f0c9a0', rate: 15,
+    tail() {
+      const wag = Math.sin(G.t * 6) * 3;
+      const curl = () => { ctx.moveTo(-32, 2); ctx.bezierCurveTo(-52, 8, -54, -14 + wag, -44, -19 + wag); ctx.bezierCurveTo(-35, -23 + wag, -34, -11 + wag, -42, -12 + wag); };
+      for (const [c, w] of [[INK, 9.5], [skin, 4.5]]) { ctx.beginPath(); curl(); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
+    },
+    wing(near) {
+      const fill = near ? '#ffd83d' : '#d3a51d';
+      for (const [x, y, bend] of [[-36, -14, -9], [-34, 13, 9], [-42, 0, -4]]) shape(fill, () => { ctx.moveTo(-6, -5); ctx.quadraticCurveTo(x / 2, y / 2 + bend - 3, x, y); ctx.quadraticCurveTo(x / 2 - 2, y / 2 + bend + 7, -6, 5); ctx.closePath(); }, L);
+      shape(near ? skin : shade, () => ctx.roundRect(-12, -6, 19, 12, 6), L);
+    },
+    head() {
+      shape(shade, oval(41, -9, 6.5, 7.5), L); shape(face, oval(41, -9, 3, 4));
+      shape(skin, oval(23, -6, 18, 17), L);
+      shape(skin, oval(6, -8, 7.5, 8.5), L); shape(face, oval(6, -8, 3.8, 4.6));
+      shape(face, () => { ctx.ellipse(19, -9, 7.5, 8, 0, 0, 7); ctx.moveTo(39, -9); ctx.ellipse(31.5, -9, 7.5, 8, 0, 0, 7); ctx.moveTo(38, 2); ctx.ellipse(26, 2, 12.5, 8, 0, 0, 7); });
+      shape(null, () => { ctx.moveTo(18, -22); ctx.quadraticCurveTo(20, -29, 27, -28); ctx.moveTo(22, -22); ctx.quadraticCurveTo(25, -27, 31, -25); }, 2.6);
+      eyes([19, 31], -9);
+      shape(shade, () => { ctx.ellipse(25, -2.5, 1.5, 1.1, 0, 0, 7); ctx.moveTo(30.5, -2.5); ctx.ellipse(29.5, -2.5, 1.5, 1.1, 0, 0, 7); });
+      shape(null, () => { ctx.moveTo(18, 3); ctx.quadraticCurveTo(26, 9, 34, 2.5); }, 2.4);
+      shape('#ee8a72', oval(14, -1, 3, 2.2));
+    }
+  });
+}
+// She has calculated that this should work, and brought the drawings.
+function scientist() {
+  person({
+    skin: '#9c6644', shirt: '#ffffff', fold: '#cfdcea', suit: '#1f8a86', dark: '#14625f', shoes: '#f2c14e', blush: '#c9604f',
+    holds(near) {
+      shape(near ? '#3d7fd0' : '#2a5c9c', () => ctx.rect(-54, -13, 21, 26), 3);
+      ctx.beginPath(); ctx.moveTo(-50, 5); ctx.lineTo(-38, -7); ctx.lineTo(-38, 5); ctx.closePath(); ctx.moveTo(-50, -8); ctx.lineTo(-44, -8); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke();
+    },
+    coat() { shape('#ffffff', () => { ctx.moveTo(-13, -9); ctx.quadraticCurveTo(-25, -9 + Math.sin(G.t * 10) * 2, -34, -5 + Math.sin(G.t * 10) * 3); ctx.lineTo(-31, 17); ctx.quadraticCurveTo(-20, 20, -12, 17); ctx.closePath(); }, 3); },
+    hair(front) {
+      const curls = '#33222b';
+      if (!front) { shape(curls, () => { for (const [x, y, r] of [[7, -8, 7], [8, 1, 6.5], [11, -16, 7]]) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 7); } }, 3); shape(curls, oval(11, -8, 8, 13)); return; }
+      shape(curls, () => { ctx.moveTo(10, -2); ctx.quadraticCurveTo(6, -16, 15, -22); ctx.quadraticCurveTo(28, -28, 39, -14); ctx.quadraticCurveTo(31, -17, 26, -16); ctx.quadraticCurveTo(19, -14, 15, -4); ctx.closePath(); }, 3);
+      shape('#f2c14e', oval(13, -14, 3.4, 3.4), 2);                                  // a hair clip
+      shape('#ffffff40', () => { ctx.ellipse(23.5, -5, 6, 6, 0, 0, 7); ctx.moveTo(41.5, -5); ctx.ellipse(35.5, -5, 6, 6, 0, 0, 7); });
+      ctx.beginPath(); ctx.arc(23.5, -5, 6, 0, 7); ctx.moveTo(41.5, -5); ctx.arc(35.5, -5, 6, 0, 7); ctx.moveTo(17.5, -5); ctx.lineTo(13, -4); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+    }
+  });
 }
 // ---------- The worlds. Add one here (scenery, obstacle, animal, twist) and it joins the rotation. ----------
 // `twist` holds what is different when the fun twists are on. `says` tells the player. The rest are rules the game looks up
@@ -1112,7 +1365,7 @@ function ostrich() {
 // `snack` names what this animal can't resist, from SNACKS below.
 const WORLDS = [
   {
-    name: 'Arctic', place: 'the Arctic', edges: ['#2f8fc4', '#1e5874'], animal: walrus, snack: 'fish', obstacle: icePillar, landing: 'splash', spray: '#e8fbff', bob: 1, flop: 'Splash!', cheer: 'Tusk-tastic!',
+    name: 'Arctic', place: 'the Arctic', edges: ['#2f8fc4', '#1e5874'], snack: 'fish', obstacle: icePillar, landing: 'splash', spray: '#e8fbff', bob: 1, flop: 'Splash!', cheer: 'Tusk-tastic!',
     twist: { says: 'Watch out for gusts!', wind: 480 },
     back() {
       const W = G.W;
@@ -1127,8 +1380,8 @@ const WORLDS = [
     front() { waves(SEA + 6, 4, 34, 1, paint.sea); waves(SEA + 32, 4, 48, 1.25, '#ffffff14'); }
   },
   {
-    name: 'Savanna', place: 'the savanna', edges: ['#f0803c', '#82451f'], animal: elephant, snack: 'peanut', obstacle: baobabPair, landing: 'thud', spray: '#e0a862', bob: 0, flop: 'Thud!', cheer: 'Ear-resistible!',
-    twist: { says: 'Elephants are heavy!', gravity: 1750, maxFall: 700, flapSound: 'heavyFlap' },
+    name: 'Savanna', place: 'the savanna', edges: ['#f0803c', '#82451f'], snack: 'peanut', obstacle: baobabPair, landing: 'thud', spray: '#e0a862', bob: 0, flop: 'Thud!', cheer: 'Ear-resistible!',
+    twist: { says: 'Everyone is heavy here!', gravity: 1750, maxFall: 700, flapSound: 'heavyFlap' },
     back() {
       const W = G.W;
       ctx.fillStyle = paint.savannaSky; ctx.fillRect(-10, -10, W + 20, H + 20);
@@ -1143,7 +1396,7 @@ const WORLDS = [
     front() { grass(SEA + 10, 18, 1, 16, paint.earth); grass(SEA + 44, 26, 1.2, 14, '#6b361a40'); }
   },
   {
-    name: 'Farm', place: 'the farm', edges: ['#4fb0ea', '#296133'], animal: pig, snack: 'apple', obstacle: siloPair, landing: 'splat', spray: '#7a5230', bob: 0, flop: 'Splat!', cheer: 'Hog wild!',
+    name: 'Farm', place: 'the farm', edges: ['#4fb0ea', '#296133'], snack: 'apple', obstacle: siloPair, landing: 'splat', spray: '#7a5230', bob: 0, flop: 'Splat!', cheer: 'Hog wild!',
     twist: { says: 'Mind the mud!', mud: 1 },
     back() {
       const W = G.W;
@@ -1159,7 +1412,7 @@ const WORLDS = [
     front() { grass(SEA + 10, 18, 1, 16, paint.field); grass(SEA + 44, 26, 1.2, 14, '#1f523040'); }
   },
   {
-    name: 'Jungle', place: 'the jungle', edges: ['#12766b', '#0a3632'], animal: sloth, snack: 'banana', obstacle: vinePair, landing: 'rustle', spray: '#8fd05c', bob: 0, flop: 'Nap time!', cheer: 'Slow and steady!',
+    name: 'Jungle', place: 'the jungle', edges: ['#12766b', '#0a3632'], snack: 'banana', obstacle: vinePair, landing: 'rustle', spray: '#8fd05c', bob: 0, flop: 'Nap time!', cheer: 'Slow and steady!',
     twist: { says: 'The vines are moving!', sway: 28 },
     back() {
       const W = G.W;
@@ -1173,7 +1426,7 @@ const WORLDS = [
     front() { grass(SEA + 10, 22, 1, 24, paint.undergrowth); grass(SEA + 44, 30, 1.2, 18, '#07302c50'); }
   },
   {
-    name: 'Space', place: 'space', edges: ['#14173f', '#8f8ba8'], animal: human, snack: 'donut', obstacle: stationPair, landing: 'boing', spray: '#d9d5e3', bob: 0, flop: 'One small flop!', cheer: 'Out of this world!',
+    name: 'Space', place: 'space', edges: ['#14173f', '#8f8ba8'], snack: 'donut', obstacle: stationPair, landing: 'boing', spray: '#d9d5e3', bob: 0, flop: 'One small flop!', cheer: 'Out of this world!',
     twist: { says: 'Low gravity!', gravity: 900, flap: -340, maxFall: 420, flapSound: 'floatyFlap' },
     back() {
       const W = G.W;
@@ -1343,7 +1596,7 @@ function flyer() {
   const x = G.W / 2 + (flyerX() - G.W / 2) * e, size = big + (1.1 - big) * e;
   ctx.save(); ctx.translate(x, G.y + (1 - e) * 10); ctx.rotate(G.rot); ctx.scale(size * wideness(), size * tallness());
   ctx.lineJoin = ctx.lineCap = 'round';
-  dressed(WORLDS[G.world].animal);
+  dressed(flying());
   ctx.restore();
 }
 
@@ -1374,7 +1627,7 @@ function ui() {
   $('chonk').hidden = !twist('snacks') || $('score').hidden;
   $('best').textContent = G.best;
   $('record').hidden = !G.record;
-  $('quip').textContent = G.score >= 25 ? 'High-flying legend!' : G.score >= 10 ? WORLDS[G.world].cheer : G.score >= 3 ? 'Nice flapping!' : WORLDS[G.world].flop;
+  $('quip').textContent = G.score >= 25 ? 'High-flying legend!' : G.score >= 10 ? flying().cheer ?? WORLDS[G.world].cheer : G.score >= 3 ? 'Nice flapping!' : WORLDS[G.world].flop;
   $('waves').style.display = sound.on ? '' : 'none'; $('cross').style.display = sound.on ? 'none' : '';
   $('mute').setAttribute('aria-pressed', sound.on);
   $('quirk').hidden = G.mode !== 'play' || G.paused || !G.sayUntil;
@@ -1540,13 +1793,27 @@ const SETS = [
   { from: '2026-12-23', outfits: ['antennae', 'helmet', 'umbrella', 'propeller', 'boots', 'donut', 'ring'] }
 ];
 const GOLD_GOALS = 4;
-// Secret characters come after a number of stamps. They fly in every world, by the same rules as its own animal.
+// Who can fly. `home` is the world they belong to; without one, they can fly in every world. The first of each world is its own
+// animal, which flies there until the player picks another. `stamps` is how many it takes to unlock one, and without it everyone has
+// it from the start. The outfits made for one character have their own `stamps`, in OUTFITS. A `from`, as in SETS, hides either of them
+// until that day. Everyone flies by the same rules, with the same hit area.
 const CHARACTERS = [
-  { id: 'ostrich', name: 'ostrich', from: '2026-12-23', stamps: 10, draw: ostrich, brag: n => `My ostrich finally left the ground and scored ${n}.` }
+  { id: 'walrus', name: 'walrus', home: 'Arctic', draw: walrus },
+  { id: 'elephant', name: 'elephant', home: 'Savanna', draw: elephant },
+  { id: 'pig', name: 'pig', home: 'Farm', draw: pig },
+  { id: 'sloth', name: 'sloth', home: 'Jungle', draw: sloth },
+  { id: 'human', name: 'office worker', home: 'Space', draw: human },
+  { id: 'scientist', name: 'scientist', home: 'Space', draw: scientist, cheer: 'For science!' },
+  { id: 'ostrich', name: 'ostrich', draw: ostrich, stamps: 10, secret: true, cheer: 'Egg-cellent!' },
+  { id: 'polarbear', name: 'polar bear', home: 'Arctic', draw: polarbear, stamps: 16, cheer: 'Bear-y impressive!' },
+  { id: 'lion', name: 'lion', home: 'Savanna', draw: lion, stamps: 30, cheer: 'The mane event!' },
+  { id: 'cow', name: 'cow', home: 'Farm', draw: cow, stamps: 40, cheer: 'Udderly great!' },
+  { id: 'monkey', name: 'monkey', home: 'Jungle', draw: monkey, stamps: 50, cheer: 'Bananas!' }
 ];
+const byId = id => CHARACTERS.find(c => c.id === id);
 // The browser remembers two short texts: every stamp as its day and the kind of goal, such as "2026-12-23:gaps 2026-12-25:eat", and
-// the look the player chose, such as "ostrich donut gold", with a dash for nothing. All the rest follows from them, so copying these
-// two copies all progress, and two lists of stamps can simply be put together.
+// the looks the player chose, such as "Arctic=polarbear walrus:donut pig:boots.gold": who flies in a world, and who wears what. All
+// the rest follows from them, so copying these two copies all progress, and two lists of stamps can simply be put together.
 const STAMPS = 'unlikely-flyers-stamps', LOOK = 'unlikely-flyers-look';
 let pretend = null;                                               // on a preview, made-up stamps, forgotten when the page closes
 const closet = () => pretend ?? store;
@@ -1574,7 +1841,9 @@ function unlocked(stamps, now = latest(stamps)) {
       if (!goals || goals.size >= GOLD_GOALS) continue;
       if (goals.add(kind).size === GOLD_GOALS) items.push({ key: outfit.id + ' gold', outfit, gold: true });
     }
-    for (const c of CHARACTERS) if (c.from <= now && !items.some(it => it.character === c) && i + 1 >= c.stamps) items.push({ key: c.id, character: c });
+    const ready = it => it.stamps && it.stamps <= i + 1 && !(it.from > now) && !items.some(have => have.key === it.id);
+    for (const c of CHARACTERS) if (ready(c)) items.push({ key: c.id, character: c });
+    for (const o of Object.values(OUTFITS)) if (ready(o)) items.push({ key: o.id, outfit: o, gold: false });
   });
   return items;
 }
@@ -1603,30 +1872,58 @@ function nextPrize() {
   }
   return null;
 }
-const itsName = ({ outfit, gold, character }) => character ? `the ${character.name}` : `${gold ? 'gold ' : ''}${outfit.name}`;
+const itsName = ({ outfit, gold, character }) => character ? `the ${character.name}` : `${gold ? 'gold ' : ''}${outfit.name}${outfit.only ? ` for the ${byId(outfit.only).name}` : ''}`;
 function nextText(next = nextPrize()) {
   if (!next) return 'You have everything there is to unlock!';
-  if (next.character) return next.left === 1 ? '1 more stamp unlocks a secret character' : `${next.left} more stamps unlock a secret character`;
-  const when = ['Today’s goal', 'Tomorrow’s goal'][next.ahead] ?? `The goal on ${next.ahead < 7 ? DAYS[weekday(next.day)].name : dayName(next.day)}`;
+  const { left, character, outfit } = next;
+  if (character || outfit.only) return `${left} more stamp${left === 1 ? ' unlocks' : 's unlock'} ${character?.secret ? 'a secret character' : character ? itsName(next) : `the ${itsName(next)}`}`;
+const when = ['Today’s goal', 'Tomorrow’s goal'][next.ahead] ?? `The goal on ${next.ahead < 7 ? DAYS[weekday(next.day)].name : dayName(next.day)}`;
   return next.gold ? `${when} turns your ${next.outfit.name} gold` : `${when} unlocks the ${next.outfit.name}`;
 }
-// What the player has on. Anything that isn't unlocked, or no longer exists, is left out.
-const PLAIN = {};
-let chosen = PLAIN;
-const look = () => twist('rewards') ? chosen : PLAIN;
-function readLook() {
-  const [who, what, gold] = (closet().get(LOOK) ?? '').split(' '), items = unlocked(readStamps());
-  const character = items.find(it => it.character?.id === who)?.character;
-  const outfit = items.find(it => it.key === (gold === 'gold' ? what + ' gold' : what) && it.outfit);
-  chosen = { character, outfit: outfit?.outfit, gold: outfit?.gold };
+// Who flies in which world and who wears what. Anything that isn't unlocked, or no longer exists, is left out.
+let chosen = { cast: {}, clothes: {} };
+const NOTHING = {};
+const clothes = id => twist('rewards') && chosen.clothes[id] || NOTHING;
+// Who flies in a world: during a dare the friend's character, then the player's choice, then the world's own animal.
+function flying(world = G.world) {
+  const { name } = WORLDS[world], own = CHARACTERS.find(c => c.home === name);
+  if (!twist('rewards')) return own;
+  const lent = dared()?.who;
+  return lent && (lent.home ?? name) === name ? lent : chosen.cast[name] ?? own;
 }
-function putOn(change) {
-  const { character, outfit, gold } = { ...chosen, ...change };
-  closet().set(LOOK, `${character?.id ?? '-'} ${outfit?.id ?? '-'} ${outfit && gold ? 'gold' : '-'}`);
+function readLook() {
+  const items = unlocked(readStamps()), text = closet().get(LOOK) ?? '';
+  chosen = { cast: {}, clothes: {} };
+  for (const [, name, id] of text.matchAll(/(\w+)=(\w+)/g)) {
+    const who = byId(id);
+    if (WORLDS.some(w => w.name === name) && who && (who.home ?? name) === name && (!who.stamps || items.some(it => it.character === who))) chosen.cast[name] = who;
+  }
+  for (const [, id, what, gold] of text.matchAll(/(\w+):(\w+)(\.gold)?/g)) {
+    const it = items.find(it => it.outfit && it.key === what + (gold ? ' gold' : ''));
+    if (byId(id) && it && (it.outfit.only ?? id) === id) chosen.clothes[id] = { outfit: it.outfit, gold: it.gold };
+  }
+}
+function saveLook() {
+  closet().set(LOOK, [...Object.entries(chosen.cast).map(([name, { id }]) => `${name}=${id}`),
+    ...Object.entries(chosen.clothes).filter(([, { outfit }]) => outfit).map(([id, { outfit, gold }]) => `${id}:${outfit.id}${gold ? '.gold' : ''}`)].join(' '));
   readLook(); ui();
 }
-const isOn = ({ character, outfit, gold }) => character ? chosen.character === character : chosen.outfit === outfit && !!chosen.gold === gold;
-const choose = it => putOn(it.character ? { character: it.character } : { outfit: it.outfit, gold: it.gold });
+// Who gets an unlocked thing: an outfit made for one character goes there, any other goes to whoever flies in `world`. A new
+// character takes its place in its own world, or in `world` if it has none.
+const homeOf = ({ character }, world) => character.home ? WORLDS.findIndex(w => w.name === character.home) : world;
+const wearer = ({ outfit }, world) => byId(outfit.only) ?? flying(world);
+function isOn(it, world = G.world) {
+  if (it.character) return flying(homeOf(it, world)) === it.character;
+  const has = clothes(wearer(it, world).id);
+  return has.outfit === it.outfit && has.gold === it.gold;
+}
+function choose(it, world = G.world) {
+  if (it.character) {
+    if (challenge) challenge.who = null;                          // the player wants someone else than the friend's
+    chosen.cast[WORLDS[homeOf(it, world)].name] = it.character;
+  } else chosen.clothes[wearer(it, world).id] = { outfit: it.outfit, gold: it.gold };
+  saveLook();
+}
 
 function rewardsUi() {
   const on = twist('rewards'), resting = G.mode === 'ready' || G.mode === 'over';
@@ -1635,7 +1932,7 @@ function rewardsUi() {
   const prize = on && (G.won.find(it => !isOn(it)) ?? G.won[0]);
   $('prize').hidden = !prize;
   if (!resting) return;                                           // the rest is only on screen between runs
-  if (prize) $('prize').textContent = isOn(prize) ? `${prize.character ? 'Flying' : 'Wearing'} ${itsName(prize)} ✓` : `New: ${itsName(prize)}! ${prize.character ? 'Fly it' : 'Put on'}`;
+  if (prize) $('prize').textContent = isOn(prize) ? `${prize.character ? `Flying ${itsName(prize)}` : `The ${wearer(prize).name} is wearing it`} ✓` : `New: ${itsName(prize)}! ${prize.character ? 'Fly it' : 'Put on'}`;
   if (on) $('day-prize').textContent = $('next-prize').textContent = nextText();
   $('next-prize').hidden = !TWISTS.daily;
 }
@@ -1648,14 +1945,15 @@ function onCanvas(canvas, wide, high, paint) {
   ctx = canvas.getContext('2d');
   try { ctx.scale(2, 2); ctx.lineJoin = ctx.lineCap = 'round'; paint(); } finally { ctx = own; }
 }
-// The player's look in the wardrobe, moving as in the game.
+// Whoever flies in the world picked in the wardrobe, moving as in the game.
+let shelf = 0;                                                    // the index of that world
 function mirror() {
   const el = $('mirror'), wide = el.clientWidth, high = el.clientHeight;
   if (!wide || !high) return;
   onCanvas(el, wide, high, () => {
-    ctx.fillStyle = WORLDS[G.world].edges[0]; ctx.fillRect(0, 0, wide, high);
-    ctx.translate(wide / 2 - 3, high * .6); ctx.scale(high / 122, high / 122);
-    dressed(WORLDS[G.world].animal);
+    ctx.fillStyle = WORLDS[shelf].edges[0]; ctx.fillRect(0, 0, wide, high);
+    ctx.translate(wide / 2 - 3, high * .62); ctx.scale(high / 126, high / 126);
+    dressed(flying(shelf));
   });
 }
 function tile(label, on, pick, paint, gold) {
@@ -1670,29 +1968,32 @@ function tile(label, on, pick, paint, gold) {
 const nothing = () => shape(null, () => { ctx.arc(0, 0, 15, 0, 7); ctx.moveTo(-10.5, 10.5); ctx.lineTo(10.5, -10.5); }, 3.5);
 function outfitTile(it) {
   const [size, x, y] = it.outfit.tile;
-  return tile(itsName(it), isOn(it), () => choose(it), () => {
+  return tile(itsName(it), isOn(it, shelf), () => choose(it, shelf), () => {
     ctx.save(); ctx.translate(x, y); ctx.scale(size, size); it.outfit.draw(...(it.gold ? GOLD : it.outfit.colours)); ctx.restore();
     if (it.gold) twinkle(22, -20, 8);
   }, it.gold);
 }
-const portrait = draw => () => { ctx.translate(-1, 2); ctx.scale(.58, .58); draw(); };
+const portrait = (who, worn) => () => { ctx.translate(-1, 5); ctx.scale(.56, .56); dressed(who, worn); };
 function showWardrobe() {
-  const stamps = readStamps(), items = unlocked(stamps), people = items.filter(it => it.character), clothes = items.filter(it => it.outfit);
-  $('who-says').hidden = $('who').hidden = !people.length;
-  $('outfits-say').hidden = $('outfits').hidden = !clothes.length;
-  $('racks').hidden = !items.length;
-  $('who').replaceChildren(
-    tile("each world's own animal", !chosen.character, () => putOn({ character: null }), portrait(WORLDS[G.world].animal)),
-    ...people.map(it => tile(itsName(it), isOn(it), () => choose(it), portrait(it.character.draw))));
-  $('outfits').replaceChildren(tile('nothing', !chosen.outfit, () => putOn({ outfit: null }), nothing), ...clothes.map(outfitTile));
-  const count = `${stamps.length} stamp${stamps.length === 1 ? '' : 's'}`;
-  $('wearing').textContent = !items.length ? 'Do the goal of a daily challenge to get a stamp. Stamps unlock things to wear.'
-    : `${count}, ${chosen.outfit ? `wearing ${itsName({ outfit: chosen.outfit, gold: chosen.gold })}` : 'wearing nothing special'}`;
-  $('mirror').setAttribute('aria-label', 'How you look now');
+  const stamps = readStamps(), items = unlocked(stamps), who = flying(shelf), { name } = WORLDS[shelf], { outfit, gold } = clothes(who.id);
+  const people = CHARACTERS.filter(c => (c.home ?? name) === name && (!c.stamps || items.some(it => it.character === c)));
+  const wearable = items.filter(it => it.outfit && (it.outfit.only ?? who.id) === who.id);
+  $('places').replaceChildren(...WORLDS.map((w, i) => {
+    const button = tile(w.place, i === shelf, () => { shelf = i; }, portrait(flying(i)));
+    button.style.background = w.edges[0]; return button;
+  }));
+  $('who').replaceChildren(...people.map(c => tile(`the ${c.name}`, c === who, () => choose({ character: c }, shelf), portrait(c, NOTHING))));
+  $('who-says').textContent = `Who flies in ${WORLDS[shelf].place}?`;
+  $('outfits-say').textContent = `What does the ${who.name} wear?`;
+  $('outfits-say').hidden = $('outfits').hidden = !wearable.length;
+  $('outfits').replaceChildren(tile('nothing', !outfit, () => { delete chosen.clothes[who.id]; saveLook(); }, nothing), ...wearable.map(outfitTile));
+  $('wearing').textContent = stamps.length ? `${stamps.length} stamp${stamps.length === 1 ? '' : 's'}${outfit ? `, ${gold ? 'gold ' : ''}${outfit.name}` : ''}`
+    : 'The goal of a daily challenge earns a stamp. Stamps unlock outfits and characters.';
+  $('mirror').setAttribute('aria-label', `The ${who.name}${outfit ? `, wearing: ${outfit.name}` : ''}`);
   $('samples').hidden = !isPreview();
   ui(); mirror();
 }
-$('hanger').addEventListener('click', () => { showWardrobe(); openSheet('wardrobe'); showWardrobe(); });
+$('hanger').addEventListener('click', () => { shelf = G.world; openSheet('wardrobe'); showWardrobe(); });
 // On a preview, made-up stamps show every reward without weeks of play. Each one stands for the next day's goal.
 function addStamp() {
   pretend ??= pretendStore();
@@ -1700,7 +2001,7 @@ function addStamp() {
   const day = last < rewardDay() ? rewardDay() : dayAfter(last);
   pretend.set(STAMPS, [...stamps, stampFor(day)].map(s => `${s.day}:${s.kind}`).join(' '));
 }
-const waiting = () => [...SETS, ...CHARACTERS].some(it => it.from > latest(readStamps()));       // something with a later first day
+const waiting = () => [...SETS, ...CHARACTERS, ...Object.values(OUTFITS)].some(it => it.from > latest(readStamps()));       // something with a later first day
 for (const [id, change] of [
   ['add-stamp', addStamp],
   ['add-all', () => { for (let i = 0; i < 1000 && (nextPrize() || waiting()); i++) addStamp(); }],
@@ -1718,6 +2019,12 @@ for (const [id, change] of [
 // src/challenge.js writes the preview people see in a chat.
 const BRAGS = {                                                   // what each animal has to say about its score
   walrus: n => `My walrus scored ${n} before gravity noticed.`,
+  polarbear: n => `My polar bear scored ${n} on borrowed snowshoes.`,
+  lion: n => `My lion fanned its way to ${n}.`,
+  cow: n => `My cow scored ${n} on chicken wings.`,
+  monkey: n => `My monkey slipped through for ${n}.`,
+  scientist: n => `My scientist calculated a score of ${n}.`,
+  ostrich: n => `My ostrich finally left the ground and scored ${n}.`,
   elephant: n => `I got an elephant off the ground and scored ${n}.`,
   pig: n => `My pig scored ${n} on cardboard wings.`,
   sloth: n => `My sloth scored ${n} without fully waking up.`,
@@ -1727,9 +2034,11 @@ let shareNews = '';                                               // what came o
 let challenge = readChallenge(location.pathname);
 function readChallenge(path) {
   const [, score, animal, original] = path.toLowerCase().match(/^\/beat\/([1-9]\d{0,3})\/([a-z]+)(\/original)?\/?$/) ?? [];
-  const world = WORLDS.findIndex(w => w.animal.name === animal);
+  const who = byId(animal);
   if (!original && !Object.values(TWISTS).includes(true)) return null;       // every twist is flagged off, so there is no such game
-  return world < 0 ? null : { score: Number(score), world, twists: !original, cheered: false };
+  if (!who) return null;
+  const world = who.home ? WORLDS.findIndex(w => w.name === who.home) : randomWorld();       // the ostrich is at home everywhere
+  return { score: Number(score), world, who, twists: !original, cheered: false };
 }
 // Only counts in the game it was scored in, since the original, the twists and the daily challenge don't compare.
 const dared = () => !G.daily && challenge?.twists === G.twists ? challenge : null;
@@ -1768,13 +2077,13 @@ function dayText() {
 }
 function dareText() {
   if (G.daily) return dayText();
-  const brag = beaten() ? `You scored ${challenge.score}, I scored ${G.score}.` : (look().character?.brag ?? BRAGS[WORLDS[G.world].animal.name])(G.score);
+  const brag = beaten() ? `You scored ${challenge.score}, I scored ${G.score}.` : BRAGS[flying().id](G.score);
   return `${brag} Can you beat my score?${G.twists ? '' : ' (Original game, no twists.)'}`;
 }
 function dareLink() {
   const home = location.protocol.startsWith('http') ? location.origin : 'https://play.unlikely-flyers.workers.dev';       // a copy opened as a file
   if (G.daily) return home + '/daily';
-  return `${home}/beat/${Math.min(G.score, 9999)}/${WORLDS[G.world].animal.name}${G.twists ? '' : '/original'}`;
+  return `${home}/beat/${Math.min(G.score, 9999)}/${flying().id}${G.twists ? '' : '/original'}`;
 }
 // Phones open their share sheet. Computers copy the message, ready to paste.
 async function share() {

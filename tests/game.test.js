@@ -137,7 +137,8 @@ test('a new best score is saved, and a lower score does not replace it', () => {
 test('every world is complete and draws in every mode', () => {
   const game = loadGame();
   for (const [i, world] of game.WORLDS.entries()) {
-    for (const part of ['animal', 'obstacle', 'back', 'front']) assert.equal(typeof world[part], 'function', `${world.name} needs ${part}`);
+    for (const part of ['obstacle', 'back', 'front']) assert.equal(typeof world[part], 'function', `${world.name} needs ${part}`);
+    assert.ok(game.run('CHARACTERS').some(c => c.home === world.name && !c.stamps), `${world.name} needs an animal that everyone has`);
     assert.equal(typeof game.run('SNACKS')[world.snack]?.draw, 'function', `${world.name} needs a snack`);
     assert.ok(world.twist.says && Object.keys(world.twist).length > 1, `${world.name} needs a twist`);
     assert.equal(typeof game.run('sound')[world.landing], 'function', `${world.name} needs a landing sound`);
@@ -281,12 +282,13 @@ test('the word that a dare was copied stays until the next run', async () => {
   assert.equal(game.elements['share-says'].textContent, 'Dare a friend');
 });
 
-test('every animal has a line for sharing, and the server knows it', async () => {
+test('every character has a line for sharing, and the server knows it', async () => {
   const { challengePage } = await import('../src/challenge.js');
   const game = loadGame();
-  for (const { animal } of game.WORLDS) {
-    assert.ok(game.run('BRAGS')[animal.name], `${animal.name} is missing from BRAGS`);
-    assert.ok(challengePage(html, { origin: 'https://game.test', pathname: `/beat/5/${animal.name}` }), `${animal.name} is missing from WHO in src/challenge.js`);
+  for (const { id, home } of game.run('CHARACTERS')) {
+    assert.match(game.run(`BRAGS.${id}(7)`), /7/, `${id} is missing from BRAGS`);
+    assert.ok(challengePage(html, { origin: 'https://game.test', pathname: `/beat/5/${id}` }), `${id} is missing from WHO in src/challenge.js`);
+    if (home) assert.ok(game.WORLDS.some(w => w.name === home), `${id} needs a world`);
   }
 });
 
@@ -1062,17 +1064,47 @@ test('a goal earns one stamp a day, which unlocks the outfit of that weekday', (
   }
 });
 
-test('the tenth stamp unlocks the ostrich, and missed days cost nothing', () => {
-  const nine = stampsFrom('2026-12-23', 9, 3), saved = { [STAMPS]: nine };
-  assert.ok(!keys(nine).includes('ostrich'));
-  const game = openDaily('2027-02-20', { saved });
+test('characters and special outfits come after a number of stamps, and missed days cost nothing', () => {
+  const due = [...loadGame().run('[...CHARACTERS, ...Object.values(OUTFITS)].filter(it => it.stamps).map(it => [it.stamps, it.id])')].sort((a, b) => a[0] - b[0]);
+  assert.equal(new Set(due.map(([n]) => n)).size, due.length, 'never two at once');
+  const every = stampsFrom('2026-12-23', 70, 3).split(' ');
+  for (const [n, id] of due) {
+    assert.ok(!keys(every.slice(0, n - 1).join(' ')).includes(id), id);
+    assert.ok(keys(every.slice(0, n).join(' ')).includes(id), id);
+  }
+  const saved = { [STAMPS]: every.slice(0, 9).join(' ') }, game = openDaily('2027-02-20', { saved });
   assert.equal(game.elements['day-prize'].textContent, '1 more stamp unlocks a secret character');
   doGoal(game); game.run(crashNow);
   assert.equal(game.elements.prize.textContent, 'New: the ostrich! Fly it');
   click(game, 'prize');
-  assert.equal(game.run('look().character.id'), 'ostrich');
-  assert.equal(openDaily('2027-02-21', { saved }).run('look().character.id'), 'ostrich', 'remembered');
+  assert.equal(game.elements.prize.textContent, 'Flying the ostrich ✓');
+  const again = openDaily('2027-02-21', { saved });
+  assert.equal(again.run(`flying(${game.G.world}).id`), 'ostrich', 'remembered');
   assert.match(game.run('G.daily = null; dareText()'), /^My ostrich/);
+});
+
+test('an outfit made for one character goes to that character, whoever is flying', () => {
+  const saved = { [STAMPS]: stampsFrom('2026-12-23', 12) }, game = openDaily('2027-01-04', { saved });
+  assert.equal(game.elements['day-prize'].textContent, '1 more stamp unlocks the top hat for the walrus');
+  doGoal(game); game.run(`G.world = 2; ${crashNow}`);
+  assert.equal(game.elements.prize.textContent, 'New: top hat for the walrus! Put on');
+  click(game, 'prize');
+  assert.equal(game.elements.prize.textContent, 'The walrus is wearing it ✓');
+  assert.equal(saved[LOOK], 'walrus:tophat');
+});
+
+test('a dare lends the friend the character it was scored with, unless they pick another', () => {
+  const lent = openLink('/beat/5/polarbear', {});
+  assert.deepEqual([lent.WORLDS[lent.G.world].name, lent.run('flying().id'), lent.run('flying(1).id')], ['Arctic', 'polarbear', 'elephant']);
+  lent.run('press(); G.score = 3'); lent.run(crashNow);
+  assert.match(lent.run('dareText()'), /polar bear/); assert.match(lent.run('dareLink()'), /beat\/3\/polarbear$/);
+  lent.run("choose({ character: byId('walrus') }, 0)");
+  assert.equal(lent.run('flying(0).id'), 'walrus');
+  const everywhere = openLink('/beat/5/ostrich', {});
+  for (let world = 0; world < 5; world++) assert.equal(everywhere.run(`flying(${world}).id`), 'ostrich');
+  everywhere.run('press(); G.score = 6'); everywhere.run(crashNow); wait(everywhere, 1); everywhere.run('press()');
+  assert.notEqual(everywhere.run('flying().id'), 'ostrich', 'given back once beaten');
+  assert.equal(openLink('/beat/5/polarbear', {}, { rewards: false }).run('flying().id'), 'walrus');
 });
 
 test('an outfit turns gold after four different goals on its weekday', () => {
@@ -1080,31 +1112,30 @@ test('an outfit turns gold after four different goals on its weekday', () => {
   assert.deepEqual(keys(stampsFrom('2026-12-23', 4, 7)), ['propeller', 'propeller gold']);
   const fourTimesTheSame = stampsFrom('2026-12-23', 4, 28);
   assert.deepEqual(keys(fourTimesTheSame), ['propeller'], 'the same goal four times is not enough');
-  const daily = keys(stampsFrom('2026-12-23', 28));
-  assert.equal(daily.length, 15, 'seven outfits, seven in gold and the ostrich take four weeks');
-  assert.ok(keys(stampsFrom('2026-12-23', 27)).length < 15);
+  const weekly = n => keys(stampsFrom('2026-12-23', n)).filter(key => key.includes(' gold')).length;
+  assert.deepEqual([weekly(21), weekly(27), weekly(28)], [0, 6, 7], 'all seven in gold take four weeks');
   for (const { goals } of loadGame().run('DAYS')) assert.equal(new Set(goals.map(([kind]) => kind)).size, 4, 'gold needs four kinds of goal on every weekday');
 });
 
 test('a new set stays hidden until its first day, and then nobody has missed anything', () => {
-  const start = '2027-02-01', stamps = stampsFrom('2026-12-23', 7 * 8);          // a Monday, after weeks of stamps
+  const start = '2027-03-08', stamps = stampsFrom('2026-12-23', 7 * 11);          // a Monday, after weeks of stamps
   const withSet = (saved, day) => {
     const game = openDaily(day, { saved });
     game.run(`for (let i = 0; i < 7; i++) OUTFITS['new' + i] = { ...OUTFITS.boots, id: 'new' + i, name: 'new ' + i };
       SETS.push({ from: '${start}', outfits: [0, 1, 2, 3, 4, 5, 6].map(i => 'new' + i) });
-      CHARACTERS.push({ ...CHARACTERS[0], id: 'hippo', name: 'hippo', from: '${start}', stamps: 30 })`);
+      CHARACTERS.push({ ...CHARACTERS[0], id: 'hippo', name: 'hippo', from: '${start}', stamps: 30, secret: true })`);
     return game;
   };
   const got = game => [...game.run('unlocked(readStamps()).map(it => it.key)')].filter(k => /new|hippo/.test(k));
   const before = stamps.split(' ').filter(s => s < start).join(' ');
-  const early = withSet({ [STAMPS]: before }, '2027-01-31');
+  const early = withSet({ [STAMPS]: before }, '2027-03-07');
   assert.deepEqual(got(early), []);
   assert.equal(early.run('nextText()'), 'You have everything there is to unlock!', 'and nothing gives it away');
   const veteran = withSet({ [STAMPS]: before }, start);
   assert.deepEqual(got(veteran), ['hippo'], 'enough stamps already');
   assert.equal(veteran.run('nextText()'), 'Today’s goal unlocks the new 1');
   // Someone new gets the first set first, one outfit a stamp.
-  const mondays = stampsFrom(start, 6, 7), started = withSet({ [STAMPS]: mondays }, '2027-03-08');
+  const mondays = stampsFrom(start, 6, 7), started = withSet({ [STAMPS]: mondays }, '2027-04-12');
   assert.deepEqual([...started.run('unlocked(readStamps()).map(it => it.key)')], ['helmet', 'new1', 'helmet gold', 'new1 gold']);
 });
 
@@ -1114,54 +1145,57 @@ test('the game names only the next unlock', () => {
   assert.equal(next('2026-12-23', stampsFrom('2026-12-23', 1)), 'Tomorrow’s goal unlocks the rubber boots');
   assert.equal(next('2026-12-30', stampsFrom('2026-12-23', 7)), '3 more stamps unlock a secret character');
   assert.equal(next('2027-01-13', stampsFrom('2026-12-23', 21)), 'Today’s goal turns your propeller hat gold');
-  assert.equal(next('2027-03-01', stampsFrom('2026-12-23', 28)), 'You have everything there is to unlock!');
+  assert.equal(next('2027-03-20', stampsFrom('2026-12-23', 70)), 'You have everything there is to unlock!');
 });
 
 test('a look that is not unlocked is not worn, and broken saved text does no harm', () => {
-  const worn = saved => { const { character, outfit, gold } = loadGame(saved).run('look()'); return [character?.id, outfit?.id, !!gold]; };
-  const one = stampsFrom('2026-12-23', 1);
-  assert.deepEqual(worn({ [STAMPS]: one, [LOOK]: '- propeller -' }), [undefined, 'propeller', false]);
-  assert.deepEqual(worn({ [STAMPS]: one, [LOOK]: 'ostrich propeller gold' }), [undefined, undefined, false]);
-  assert.deepEqual(worn({ [STAMPS]: one, [LOOK]: 'walrus gone -' }), [undefined, undefined, false]);
-  assert.deepEqual(worn({ [STAMPS]: 'nonsense 2026-99-99:gaps', [LOOK]: '' }), [undefined, undefined, false]);
+  const worn = (stamps, look) => loadGame({ [STAMPS]: stamps, [LOOK]: look }).run('[...WORLDS.map((w, i) => flying(i).id), ...CHARACTERS.map(c => clothes(c.id)).map(({ outfit, gold }) => outfit ? outfit.id + (gold ? " gold" : "") : "-")].join()');
+  const own = 'walrus,elephant,pig,sloth,human', nothing = ',-'.repeat(11), one = stampsFrom('2026-12-23', 1), all = stampsFrom('2026-12-23', 70);
+  assert.equal(worn(one, 'pig:propeller'), own + ',-,-,propeller' + ',-'.repeat(8));
+  assert.equal(worn(one, 'Arctic=polarbear Farm=ostrich pig:propeller.gold sloth:boots'), own + nothing);
+  assert.equal(worn(one, 'Space=scientist'), own.replace('human', 'scientist') + nothing, 'there from the start');
+  assert.equal(worn(all, 'Arctic=lion Farm=gone Mars=pig pig:tophat gone:boots walrus:gone'), own + nothing);
+  assert.equal(worn(all, 'Arctic=polarbear Farm=ostrich walrus:tophat walrus:tophat'), 'polarbear,elephant,ostrich,sloth,human,tophat' + ',-'.repeat(10));
+  assert.equal(worn('nonsense 2026-99-99:gaps', 'ostrich donut gold'), own + nothing);
   assert.equal(loadGame({ [STAMPS]: '2026-12-24:points 2026-12-23:gaps 2026-12-23:gaps' }).run('readStamps().length'), 2, 'two lists can be put together');
 });
 
-test('every animal can wear every outfit, in every mode', () => {
+test('every character can wear every outfit and has one of its own, in every mode', () => {
   const game = loadGame();
   game.run('press()');
   const count = game.run(`{
-    const animals = [...WORLDS.map(w => w.animal), ...CHARACTERS.map(c => c.draw)], missing = [];
+    const missing = [];
     let drawn = 0;
     for (const outfit of Object.values(OUTFITS)) {
       const { draw } = outfit; outfit.draw = (...colours) => { drawn++; if (colours.length !== 3) missing.push(outfit.id); draw(...colours); };
-      for (const [i, animal] of animals.entries()) for (const mode of ['ready', 'play', 'fall', 'over']) {
-        G.mode = mode; drawn = 0; dressed(animal, { outfit, gold: mode === 'play' });
-        if (!drawn) missing.push(outfit.id + ' on ' + i);
+      for (const who of CHARACTERS) if ((outfit.only ?? who.id) === who.id) for (const mode of ['ready', 'play', 'fall', 'over']) {
+        G.mode = mode; drawn = 0; dressed(who, { outfit, gold: mode === 'play' });
+        if (!drawn) missing.push(outfit.id + ' on ' + who.id);
       }
       if (!SPOTS.includes(outfit.spot)) missing.push(outfit.spot);
     }
     missing.join();
   }`);
   assert.equal(count, '');
+  for (const { id } of game.run('CHARACTERS')) assert.equal(game.run(`Object.values(OUTFITS).filter(o => o.only === '${id}').length`), 1, id);
   for (const { outfits } of game.run('SETS')) { assert.equal(outfits.length, 7); for (const id of outfits) assert.ok(game.run('OUTFITS')[id], id); }
 });
 
 test('rewards change looks only', () => {
-  const saved = { [STAMPS]: stampsFrom('2026-12-23', 28), [LOOK]: 'ostrich ring gold' }, bare = openDaily('2026-12-23'), full = openDaily('2026-12-23', { saved });
-  assert.equal(full.run('look().character.id'), 'ostrich');
+  const saved = { [STAMPS]: stampsFrom('2026-12-23', 28), [LOOK]: 'Arctic=ostrich Savanna=ostrich Farm=ostrich Jungle=ostrich Space=ostrich ostrich:ring.gold' }, bare = openDaily('2026-12-23'), full = openDaily('2026-12-23', { saved });
+  assert.deepEqual([full.run('flying().id'), full.run("clothes('ostrich').outfit.id")], ['ostrich', 'ring']);
   assert.deepEqual(diary(full), diary(bare));
   assert.equal(full.run('hitX()'), bare.run('hitX()'));
 });
 
 test('the original game has no outfits, and neither does a game with the flag off', () => {
-  const saved = { [STAMPS]: stampsFrom('2026-12-23', 28), [LOOK]: 'ostrich ring gold' };
+  const saved = { [STAMPS]: stampsFrom('2026-12-23', 28), [LOOK]: 'Arctic=ostrich Savanna=ostrich Farm=ostrich Jungle=ostrich Space=ostrich ostrich:ring.gold' };
   const game = loadGame({ ...saved });
   assert.equal(game.elements.hanger.hidden, false);
   game.elements.twists.react.click();
-  assert.deepEqual([game.elements.hanger.hidden, game.run('look().outfit')], [true, undefined]);
+  assert.deepEqual([game.elements.hanger.hidden, game.run('flying(2).id'), game.run("clothes('ostrich').outfit")], [true, 'pig', undefined]);
   const off = loadGame({ ...saved }, null, { rewards: false });
-  assert.deepEqual([off.elements.hanger.hidden, off.run('look().outfit'), off.elements['help-rewards'].hidden], [true, undefined, true]);
+  assert.deepEqual([off.elements.hanger.hidden, off.run('flying(2).id'), off.elements['help-rewards'].hidden], [true, 'pig', true]);
 });
 
 test('the wardrobe is out of reach during a run, and picks what to wear', () => {
@@ -1171,12 +1205,17 @@ test('the wardrobe is out of reach during a run, and picks what to wear', () => 
   assert.equal(elements.samples.hidden, true, 'the made-up stamps are for previews only');
   for (const id of ['add-stamp', 'add-all']) elements[id].react.click();
   assert.equal(saved[STAMPS].split(' ').length, 10); assert.equal(game.run('readStamps().length'), 10);
-  assert.deepEqual([elements.who.children.length, elements.outfits.children.length], [2, 8]);
-  elements.outfits.children[1].react.click(); elements.who.children[1].react.click();
-  assert.equal(saved[LOOK], 'ostrich propeller -');
-  assert.equal(elements.outfits.children[1].attributes['aria-pressed'], true);
-  elements.outfits.children[0].react.click(); elements.who.children[0].react.click();
-  assert.equal(saved[LOOK], '- - -');
+  const tap = (row, i) => elements[row].children[i].react.click(), labels = row => elements[row].children.map(c => c.attributes['aria-label']);
+  tap('places', 0);
+  assert.deepEqual([labels('who'), elements.outfits.children.length], [['the walrus', 'the ostrich'], 8]);
+  tap('outfits', 1); tap('who', 1); tap('outfits', 2);
+  tap('places', 4);
+  assert.deepEqual(labels('who'), ['the office worker', 'the scientist', 'the ostrich']);
+  tap('who', 1); tap('outfits', 3);
+  assert.equal(saved[LOOK], 'Arctic=ostrich Space=scientist walrus:propeller ostrich:boots scientist:donut', 'everyone has their own');
+  assert.equal(elements.outfits.children[3].attributes['aria-pressed'], true);
+  tap('outfits', 0); tap('who', 0);
+  assert.equal(saved[LOOK], 'Arctic=ostrich Space=human walrus:propeller ostrich:boots');
   elements.hung.react.click();
   assert.equal(elements.wardrobe.hidden, true);
   game.run('press()');
@@ -1194,12 +1233,14 @@ test('a preview shows every reward with made-up stamps, and saves none of it', (
   elements['add-stamp'].react.click();
   assert.equal(elements.outfits.children.length, 2);
   elements['add-all'].react.click();
-  assert.deepEqual([elements.who.children.length, elements.outfits.children.length], [2, 15]);
+  elements.places.children[4].react.click();
+  assert.deepEqual([elements.who.children.length, elements.outfits.children.length], [3, 16]);
   elements.outfits.children[3].react.click();
-  assert.ok(game.run('look().outfit'));
+  assert.ok(game.run("clothes('human').outfit"));
+  assert.equal(game.run('nextText()'), 'You have everything there is to unlock!');
   assert.equal(saved[STAMPS], undefined); assert.equal(saved[LOOK], undefined);
   elements['add-none'].react.click();
-  assert.deepEqual([game.run('readStamps().length'), game.run('look().outfit')], [0, undefined]);
+  assert.deepEqual([game.run('readStamps().length'), game.run("clothes('human').outfit")], [0, undefined]);
   elements.hung.react.click();
   click(game, 'next-day'); doGoal(game); game.run(crashNow);
   assert.equal(elements.prize.textContent, 'New: rubber boots! Put on', 'a goal on a day that is tried out counts as made-up');
