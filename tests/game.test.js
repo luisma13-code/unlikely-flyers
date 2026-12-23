@@ -298,7 +298,7 @@ test('a broken challenge link is a normal game', () => {
 });
 
 test('with every twist flagged off, a challenge from the twists game is a normal game', () => {
-  const none = { quirks: false, snacks: false, daily: false };
+  const none = { quirks: false, snacks: false, ghosts: false, daily: false };
   assert.equal(openLink('/beat/5/pig', {}, none).G.twists, false);
   assert.equal(openLink('/beat/5/pig', {}, none).run('challenge'), null);
   assert.equal(openLink('/beat/5/pig/original', {}, none).run('challenge').score, 5);
@@ -524,10 +524,10 @@ test('without twists nothing sways, blows, splats or tempts, and nothing is anno
 });
 
 test('every twist is on for everyone, unless its hidden flag is off', () => {
-  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true, daily: true });
+  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true, ghosts: true, daily: true });
   for (const quirks of [true, false]) for (const snacks of [true, false]) {
     const game = loadGame({}, undefined, { quirks, snacks });
-    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks, daily: true });
+    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks, ghosts: true, daily: true });
     game.run('G.world = 4; press()');
     const label = JSON.stringify({ quirks, snacks });
     assert.equal(game.run("rule('gravity')"), quirks ? 900 : undefined, label);
@@ -542,7 +542,7 @@ test('every twist is on for everyone, unless its hidden flag is off', () => {
 });
 
 test('with every flag off, only the original game is left, and no switch', () => {
-  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false, daily: false });
+  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false, ghosts: false, daily: false });
   assert.equal(game.G.twists, false);
   assert.equal(game.G.best, 12);
   assert.equal(game.elements.gear.hidden, true);
@@ -742,12 +742,32 @@ test('sharing the daily challenge names the day and links to the challenge', () 
 test('a daily run is sent to the board of the day it started', async () => {
   const table = { total: 0, rows: [], you: { name: null, score: 0 } };
   const game = openDaily('2026-12-23', { server: action => action === 'start' ? { run: 'ticket' } : table });
-  game.run('press(); G.score = 3');
+  game.run('press(); G.score = 3; G.gaps = 2');
   game.setDay('2026-12-24');
   game.run('G.y = SEA; step(STEP)');
   await replies();
   const [, news] = game.sent.findLast(([action]) => action === 'finish');
-  assert.deepEqual(news, { player: 'made-up-id', twists: true, day: '2026-12-23', run: 'ticket', score: 3 });
+  assert.deepEqual(news, { player: 'made-up-id', twists: true, day: '2026-12-23', run: 'ticket', score: 3, gaps: 2 });
+});
+
+test('the daily challenge has its own flags: your best of the day, and the players on that board', async () => {
+  const saved = { 'unlikely-flyers-twists-best': '40', 'unlikely-flyers-twists-best-gaps': '30' };
+  const you = { name: null, score: 0 }, row = (name, gaps) => ({ rank: 1, name, score: 9, gaps, you: false });
+  const server = (action, { day }) => action === 'start' ? { run: 'ticket' } : { total: 1, rows: [day ? row('Dee', 5) : row('Tess', 7)], you };
+  const open = day => openDaily(day, { saved, server, link: false });
+  const game = open('2026-12-23');
+  await replies();
+  const flags = g => g.run('[ownBest(), fallen({ before: 5 }).join(), fallen({ before: 7 }).join()].join("|")');
+  assert.equal(flags(game), '|Dee|', 'no best yet today');
+  game.run('press(); G.score = 6; G.gaps = 4; G.y = SEA; step(STEP)');
+  assert.equal(flags(game), '4|Dee|');
+  assert.equal(flags(open('2026-12-23')).split('|')[0], '4', 'remembered for the day');
+  assert.equal(flags(open('2026-12-24')).split('|')[0], '');
+  wait(game, 1);
+  game.elements.swap.react.click({ currentTarget: game.elements.swap });
+  await replies();
+  assert.equal(flags(game), '30||Tess', 'the normal game keeps its own');
+  assert.equal(saved['unlikely-flyers-twists-best-gaps'], '30');
 });
 
 test('with its flag off there is no daily challenge, not even from a link', () => {
@@ -775,8 +795,73 @@ test('a finished run is sent to the leaderboard with its ticket, and the card sa
   await replies();
   const [action, news] = game.sent.at(-1);
   assert.equal(action, 'finish');
-  assert.deepEqual({ ...news }, { player: 'made-up-id', twists: true, run: 'ticket', score: game.G.score });
+  assert.deepEqual({ ...news }, { player: 'made-up-id', twists: true, run: 'ticket', score: game.G.score, gaps: game.G.gaps });
   assert.equal(game.elements.standing.textContent, "You're 2nd, 7 behind Ana");
+});
+
+// The names on the flags at the obstacles now in the game, by how many gaps come before each.
+const flags = game => game.run(`Object.fromEntries(G.pillars.map(p => [p.before, fallen(p).join()]).filter(([, names]) => names))`);
+const crowd = { total: 5, you: { name: 'Me', score: 9 }, rows: [
+  { rank: 1, name: 'Me', score: 9, you: true, gaps: 1 }, { rank: 2, name: 'Ana', score: 5, you: false, gaps: 3 },
+  { rank: 3, name: 'Ben', score: 4, you: false, gaps: 3 }, { rank: 4, name: 'Cy', score: 4, you: false, gaps: null }, { rank: 5, name: 'Di', score: 2, you: false, gaps: 2 }
+] };
+
+test('a flag stands at the obstacle where each other player crashed, in every world', async () => {
+  for (const [i, world] of loadGame().WORLDS.entries()) {
+    const game = loadGame({}, () => crowd);
+    await replies();
+    game.run(`G.world = ${i}; press()`);
+    const seen = {};
+    for (let n = 1; n <= 4; n++) { playUntil(game, n); Object.assign(seen, flags(game)); game.run('draw()'); }
+    assert.deepEqual(seen, { 2: 'Di', 3: 'Ana,Ben' }, world.name);
+    // Ana cleared 3 gaps, so after 3 gaps the flagged obstacle is the next one.
+    playUntil(game, 3);
+    assert.equal(game.run('G.pillars.find(p => p.before === 3).passed'), game.G.gaps > 3, world.name);
+  }
+});
+
+test('your own best gets a flag, which only moves when you beat it', () => {
+  const saved = {}, game = loadGame(saved), run = n => { game.run('start(true)'); playUntil(game, n); game.run('G.y = SEA + 1; crash(); G.vy = 0'); wait(game, 1); };
+  assert.ok(!game.run('ownBest()'), 'no best yet');
+  run(3); assert.equal(game.G.mode, 'over'); assert.equal(game.run('ownBest()'), 3);
+  run(1); assert.equal(game.run('ownBest()'), 3);
+  run(4); assert.equal(game.run('ownBest()'), 4);
+  assert.equal(loadGame(saved).run('ownBest()'), 4, 'remembered for the next visit');
+  assert.ok(!loadGame({ 'unlikely-flyers-twists-best': '30' }).run('ownBest()'), 'an older best does not say how far it got');
+});
+
+test('your flag shares a pole with another at the same obstacle, and the leaderboard can place it', async () => {
+  const banners = async (rows, saved) => {
+    const game = loadGame(saved, () => ({ ...crowd, rows }));
+    await replies();
+    game.run('press(); var texts = []; banner = (y, high, fill, ink, text) => texts.push(text); for (const before of [1, 2, 3]) flag({ before, x: 100, seed: 0 })');
+    return [...game.run('texts')];
+  };
+  assert.deepEqual(await banners(crowd.rows, {}), ['Your best', 'Di', 'Ana +1']);
+  assert.deepEqual(await banners(crowd.rows, { 'unlikely-flyers-twists-best-gaps': '3' }), ['Di', 'Ana +1', 'Your best']);
+  assert.deepEqual(await banners([], { 'unlikely-flyers-twists-best-gaps': '2' }), ['Your best']);
+});
+
+test('gaps are counted apart from snack points', () => {
+  const game = loadGame();
+  game.run('press()');
+  playUntil(game, 1);
+  feed(game);
+  assert.deepEqual([game.G.gaps, game.G.score], [1, 3]);
+  game.run('start(true)');
+  assert.equal(game.G.gaps, 0);
+});
+
+test('no flags in the original game, with the flag off, or offline', async () => {
+  for (const [saved, server, on] of [[{ 'unlikely-flyers-twists': 'off' }, () => crowd, true], [{}, () => crowd, false], [{}, null, true]]) {
+    const game = loadGame(saved, server, { ghosts: on });
+    await replies();
+    game.run('press(); let planted = 0; const plant = flag; flag = p => { if (fallen(p).length) planted++; plant(p); }');
+    playUntil(game, 2);
+    game.run('draw()');
+    assert.equal(game.run('planted'), 0);
+    assert.equal(game.elements['help-ghosts'].hidden, !on);
+  }
 });
 
 test('without a connection the game plays as normal and hides the leaderboard', async () => {

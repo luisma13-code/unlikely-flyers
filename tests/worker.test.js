@@ -39,6 +39,8 @@ test('a player can join, start a run and finish it', async () => {
   assert.deepEqual(news.rows, [{ rank: 1, name: 'Ana', score: 1, you: true }]);
   assert.equal((await ask('show')).total, 1);
   assert.equal((await ask('show', { twists: true })).total, 0, 'the twists have their own board');
+  const next = await ask('start');
+  assert.equal((await ask('finish', { run: next.run, score: 3, gaps: 1, twists: true })).rows[0].gaps, 1);
 });
 
 test('a challenge link gets the game, with the score in its preview', async () => {

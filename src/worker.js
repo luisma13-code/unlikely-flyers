@@ -13,7 +13,7 @@ export class Leaderboard extends DurableObject {
   // `twists` is true for the game with fun twists. A page from before they existed doesn't send it, and gets the original board.
   // `day` is only there in the daily challenge, which has a board for each day.
   start({ player }) { return this.board.start(player); }
-  finish({ player, run, score, twists, day }) { return this.board.finish(player, String(run), score, twists === true, day); }
+  finish({ player, run, score, twists, gaps, day }) { return this.board.finish(player, String(run), score, twists === true, gaps, day); }
   rename({ player, name, twists, day }) { return this.board.rename(player, name, twists === true, day); }
   show({ player, twists, day }) { return this.board.show(player, twists === true, day); }
 }
