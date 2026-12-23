@@ -695,11 +695,11 @@ test('nothing behind the open leaderboard can be reached', async () => {
 
 // Writes down the name of every sound the game plays, in place of playing it.
 const listen = game => game.run(`globalThis.heard = []; for (const name in sound) if (typeof sound[name] === 'function' && name !== 'wake') sound[name] = () => heard.push(name); heard`);
-// Plays one world without touching anything, and returns the sounds.
+// Plays one world without touching anything, and returns the sounds. The obstacles all sway together, so chance can't keep them quiet.
 function soundsOf(world, seconds, saved) {
   const game = loadGame(saved), heard = listen(game);
   game.run(`G.world = ${world}; press(); G.pillars = []; addPillar(G.W + 130); hits = () => false`);
-  for (let i = 0; i < seconds * 4; i++) { game.run('G.y = 300; G.vy = 0; G.snacks = []'); wait(game, .25); }
+  for (let i = 0; i < seconds * 4; i++) { game.run('G.y = 300; G.vy = 0; G.snacks = []; for (const p of G.pillars) p.seed = .5'); wait(game, .25); }
   return [...heard];
 }
 
@@ -721,13 +721,31 @@ test('the leaves rustle now and then, not all the time', () => {
   assert.ok(rustles >= 1 && rustles <= 10, `${rustles} rustles in 14 seconds`);
 });
 
-test('the recordings are fetched on the first tap, from files that exist', async () => {
-  const game = loadGame(), asked = [];
-  game.run('globalThis').window = { AudioContext: class { state = 'running'; decodeAudioData = async () => ({ duration: 1 }); } };
-  game.run('globalThis').fetch = async address => { asked.push(address); return { arrayBuffer: async () => null }; };
-  game.run('sound.wake()'); await replies();
-  game.run('sound.wake()'); await replies();
+// A game whose sound works. `online()` says whether the recordings can be reached.
+function withAudio(online) {
+  const game = loadGame(), asked = [], page = game.run('globalThis');
+  page.window = { AudioContext: class { state = 'running'; decodeAudioData = async () => ({ duration: 1 }); } };
+  page.fetch = async address => { asked.push(address); if (!online()) throw new Error('offline'); return { arrayBuffer: async () => null }; };
+  return { game, asked, async tap() { game.run('sound.wake()'); await replies(); } };
+}
+
+test('the recordings are fetched once, from files that exist', async () => {
+  const { game, asked, tap } = withAudio(() => true);
+  await tap(); await tap();
   assert.equal(asked.length, 2, 'each one once');
   for (const address of asked) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', address)), `${address} is missing`);
   assert.equal(game.run('sound.clips.munch.duration + sound.clips.splat.duration'), 2);
+});
+
+test('a recording that did not arrive is tried again before the next run, not during one', async () => {
+  let online = false;
+  const { game, asked, tap } = withAudio(() => online);
+  await tap();
+  game.run("sound.clip('munch', 1)");                                // must not break without the recording
+  game.G.mode = 'play'; online = true;
+  await tap();
+  assert.equal(asked.length, 2, 'no new tries during a run');
+  game.G.mode = 'over';
+  await tap();
+  assert.equal(game.run('sound.clips.munch.duration'), 1);
 });

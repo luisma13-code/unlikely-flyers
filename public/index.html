@@ -344,15 +344,17 @@ function step(dt) {
 
 // ---------- Sound, made on the fly except for two recordings in public/sounds ----------
 const sound = {
-  on: store.get('happy-walrus-sound') !== 'off', ac: null, hiss: {}, clips: null,
-  wake() { try { this.ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (this.ac.state !== 'running') this.ac.resume().catch(() => {}); if (!this.clips) { this.clips = {}; this.load('munch'); this.load('splat'); } } catch { /* no audio here */ } },
-  // Fetches a recording once, on the first tap. Without a connection the game just plays without it.
+  on: store.get('happy-walrus-sound') !== 'off', ac: null, hiss: {}, clips: {},
+  wake() { try { this.ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (this.ac.state !== 'running') this.ac.resume().catch(() => {}); if (G.mode !== 'play') { this.load('munch'); this.load('splat'); } } catch { /* no audio here */ } },
+  // Fetches a recording once. If that fails, the game plays on without it and a tap before the next run tries again.
   async load(name) {
-    try { this.clips[name] = await this.ac.decodeAudioData(await (await fetch(`/sounds/${name}.wav`)).arrayBuffer()); } catch { /* play on without it */ }
+    if (this.clips[name]) return;                                   // here already, or on its way
+    this.clips[name] = 'loading';
+    try { this.clips[name] = await this.ac.decodeAudioData(await (await fetch(`/sounds/${name}.wav`)).arrayBuffer()); } catch { this.clips[name] = null; }
   },
   clip(name, vol) {
-    const buffer = this.clips?.[name];
-    if (!this.on || !buffer) return;                       // off, or not here yet
+    const buffer = this.clips[name];
+    if (!this.on || !buffer || buffer === 'loading') return;
     const s = this.ac.createBufferSource(), g = this.ac.createGain();
     s.buffer = buffer; g.gain.value = vol; s.connect(g).connect(this.ac.destination); s.start();
   },
