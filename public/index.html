@@ -49,6 +49,8 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 /* Level with the score and a little see-through, to keep clear of the gaps and snacks below. */
 #target,#badge{position:absolute;top:var(--t);left:var(--l);margin:0;background:var(--snow);border-radius:99px;padding:2px 12px;font-size:16px;opacity:.85;pointer-events:none}
 #target.beaten,#verdict.beaten,#badge.done{background:#ffd23f}
+#badge{border-radius:12px;padding:3px 9px;font-size:13px;line-height:1.25;text-align:left}#badge span{display:block;font-size:11px}#badge b{font-weight:800}
+#title #day #day-goal{background:var(--snow);border-radius:12px;padding:4px 10px;margin:5px 0 3px}
 #which-day,#goal{margin:4px 0 0}
 #goal.done{display:inline-block;color:#1f7a4d;border:3px solid;border-radius:10px;padding:2px 12px;margin:8px 0 0;transform:rotate(-3deg)}
 #prize{background:#ffd23f;border-radius:99px;padding:4px 16px;margin:8px 0 0}
@@ -107,6 +109,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 [hidden]{display:none!important}
 @media(max-height:430px){section{padding-top:var(--t)}.card{padding:10px 22px 14px}dl{margin:4px 0 10px}dd{font-size:34px}h2{font-size:24px}
   .sheet .card{width:min(460px,100%)}#chonk{height:28px;margin-bottom:calc(-1*var(--b))}}
+@media(max-width:360px){#badge{top:calc(var(--t) + 50px)}}
 /* A small phone held upright. */
 @media(max-height:600px) and (min-height:431px){#day #day-note,#day #day-prize{display:none}#mirror{height:78px}#wardrobe .card{gap:8px;padding:14px 20px}#prize{min-height:32px;margin:4px 0 0}#title div{gap:6px}#title #day,#daily,#title #hint{padding:6px 18px}#title #day{line-height:1.25}
   #over .card{padding:12px 22px 14px}dl{margin:6px 0 10px}dd{font-size:36px}h2{font-size:26px}#share{margin-top:10px}#swap{margin:4px 0 -8px}#about{font-size:14px}}
@@ -142,7 +145,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
     </div>
   </section>
   <p id="target" hidden></p>
-  <p id="badge" hidden></p>
+  <p id="badge" hidden><span>Daily goal</span><b id="goal-now"></b></p>
   <div id="tryout" hidden><p><span id="trying"></span></p><button id="next-day">Next day</button><button id="next-goal">Next goal</button><button id="real-day">Back to today</button></div>
   <nav id="buttons">
     <button id="trophy" aria-label="Leaderboard" hidden><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5a3.5 3.5 0 0 0 4 4M17 6h3.5a3.5 3.5 0 0 1-4 4M12 15v5M8 20h8"/></svg></button>
@@ -231,7 +234,7 @@ const G = {
   y: 300, vy: 0, rot: 0, wing: 0, intro: 0, shake: 0, overAt: 0, grow: 1,
   world: 0,                                                       // index into WORLDS, for the animal in play
   gaps: 0,                                                        // how far this run got; with snacks, that is less than the score
-  eaten: 0, since: 0, near: 0,                                     // for the goal of the day: snacks eaten, gaps since the last one, and how close you got
+  eaten: 0, row: 0, round: 0, near: 0,                             // for the goal of the day: snacks eaten, how many without missing one, gaps in a row at maximum chonk, and how close you got
   won: [],                                                        // what this run unlocked
   trial: null,                                                    // on a preview, another day being tried out, or null for the real one
   made: 0, pillars: [], seams: [], bits: [],
@@ -316,7 +319,7 @@ const slim = () => ({ chonk: rule('chonk') ?? 0, girth: rule('chonk') ?? 0, fast
 function start(again) {
   if (G.daily) newDay();
   else if (again) G.world = dared()?.world ?? randomWorld();         // a dare keeps its animal until it is beaten
-  Object.assign(G, { mode: 'play', paused: false, score: 0, gaps: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], began: G.t, visits: 0, eaten: 0, since: 0, near: 0, won: [], ...slim() });
+  Object.assign(G, { mode: 'play', paused: false, score: 0, gaps: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], began: G.t, visits: 0, eaten: 0, row: 0, round: 0, near: 0, won: [], ...slim() });
   luck.course = dice('course');
   G.y = G.daily ? 300 : Math.min(G.y, 300);
   // Wide screens don't wait long for the first obstacle. In the daily challenge it takes the same time on every screen, and so
@@ -352,14 +355,14 @@ function wind(dt) {
 function throwMud() {
   const from = flyerX() + HIT_RX + MUD_R + 12, to = Math.max(from, Math.min(G.W - 20, from + 260));            // never on the pig
   G.mud.push({ x: from + luck.mud() * (to - from), y: 130 + luck.mud() * 290, age: 0, turn: luck.mud() * 6 });
-  G.mudIn = 3 + luck.mud() * 1.5; sound.mud();
+  G.mudIn = (3 + luck.mud() * 1.5) / rule('mud'); sound.mud();
 }
 // A rounder animal is also bigger to bump into: what you see is what counts.
 const wideness = () => (rule('size') ?? 1) * (1 + WIDER * G.girth), tallness = () => (rule('size') ?? 1) * (1 + TALLER * G.girth);
 const hitX = () => HIT_RX * wideness(), hitY = () => HIT_RY * tallness();
 const reaches = s => ((s.x - flyerX()) / (hitX() + SNACK_R)) ** 2 + ((s.y - G.y) / (hitY() + SNACK_R)) ** 2 < 1;
 function eat(s) {
-  G.score += SNACK_POINTS; G.fasting = 0; G.eaten++; G.since = 0;
+  G.score += SNACK_POINTS; G.fasting = 0; G.eaten++; G.row++;
   if (G.chonk < CHONK_MAX && ++G.chonk === CHONK_MAX) { say('Maximum chonk!'); ui(); }
   G.pops.push({ x: s.x, y: s.y - 24, age: 0 });
   sound.munch(); burst(7, s.y, -200, SNACKS[WORLDS[s.world].snack].crumbs); tally();
@@ -425,9 +428,13 @@ function step(dt) {
   for (const p of G.pillars) {
     p.x -= dx; if (p.sway) place(p);
     if (p === next && p.sway && turns(p, dt)) sound.leaves();
-    if (!p.passed && p.x + PILLAR_W / 2 < flyerX()) { p.passed = true; G.score++; G.gaps++; G.since++; digest(); sound.point(); tally(); }
+    if (!p.passed && p.x + PILLAR_W / 2 < flyerX()) { p.passed = true; G.score++; G.gaps++; digest(); G.round = G.chonk === CHONK_MAX ? G.round + 1 : 0; sound.point(); tally(); }
   }
-  for (const s of G.snacks) { s.x -= dx; if (reaches(s)) { s.eaten = true; eat(s); } }
+  for (const s of G.snacks) {
+    s.x -= dx;
+    if (reaches(s)) { s.eaten = true; eat(s); }
+    else if (!s.missed && s.x < flyerX() - 60) { s.missed = true; if (G.row) { G.row = 0; tally(); } }       // out of reach, however round you are
+  }
   G.snacks = G.snacks.filter(s => !s.eaten && s.x > -40);
   for (const s of G.seams) {
     s.x -= dx;
@@ -1137,7 +1144,7 @@ const WORLDS = [
   },
   {
     name: 'Farm', place: 'the farm', edges: ['#4fb0ea', '#296133'], animal: pig, snack: 'apple', obstacle: siloPair, landing: 'splat', spray: '#7a5230', bob: 0, flop: 'Splat!', cheer: 'Hog wild!',
-    twist: { says: 'Mind the mud!', mud: true },
+    twist: { says: 'Mind the mud!', mud: 1 },
     back() {
       const W = G.W;
       ctx.fillStyle = paint.farmSky; ctx.fillRect(-10, -10, W + 20, H + 20);
@@ -1398,23 +1405,23 @@ const dayWorld = day => dayNumber(day) % WORLDS.length;
 // a world's `twist`, plus: feast (a snack at every gap), chonk (how round you start) and size (how big you are).
 // The goals take turns, one a week. A test proves that each one can be done on its own day's run.
 const DAYS = [
-  { name: 'Tiny Day', emoji: '🐜', says: 'Everyone is tiny!', what: 'Everyone is tiny, all day', rule: { size: .6 }, goals: [['gaps', 20], ['eat', 8], ['points', 35], ['fast', 15]] },       // Sunday
-  { name: 'Moon Day', emoji: '🌙', says: 'Low gravity everywhere!', what: 'Low gravity everywhere', rule: { gravity: 900, flap: -340, maxFall: 420, flapSound: 'floatyFlap' }, goals: [['eat', 8], ['fast', 15], ['worlds', 2], ['points', 30]] },
-  { name: 'Storm Day', emoji: '🌪️', says: 'Wind everywhere!', what: 'Wind in every world', rule: { wind: 480 }, goals: [['worlds', 1], ['points', 20], ['eat', 6], ['gaps', 15]] },
-  { name: 'Wobble Day', emoji: '🪀', says: 'Everything wobbles!', what: 'Every gap moves up and down', rule: { sway: 28 }, goals: [['eat', 6], ['gaps', 15], ['points', 25], ['worlds', 1]] },
-  { name: 'Mud Day', emoji: '🐖', says: 'Mud everywhere!', what: 'Mud flies in every world', rule: { mud: true }, goals: [['points', 25], ['worlds', 2], ['fast', 12], ['eat', 8]] },
-  { name: 'Feast Day', emoji: '🍩', says: 'Snacks at every gap!', what: 'Snacks at every gap', snacky: true, rule: { feast: true }, goals: [['chonk', CHONK_MAX], ['eat', 12], ['fast', 10], ['points', 40]] },
-  { name: 'Full Chonk Day', emoji: '🐘', says: 'You start at maximum chonk!', what: 'You start at maximum chonk', snacky: true, rule: { chonk: CHONK_MAX }, goals: [['slim', CHONK_MAX], ['eat', 6], ['gaps', 15], ['points', 25]] }
+  { name: 'Tiny Day', emoji: '🔍', says: 'Everyone is tiny!', what: 'Everyone is tiny, all day', rule: { size: .6 }, goals: [['gaps', 30], ['points', 45], ['row', 6], ['eat', 10]] },       // Sunday
+  { name: 'Moon Day', emoji: '🌙', says: 'Low gravity everywhere!', what: 'Low gravity everywhere', rule: { gravity: 900, flap: -340, maxFall: 420, flapSound: 'floatyFlap' }, goals: [['eat', 10], ['row', 5], ['worlds', 2], ['points', 35]] },
+  { name: 'Storm Day', emoji: '🌪️', says: 'Wind everywhere!', what: 'Wind in every world', rule: { wind: 480 }, goals: [['worlds', 1], ['points', 25], ['eat', 8], ['gaps', 20]] },
+  { name: 'Wobble Day', emoji: '🪀', says: 'Everything wobbles!', what: 'Every gap moves up and down', rule: { sway: 28 }, goals: [['row', 4], ['gaps', 20], ['points', 30], ['eat', 8]] },
+  { name: 'Mud Day', emoji: '🟤', says: 'So much mud!', what: 'Lots of mud in every world', rule: { mud: 2.5 }, goals: [['points', 30], ['worlds', 2], ['row', 4], ['gaps', 15]] },
+  { name: 'Feast Day', emoji: '🍩', says: 'Snacks at every gap!', what: 'Snacks at every gap', snacky: true, rule: { feast: true }, goals: [['round', 15], ['eat', 20], ['row', 12], ['points', 60]] },
+  { name: 'Full Chonk Day', emoji: '🎈', says: 'You start at maximum chonk!', what: 'You start at maximum chonk', snacky: true, rule: { chonk: CHONK_MAX }, goals: [['slim', CHONK_MAX], ['row', 5], ['points', 35], ['eat', 8]] }
 ];
-// The kinds of goal: what to do, and how much of it this run has done so far. All of it has to happen in one run.
+// The kinds of goal: what to do, how much of it this run has done so far, and that amount in words. All of it has to happen in one run.
 const GOALS = {
-  gaps: { does: n => `Pass ${n} gaps`, done: () => G.gaps },
-  points: { does: n => `Score ${n} points`, done: () => G.score },
-  worlds: { does: (n, day) => `Reach ${WORLDS[(dayWorld(day) + n) % WORLDS.length].place}`, done: () => G.visits - 1 },
-  eat: { does: n => `Eat ${n} snacks`, done: () => G.eaten, snacky: true },
-  fast: { does: n => `Pass ${n} gaps without eating`, done: () => G.since, snacky: true },
-  chonk: { does: () => 'Reach maximum chonk', done: () => G.chonk, snacky: true },
-  slim: { does: () => 'Get back to normal size', done: () => CHONK_MAX - G.chonk, snacky: true }
+  gaps: { does: n => `Pass ${n} gaps`, done: () => G.gaps, count: (k, n) => `${k} of ${n} gaps` },
+  points: { does: n => `Score ${n} points`, done: () => G.score, count: (k, n) => `${k} of ${n} points` },
+  worlds: { does: (n, to) => `Reach ${to.place}, ${n * WORLD_EVERY} gaps away`, done: () => G.visits - 1, count: (k, n, to) => `${to.name} in ${Math.max(0, n * WORLD_EVERY - G.gaps)} gaps` },
+  eat: { does: n => `Eat ${n} snacks`, done: () => G.eaten, count: (k, n) => `${k} of ${n} snacks`, snacky: true },
+  row: { does: n => `Eat ${n} snacks without missing one`, done: () => G.row, count: (k, n) => `${k} of ${n} in a row`, snacky: true },
+  round: { does: n => `Stay at maximum chonk for ${n} gaps`, done: () => G.round, count: (k, n) => `Max chonk: ${k} of ${n}`, snacky: true },
+  slim: { does: () => 'Skip snacks until you are back to normal size', done: () => CHONK_MAX - G.chonk, count: (k, n) => `${k} of ${n} sizes lost`, snacky: true }
 };
 function theme(day = G.daily ?? today()) {
   const it = DAYS[(dayNumber(day) + 4) % 7];                       // day 0 was a Thursday
@@ -1423,7 +1430,8 @@ function theme(day = G.daily ?? today()) {
 function goal(day = G.daily) {
   const goals = theme(day).goals.filter(([kind]) => TWISTS.snacks || !GOALS[kind].snacky);
   const [kind, n] = goals[Math.floor((dayNumber(day) + 4) / 7) % goals.length];
-  return { kind, n, text: GOALS[kind].does(n, day), done: GOALS[kind].done };
+  const { does, done, count } = GOALS[kind], to = WORLDS[(dayWorld(day) + n) % WORLDS.length];
+  return { kind, n, text: does(n, to), done, count: k => count(k, n, to) };
 }
 const DAILY_GOAL = 'unlikely-flyers-daily-goal';                    // the last day whose goal you did
 const goalDone = () => dailyStore().get(DAILY_GOAL) === G.daily;
@@ -1433,7 +1441,7 @@ function goalUi() {
   $('badge').hidden = !daily || $('score').hidden;
   $('goal').hidden = !daily;
   if (!daily) return;
-  const { n, text, done } = goal();
+  const { n, text, done, count } = goal();
   if (G.mode === 'play') G.near = Math.max(G.near, Math.min(n, done()));
   if (G.mode === 'play' && G.near === n && !goalDone()) {
     dailyStore().set(DAILY_GOAL, daily);
@@ -1442,9 +1450,9 @@ function goalUi() {
     return ui();
   }
   const won = goalDone();
-  $('badge').textContent = `Daily ${theme().emoji} ${won ? '✓' : `${Math.min(n, done())}/${n}`}`;
+  $('goal-now').textContent = won ? 'Done ✓' : count(Math.min(n, done()));
   $('badge').setAttribute('aria-label', `Daily challenge. ${won ? 'Goal done' : 'Goal'}: ${text}`);
-  $('goal').textContent = won ? `✓ ${text}` : `Goal: ${text} (${G.near} of ${n})`;
+  $('goal').textContent = won ? `✓ ${text}` : `Goal: ${text} (${count(G.near)})`;
   $('badge').className = $('goal').className = won ? 'done' : '';
 }
 // The streak: how many days in a row you scored in the daily challenge. Kept as the last day and the count, such as "2026-12-31 4".

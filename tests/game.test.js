@@ -779,10 +779,12 @@ function planGoal(game, { kind, n }, room = 6, seconds = 70) {
     G.y = 300; G.vy = 0; step(STEP);
     return { push, gaps: G.gaps, visits: G.visits, gravity, flap, maxFall,
       near: G.pillars.filter(p => Math.abs(p.x + PILLAR_W / 2 - flyerX()) < 90).map(p => [p.x, p.top, p.bottom]),
-      snacks: G.snacks.filter(s => Math.abs(s.x - flyerX()) < 70).map(s => [s.x, s.y, s]) }; }`);
+      snacks: G.snacks.filter(s => Math.abs(s.x - flyerX()) < 80).map(s => [s.x, s.y, s]) }; }`);
   const chonk = game.run('G.chonk'), progress = {
-    gaps: f => f.gaps, worlds: f => f.visits - 1, points: f => f.gaps + 2 * f.eaten, eat: f => f.eaten, fast: f => f.since, chonk: f => f.chonk, slim: f => CHONK_MAX - f.chonk
+    gaps: f => f.gaps, worlds: f => f.visits - 1, points: f => f.gaps + 2 * f.eaten, eat: f => f.eaten, row: f => f.row, round: f => f.round, slim: f => CHONK_MAX - f.chonk
   }[kind];
+  // Being slimmer is easier, unless the goal is to stay round.
+  const worth = f => progress(f) * 100 + (kind === 'round' ? f.chonk * 10 - f.fasting : -f.chonk);
   const fly = (f, now, flaps) => {
     if (flaps) f.vy = now[0].flap;
     for (const at of now) {
@@ -790,10 +792,11 @@ function planGoal(game, { kind, n }, room = 6, seconds = 70) {
       f.vy = Math.min(at.maxFall, f.vy + (at.gravity * (1 + HEAVIER * f.girth) + at.push) * STEP);
       f.y += f.vy * STEP;
       if (f.y < 26) { f.y = 26; f.vy = Math.max(0, f.vy); }
-      if (at.gaps > f.gaps) { f.gaps++; f.since++; if (f.chonk && ++f.fasting >= SLIM_AFTER) { f.chonk--; f.fasting = 0; } }
+      if (at.gaps > f.gaps) { f.gaps++; if (f.chonk && ++f.fasting >= SLIM_AFTER) { f.chonk--; f.fasting = 0; } f.round = f.chonk === CHONK_MAX ? f.round + 1 : 0; }
       const wide = size * HIT_RX * (1 + WIDER * f.girth), tall = size * HIT_RY * (1 + TALLER * f.girth);
-      for (const [sx, sy, id] of at.snacks) if (f.last !== id && ((sx - x) / (wide + SNACK_R)) ** 2 + ((sy - f.y) / (tall + SNACK_R)) ** 2 < 1) {
-        f.last = id; f.eaten++; f.fasting = f.since = 0; f.chonk = Math.min(CHONK_MAX, f.chonk + 1);
+      for (const [sx, sy, id] of at.snacks) if (sx < x - 60 && f.last !== id) f.row = 0;
+      else if (f.last !== id && ((sx - x) / (wide + SNACK_R)) ** 2 + ((sy - f.y) / (tall + SNACK_R)) ** 2 < 1) {
+        f.last = id; f.eaten++; f.row++; f.fasting = 0; f.chonk = Math.min(CHONK_MAX, f.chonk + 1);
       }
       f.visits = at.visits;
       if (f.y > SEA - 12 - room) return false;
@@ -803,7 +806,7 @@ function planGoal(game, { kind, n }, room = 6, seconds = 70) {
     }
     return true;
   };
-  let flights = [{ y: 300, vy: game.run("rule('flap') ?? FLAP"), chonk, girth: chonk, fasting: 0, gaps: 0, eaten: 0, since: 0, visits: 1, last: null, flaps: null }];
+  let flights = [{ y: 300, vy: game.run("rule('flap') ?? FLAP"), chonk, girth: chonk, fasting: 0, gaps: 0, eaten: 0, row: 0, round: 0, visits: 1, last: null, flaps: null }];
   for (let t = 0; t < seconds * 120; t += 12) {
     const now = Array.from({ length: 12 }, look), next = new Map();
     for (const from of flights) for (const flaps of [false, true]) {
@@ -812,7 +815,7 @@ function planGoal(game, { kind, n }, room = 6, seconds = 70) {
       if (flaps) f.flaps = { at: t, before: from.flaps };
       if (progress(f) >= n) { const all = []; for (let e = f.flaps; e; e = e.before) all.unshift(e.at); return { flaps: all, steps: t + 12, gaps: f.gaps }; }
       const key = Math.round(f.y / 7) * 1000 + Math.round(f.vy / 60), best = next.get(key);
-      if (!best || progress(f) > progress(best) || progress(f) === progress(best) && f.chonk < best.chonk) next.set(key, f);
+      if (!best || worth(f) > worth(best)) next.set(key, f);
     }
     flights = [...next.values()];
     if (!flights.length) return null;
@@ -837,27 +840,60 @@ test('every goal can be done on its own day, with room to spare', () => {
 });
 
 test('the goal gets its stamp the moment it is done, and keeps it for the day', () => {
-  const saved = {}, game = openDaily('2026-12-23', { saved });            // Wobble Day: pass 15 gaps
-  assert.equal(game.elements['day-goal'].textContent, 'Goal: Pass 15 gaps');
+  const saved = {}, game = openDaily('2026-12-23', { saved });            // Wobble Day: pass 20 gaps
+  assert.equal(game.elements['day-goal'].textContent, 'Goal: Pass 20 gaps');
   assert.equal(game.elements.badge.hidden, true);
-  game.run('press(); G.gaps = G.score = 14; ui()');
-  assert.deepEqual([game.elements.badge.hidden, game.elements.badge.textContent], [false, 'Daily 🪀 14/15']);
-  assert.equal(game.elements.goal.textContent, 'Goal: Pass 15 gaps (14 of 15)');
-  game.run('G.gaps = G.score = 15; tally()');
-  assert.equal(game.elements.badge.textContent, 'Daily 🪀 ✓');
+  game.run('press(); G.gaps = G.score = 19; ui()');
+  assert.deepEqual([game.elements.badge.hidden, game.elements['goal-now'].textContent], [false, '19 of 20 gaps']);
+  assert.equal(game.elements.goal.textContent, 'Goal: Pass 20 gaps (19 of 20 gaps)');
+  game.run('G.gaps = G.score = 20; tally()');
+  assert.equal(game.elements['goal-now'].textContent, 'Done ✓');
   assert.equal(game.G.sayNext, 'Goal done!', 'after the hint that is still up');
   game.run(crashNow); wait(game, 1);
-  assert.deepEqual([game.elements.goal.textContent, game.elements.goal.className], ['✓ Pass 15 gaps', 'done']);
+  assert.deepEqual([game.elements.goal.textContent, game.elements.goal.className], ['✓ Pass 20 gaps', 'done']);
   game.run('press()');
-  assert.equal(game.elements.badge.textContent, 'Daily 🪀 ✓', 'also in the next run');
-  assert.equal(openDaily('2026-12-23', { saved }).elements['day-goal'].textContent, 'Goal done ✓ Pass 15 gaps');
+  assert.equal(game.elements['goal-now'].textContent, 'Done ✓', 'also in the next run');
+  assert.equal(openDaily('2026-12-23', { saved }).elements['day-goal'].textContent, 'Goal done ✓ Pass 20 gaps');
   assert.match(openDaily('2026-12-24', { saved }).elements['day-goal'].textContent, /^Goal: /);
 });
 
-test('a snack starts the count without eating again', () => {
-  const game = openDaily('2026-12-23');
-  game.run('press(); G.since = 9'); feed(game);
-  assert.deepEqual([game.G.since, game.G.eaten], [0, 1]);
+test('snacks in a row start over when one is missed', () => {
+  const game = openDaily('2026-12-21');
+  game.run('hits = () => false; press()'); feed(game); feed(game);
+  assert.deepEqual([game.G.row, game.G.eaten], [2, 2]);
+  game.run('G.snacks = [{ x: flyerX(), y: G.y < 300 ? 500 : 60, world: G.world }]; for (let i = 0; i < 60; i++) { G.y = 300; G.vy = 0; step(STEP); }');
+  assert.deepEqual([game.G.row, game.G.eaten, game.G.near], [0, 2, 2]);
+});
+
+test('gaps at maximum chonk start over when you slim down', () => {
+  const game = openDaily('2027-01-02'), pass = () => game.run('G.pillars = [{ x: flyerX() - PILLAR_W / 2, mid: 300, top: 0, bottom: 640, world: G.world, before: 0, seed: 0 }]; G.y = 300; G.vy = 0; step(STEP)');
+  assert.equal(game.run('goal().kind'), 'points');
+  game.run('hits = () => false; press()');
+  pass(); pass();
+  assert.equal(game.G.round, 2);
+  pass();
+  assert.deepEqual([game.G.chonk, game.G.round], [4, 0]);
+});
+
+test('the goal says in words how far you are, with nothing that looks like the thing to collect', () => {
+  const emojis = loadGame().run('DAYS.map(d => d.emoji)');
+  for (let i = 0; i < 28; i++) {
+    const game = openDaily(new Date(Date.parse(WEEK[0]) + i * 864e5).toISOString().slice(0, 10));
+    game.run('press(); ui()');
+    const now = game.elements['goal-now'].textContent;
+    assert.match(now, /^[A-Za-z0-9: ]+$/); assert.ok(now.length <= 19, now);
+    assert.ok(!emojis.some(e => (game.elements['day-goal'].textContent + game.elements.goal.textContent).includes(e)));
+  }
+  const game = openDaily('2026-12-24');
+  assert.equal(game.elements['day-goal'].textContent, 'Goal: Reach the jungle, 20 gaps away');
+  game.run('press(); G.gaps = 8; tally()');
+  assert.equal(game.elements['goal-now'].textContent, 'Jungle in 12 gaps');
+});
+
+test('Mud Day throws more than twice the mud of the farm', () => {
+  const thrown = day => { const game = openDaily(day); return game.run(`var n = 0; { const real = throwMud; throwMud = () => { n++; real(); }; } hits = () => false; press(); G.world = 2; for (let i = 0; i < 30 * 120; i++) { G.y = 300; G.vy = 0; G.seams = []; G.snacks = []; step(STEP); } n`); };
+  const [farm, muddy] = [thrown('2026-12-23'), thrown('2026-12-24')];
+  assert.ok(muddy >= farm * 2, `${muddy} against ${farm}`);
 });
 
 test('the streak counts days in a row with a score', () => {
@@ -926,10 +962,10 @@ test('a preview can try other days, and none of it is saved or sent', async () =
 test('the goal can be done when the browser blocks saving', () => {
   const blocked = new Proxy({}, { get() { throw new Error('blocked'); }, set() { throw new Error('blocked'); } });
   const game = openDaily('2026-12-23', { saved: blocked });
-  game.run('press(); G.gaps = G.score = 15; tally(); step(STEP)');
-  assert.equal(game.elements.badge.textContent, 'Daily 🪀 ✓');
+  game.run('press(); G.gaps = G.score = 20; tally(); step(STEP)');
+  assert.equal(game.elements['goal-now'].textContent, 'Done ✓');
   game.run(crashNow); wait(game, 1);
-  assert.deepEqual([game.G.best, game.run('streak()')], [15, 1], 'remembered until the page closes');
+  assert.deepEqual([game.G.best, game.run('streak()')], [20, 1], 'remembered until the page closes');
 });
 
 test('a page left open overnight shows the new day, but never in the middle of a run', () => {
@@ -939,12 +975,12 @@ test('a page left open overnight shows the new day, but never in the middle of a
   assert.equal(game.G.mode, 'over', 'the same day changes nothing');
   game.setDay('2026-12-24'); comeBack();
   assert.deepEqual([game.G.mode, game.G.best], ['ready', 0]);
-  assert.equal(game.elements['day-name'].textContent, 'Today is Mud Day 🐖');
+  assert.equal(game.elements['day-name'].textContent, 'Today is Mud Day 🟤');
   game.run('press()'); game.setDay('2026-12-25'); comeBack();
   assert.deepEqual([game.G.mode, game.G.daily], ['play', '2026-12-24']);
   const normal = openDaily('2026-12-23', { link: false }); click(normal, 'daily'); normal.run('shown = today()');
   normal.setDay('2026-12-24'); normal.listeners.visibilitychange();
-  assert.equal(normal.elements['daily-says'].textContent, 'Today is Mud Day 🐖');
+  assert.equal(normal.elements['daily-says'].textContent, 'Today is Mud Day 🟤');
 });
 
 test('a leaderboard left open overnight closes, so it never shows the wrong day', async () => {
@@ -957,7 +993,7 @@ test('a leaderboard left open overnight closes, so it never shows the wrong day'
   online = false; game.setDay('2026-12-24'); game.listeners.visibilitychange();
   await replies();
   assert.deepEqual([game.elements.board.hidden, game.run('sheet'), game.elements.trophy.hidden, game.elements.title.inert], [true, null, true, false]);
-  assert.equal(game.elements['day-name'].textContent, 'Today is Mud Day 🐖');
+  assert.equal(game.elements['day-name'].textContent, 'Today is Mud Day 🟤');
 });
 
 test('previews are recognised under any account name, and the live game never is', () => {
