@@ -21,6 +21,7 @@ The game is `public/index.html`: HTML and CSS for the page, and plain JavaScript
 - **Tuning:** gravity, speed and gap size are constants at the top of the script.
 - **Worlds:** each entry in the `WORLDS` list has its own scenery, obstacle, animal, snack and twist. Add an entry to add a world.
 - **Twists:** a world's `twist` lists only what is different there, such as `gravity: 900`. The game asks `rule('gravity')` as it runs and uses the usual number when there is no answer, which is always the case with twists off.
+- **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules and `snacks` for snacks and the chonk meter. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
 - **Snacks:** a snack appears between some obstacles, always off the direct line, so it's a choice. Eating raises `G.chonk`, and size, hit area and weight all follow from that one number.
 - **Leaderboard:** the only part that needs a server. See below.
 

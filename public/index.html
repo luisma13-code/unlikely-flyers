@@ -116,7 +116,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
     <div class="card" id="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
       <h2 id="settings-title">Settings</h2>
       <button id="twists" role="switch" aria-checked="true" aria-describedby="twists-help">Fun twists<i></i></button>
-      <p id="twists-help">Every world gets a rule of its own, like low gravity in space. Snacks give 2 bonus points but make you rounder and heavier, until you pass 3 gaps without one. Turn this off to play the original game. Each has its own best score and leaderboard.</p>
+      <p id="twists-help"><span id="help-quirks">Every world gets a rule of its own, like low gravity in space. </span><span id="help-snacks">Snacks give 2 bonus points but make you rounder and heavier, until you pass 3 gaps without one. </span>Turn this off to play the original game. Each has its own best score and leaderboard.</p>
       <button id="done" class="close">Close</button>
     </div>
   </section>
@@ -129,7 +129,13 @@ const PILLAR_W = 74, SPACING = 270;
 const HIT_RX = 25, HIT_RY = 19;                                   // a little smaller than the drawing, so near misses feel fair
 const WORLD_EVERY = 10;                                           // points before the next world
 const SPEED = 175, GAP = 172;                                     // the same all game, as in the classic
-// Fun twists. Each world's own rule is in its WORLDS entry, and these say how the moving ones behave.
+// Fun twists. Players get one switch for all of them, in the settings. These flags are for whoever works on the game:
+// set one to false and that twist is gone for everyone, without removing its code.
+const TWISTS = {
+  quirks: true,                                                   // each world's own rule, such as wind or low gravity
+  snacks: true                                                    // snacks, their bonus points and the chonk meter
+};
+// Each world's own rule is in its WORLDS entry, and these say how the moving ones behave.
 const GUST_WARNING = .6, GUST_BLOWS = 1.4;                        // seconds you see the wind before it pushes, and seconds it pushes
 const SWAY_RATE = 1.8;                                            // how fast the jungle's gaps move up and down
 const MUD_R = 62, MUD_LASTS = 2.4;                                // smaller than a gap, so mud never hides both of its edges
@@ -153,7 +159,7 @@ const store = {
 // mode: ready -> play -> fall (hit something) -> over (resting on the sea or ground). paused is separate.
 const G = {
   W: 360, mode: 'ready', paused: false, t: 0, scroll: 0, score: 0,
-  twists: store.get('unlikely-flyers-twists') !== 'off', best: 0,
+  twists: Object.values(TWISTS).includes(true) && store.get('unlikely-flyers-twists') !== 'off', best: 0,       // the player's switch
   y: 300, vy: 0, rot: 0, wing: 0, intro: 0, shake: 0, overAt: 0, grow: 1,
   world: 0,                                                       // index into WORLDS, for the animal in play
   made: 0, pillars: [], seams: [], bits: [],
@@ -163,8 +169,10 @@ const G = {
 const bestKey = () => G.twists ? 'unlikely-flyers-twists-best' : 'happy-walrus-best';     // the first name of the game lives on here
 const loadBest = () => { G.best = Number(store.get(bestKey())) || 0; };
 loadBest();
-// One rule of a world's twist, or undefined when that world has no such rule or the twists are off.
-const rule = (name, world = G.world) => G.twists ? WORLDS[world].twist[name] : undefined;
+// Is this twist in play? Both its flag and the player's switch must be on.
+const twist = name => G.twists && TWISTS[name];
+// One rule of a world's twist, or undefined when that world has no such rule or the quirks are off.
+const rule = (name, world = G.world) => twist('quirks') ? WORLDS[world].twist[name] : undefined;
 const flyerX = () => clamp(G.W * .28, 84, 260);
 
 function addPillar(x) {
@@ -179,7 +187,7 @@ function addPillar(x) {
   const sway = rule('sway', world) ?? 0;
   const lo = GAP / 2 + 48 + sway, hi = SEA - GAP / 2 - 46 - sway;    // leaves room for the swaying
   const mid = clamp((last?.mid ?? 290) + (Math.random() * 2 - 1) * 165, lo, hi);
-  const snack = G.twists && last?.world === world && !last.snack && Math.random() < SNACK_CHANCE;       // never at a cloud
+  const snack = twist('snacks') && last?.world === world && !last.snack && Math.random() < SNACK_CHANCE;       // never at a cloud
   if (snack) addSnack((last.x + x + PILLAR_W) / 2, (last.mid + mid) / 2, world);
   const p = { x, mid, world, sway, snack, passed: false, seed: Math.random() };
   place(p); G.pillars.push(p);
@@ -204,7 +212,7 @@ function start(again) {
   enter(); flap(); ui();
 }
 // The animal has just arrived in a world: say what is different here.
-function enter() { G.gust = null; G.mudIn = 1.2; G.sayUntil = 0; if (G.twists) say(WORLDS[G.world].twist.says); }
+function enter() { G.gust = null; G.mudIn = 1.2; G.sayUntil = 0; if (twist('quirks')) say(WORLDS[G.world].twist.says); }
 function say(text) { G.says = text; G.sayUntil = G.t + 2.4; }
 // How hard the wind pushes right now: up is negative, down is positive.
 function wind(dt) {
@@ -1013,7 +1021,7 @@ function ui() {
   $('pause').hidden = G.mode !== 'play' || G.paused;
   $('score').hidden = G.mode === 'ready' || G.mode === 'over' || G.paused;
   tally(); $('final').textContent = G.score;
-  $('chonk').hidden = !G.twists || $('score').hidden;
+  $('chonk').hidden = !twist('snacks') || $('score').hidden;
   $('best').textContent = G.best;
   $('record').hidden = !G.record;
   $('quip').textContent = G.score >= 25 ? 'High-flying legend!' : G.score >= 10 ? WORLDS[G.world].cheer : G.score >= 3 ? 'Nice flapping!' : WORLDS[G.world].flop;
@@ -1023,7 +1031,8 @@ function ui() {
   $('quirk').textContent = G.says;
   $('twists').setAttribute('aria-checked', G.twists);
   const resting = G.mode === 'ready' || G.mode === 'over', { table } = board();
-  $('gear').hidden = !resting;                                    // so the rules can't change during a run
+  $('help-quirks').hidden = !TWISTS.quirks; $('help-snacks').hidden = !TWISTS.snacks;
+  $('gear').hidden = !resting || !Object.values(TWISTS).includes(true);                                    // so the rules can't change during a run
   $('trophy').hidden = !table || !resting;
   $('standing').hidden = !table || !(G.score || table.you.name);
   $('standing').textContent = standing();

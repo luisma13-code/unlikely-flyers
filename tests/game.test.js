@@ -13,7 +13,8 @@ const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const anything = () => new Proxy(function () {}, { get: (_, key) => key === Symbol.toPrimitive ? () => 0 : anything(), set: () => true, apply: () => anything() });
 
 // `server` stands in for the leaderboard: it gets the action and what was sent, and returns the reply. Without one, the game is offline.
-function loadGame(saved = {}, server) {
+// `flags` changes the twists' hidden flags, as an edit to the file would.
+function loadGame(saved = {}, server, flags = {}) {
   const elements = {};
   const element = id => ({
     hidden: new RegExp(`id="${id}"[^>]* hidden`).test(html), textContent: '', style: {}, attributes: {}, clientWidth: 390, clientHeight: 844,
@@ -37,7 +38,8 @@ function loadGame(saved = {}, server) {
     ResizeObserver: class { observe() {} },
     requestAnimationFrame() {}, addEventListener() {}, scrollTo() {}, navigator: {}, devicePixelRatio: 1
   });
-  vm.runInContext(script, browser);
+  const flagged = Object.entries(flags).reduce((code, [name, on]) => code.replace(new RegExp(`(const TWISTS = {[^}]*\\b${name}: )\\w+`), `$1${on}`), script);
+  vm.runInContext(flagged, browser);
   const read = code => vm.runInContext(code, browser);
   return { G: read('G'), WORLDS: read('WORLDS'), run: read, saved, elements, body, sent, listeners };
 }
@@ -341,6 +343,31 @@ test('without twists nothing sways, blows, splats or tempts, and nothing is anno
     assert.ok(game.G.pillars.every(p => !p.sway));
     assert.equal(game.elements.quirk.hidden, true);
   }
+});
+
+test('every twist is on for everyone, unless its hidden flag is off', () => {
+  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true });
+  for (const quirks of [true, false]) for (const snacks of [true, false]) {
+    const game = loadGame({}, undefined, { quirks, snacks });
+    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks });
+    game.run('G.world = 4; press()');
+    const label = JSON.stringify({ quirks, snacks });
+    assert.equal(game.run("rule('gravity')"), quirks ? 900 : undefined, label);
+    assert.equal(game.elements.quirk.hidden, !quirks, label);
+    assert.equal(game.elements.chonk.hidden, !snacks, label);
+    assert.equal(game.elements['help-quirks'].hidden, !quirks, label);
+    assert.equal(game.elements['help-snacks'].hidden, !snacks, label);
+    game.run('for (let i = 0; i < 60; i++) addPillar(G.pillars.at(-1).x + SPACING)');
+    assert.equal(game.G.snacks.length > 0, snacks, label);
+    assert.equal(game.G.pillars.some(p => p.sway), quirks, label);
+  }
+});
+
+test('with every flag off, only the original game is left, and no switch', () => {
+  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false });
+  assert.equal(game.G.twists, false);
+  assert.equal(game.G.best, 12);
+  assert.equal(game.elements.gear.hidden, true);
 });
 
 test('the setting is remembered, and each game keeps its own best score', () => {
