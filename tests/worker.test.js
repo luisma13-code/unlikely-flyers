@@ -16,15 +16,17 @@ registerHooks({
 
 const ANA = '11111111-1111-4111-8111-111111111111';
 
-async function newServer() {
+// `cap` is how many requests each connection may send. The real limiter also starts counting again every minute.
+async function newServer(cap = Infinity) {
   const { default: worker, Leaderboard } = await import('../src/worker.js');
   const db = new DatabaseSync(':memory:');
   const sql = { exec(query, ...values) { const rows = db.prepare(query).all(...values); return { toArray: () => rows }; } };
   const leaderboard = new Leaderboard({ storage: { sql } }, {});
   const ctx = { exports: { Leaderboard: { getByName: () => leaderboard } } };
-  return (action, body, { method = 'POST', type = 'application/json' } = {}) => worker.fetch(new Request('https://game.test' + action, {
-    method, headers: { 'content-type': type }, body: method === 'GET' ? undefined : body, duplex: 'half'
-  }), {}, ctx);
+  const counts = {}, LIMITER = { limit: async ({ key }) => ({ success: (counts[key] = (counts[key] ?? 0) + 1) <= cap }) };
+  return (action, body, { method = 'POST', type = 'application/json', ip = '203.0.113.7' } = {}) => worker.fetch(new Request('https://game.test' + action, {
+    method, headers: { 'content-type': type, 'cf-connecting-ip': ip }, body: method === 'GET' ? undefined : body, duplex: 'half'
+  }), { LIMITER }, ctx);
 }
 
 test('a player can join, start a run and finish it', async () => {
@@ -89,6 +91,42 @@ test('a long request is refused, even if it hides its size', async () => {
   const endless = new ReadableStream({ pull(controller) { sent += 500; controller.enqueue(new Uint8Array(500).fill(120)); } });
   assert.equal((await send('/api/rename', endless)).status, 413);
   assert.ok(sent < 5000, 'the server should stop reading early');
+});
+
+test('a connection that sends too much is refused before it reaches the board, and others play on', async () => {
+  const send = await newServer(2);
+  const join = (player, ip) => send('/api/rename', JSON.stringify({ player, name: 'Ana' }), { ip });
+  const id = n => ANA.slice(0, -1) + n;
+  for (const n of [1, 2]) assert.equal((await join(id(n))).status, 200);
+  const refused = await join(id(3));
+  assert.equal(refused.status, 429, 'a new player id is no way around it');
+  assert.equal(refused.headers.get('retry-after'), '60');
+  const other = await send('/api/show', JSON.stringify({ player: id(3) }), { ip: '203.0.113.8' });
+  assert.equal(other.status, 200);
+  assert.equal((await other.json()).you.name, null, 'the refused name was not saved');
+  assert.equal((await send('/beat/14/walrus', null, { method: 'GET' })).status, 200, 'challenge links still open');
+});
+
+test('IPv6 addresses from one home count as one connection', async () => {
+  const body = JSON.stringify({ player: ANA });
+  const second = async (a, b) => {
+    const send = await newServer(1);
+    await send('/api/show', body, { ip: a });
+    return (await send('/api/show', body, { ip: b })).status;
+  };
+  assert.equal(await second('2001:db8:1:2:aaaa:bbbb:cccc:dddd', '2001:db8:1:2::1'), 429);
+  assert.equal(await second('2001:db8::1', '2001:db8:0:0:5:6:7:8'), 429);
+  assert.equal(await second('2001:db8:1:2::1', '2001:db8:1:3::1'), 200);
+  assert.equal(await second('2001::4:5:6:7:8', '2001::9:5:6:7:8'), 200, 'the fourth group can come after the ::');
+});
+
+test('the live game and the previews both have a limit, counted apart', () => {
+  const text = readFileSync(require('node:path').join(__dirname, '../wrangler.jsonc'), 'utf8');
+  const config = JSON.parse(text.replace(/^\s*\/\/.*$/gm, ''));
+  const [live] = config.ratelimits, [preview] = config.previews.ratelimits;
+  assert.equal(live.name, 'LIMITER');
+  assert.deepEqual({ ...preview, namespace_id: '' }, { ...live, namespace_id: '' });
+  assert.notEqual(preview.namespace_id, live.namespace_id);
 });
 
 test('a name in any language arrives whole, even when it is split between two packets', async () => {
