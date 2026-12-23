@@ -12,10 +12,10 @@ async function newBoard() {
   const sql = { exec(query, ...values) { const rows = db.prepare(query).all(...values); return { toArray: () => rows }; } };
   const clock = { now: 1e12 };
   const board = new Board(sql, () => clock.now);
-  const play = (player, score, seconds = score * 2, twists = false) => {
+  const play = (player, score, seconds = score * 2, twists = false, day) => {
     const { run } = board.start(player);
     clock.now += seconds * 1000;
-    return board.finish(player, run, score, twists);
+    return board.finish(player, run, score, twists, day);
   };
   return { board, clock, play, reopen: () => new Board(sql, () => clock.now) };
 }
@@ -84,6 +84,31 @@ test('the twists have their own board, with the same names', async () => {
   assert.deepEqual(board.show('a').rows.map(r => [r.name, r.score]), [['Ana', 9], ['Ben', 5]]);
   play('c', 8, 16, true);
   assert.deepEqual(board.rename('c', 'Cy', true).rows.map(r => r.name), ['Cy', 'Ben'], 'a score from before the name');
+});
+
+test('each day of the daily challenge has its own board, apart from the others', async () => {
+  const { board, clock, play } = await newBoard();
+  clock.now = Date.parse('2026-12-23T12:00Z');
+  board.rename('a', 'Ana'); board.rename('b', 'Ben');
+  play('a', 20, 40, true);
+  play('a', 6, 12, true, '2026-12-23'); play('b', 8, 16, true, '2026-12-23'); play('a', 4, 8, true, '2026-12-23');
+  assert.deepEqual(board.show('a', true, '2026-12-23').rows.map(r => [r.name, r.score]), [['Ben', 8], ['Ana', 6]]);
+  assert.equal(board.show('a', true, '2026-12-23').you.score, 6);
+  assert.deepEqual(board.show('a', true).rows.map(r => [r.name, r.score]), [['Ana', 20]]);
+  assert.equal(board.show('a').rows.length, 0);
+  clock.now = Date.parse('2026-12-24T12:00Z');
+  assert.deepEqual(play('b', 3, 6, true, '2026-12-24').rows.map(r => [r.name, r.score]), [['Ben', 3]]);
+  assert.equal(board.show('a', true, '2026-12-23').rows.length, 2, 'the day before is still there');
+});
+
+test('a daily score only counts for a date that it is somewhere in the world', async () => {
+  const { clock, play } = await newBoard();
+  const at = (time, day) => { clock.now = Date.parse(time); return play('a', 1, 2, true, day).counted; };
+  assert.equal(at('2026-12-22T09:59Z', '2026-12-23'), false, 'nowhere yet');
+  assert.equal(at('2026-12-22T10:00Z', '2026-12-23'), true, 'midnight in Kiribati');
+  assert.equal(at('2026-12-24T11:59:59Z', '2026-12-23'), true, 'a run that ends after midnight counts for the day it started');
+  assert.equal(at('2026-12-24T12:00Z', '2026-12-23'), false, 'over everywhere');
+  assert.equal(at('2026-12-23T12:00Z', '2026-99-99'), false, 'no such day');
 });
 
 test('scores from before the twists stay on the original board', async () => {

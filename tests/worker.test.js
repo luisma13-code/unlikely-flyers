@@ -50,6 +50,28 @@ test('a challenge link gets the game, with the score in its preview', async () =
   assert.match(await (await open('/beat/3/elephant/original')).text(), /An elephant scored 3 in the original game/);
 });
 
+test('the daily link gets the game with its own preview', async () => {
+  const send = await newServer();
+  for (const path of ['/daily', '/Daily/']) {
+    const html = await (await send(path, null, { method: 'GET' })).text();
+    assert.match(html, /og:title" content="Can you beat the daily challenge\?"/);
+    assert.match(html, /og:url" content="https:\/\/game\.test\/daily"/);
+    assert.match(html, /<canvas id="c"/);
+  }
+  assert.equal((await send('/dailyish', null, { method: 'GET' })).status, 404);
+});
+
+test('a daily score goes to its own board, and an odd day is refused', async () => {
+  const send = await newServer(), day = new Date().toISOString().slice(0, 10);
+  const ask = (action, more) => send('/api/' + action, JSON.stringify({ player: ANA, twists: true, ...more }));
+  await ask('rename', { name: 'Ana', day });
+  const { run } = await (await ask('start')).json();
+  assert.equal((await (await ask('finish', { run, score: 1, day })).json()).counted, true);
+  assert.equal((await (await ask('show', { day })).json()).total, 1);
+  assert.equal((await (await ask('show')).json()).total, 0);
+  for (const odd of ['', 'today', '2026-1-1', 20261223, null, [day]]) assert.equal((await ask('show', { day: odd })).status, 400, JSON.stringify(odd));
+});
+
 test('a challenge link still works with capitals or a slash at the end', async () => {
   const send = await newServer();
   for (const path of ['/beat/14/walrus/', '/Beat/14/Walrus']) {

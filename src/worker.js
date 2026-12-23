@@ -11,20 +11,22 @@ export class Leaderboard extends DurableObject {
     this.board = new Board(ctx.storage.sql);
   }
   // `twists` is true for the game with fun twists. A page from before they existed doesn't send it, and gets the original board.
+  // `day` is only there in the daily challenge, which has a board for each day.
   start({ player }) { return this.board.start(player); }
-  finish({ player, run, score, twists }) { return this.board.finish(player, String(run), score, twists === true); }
-  rename({ player, name, twists }) { return this.board.rename(player, name, twists === true); }
-  show({ player, twists }) { return this.board.show(player, twists === true); }
+  finish({ player, run, score, twists, day }) { return this.board.finish(player, String(run), score, twists === true, day); }
+  rename({ player, name, twists, day }) { return this.board.rename(player, name, twists === true, day); }
+  show({ player, twists, day }) { return this.board.show(player, twists === true, day); }
 }
 
 const ACTIONS = { '/api/start': 'start', '/api/finish': 'finish', '/api/rename': 'rename', '/api/show': 'show' };
 const LIMIT = 1000;                                               // bytes in a request; the game sends about 150
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const DAY = /^\d{4}-\d\d-\d\d$/;
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname.toLowerCase().startsWith('/beat/')) {
+    if (/^\/(beat\/|daily\/?$)/i.test(url.pathname)) {
       const html = challengePage(page, url);
       if (!html) return Response.redirect(url.origin + '/', 302);       // a mistyped link still gets you a game
       return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
@@ -37,13 +39,15 @@ export default {
     const text = await readUpTo(LIMIT, request.body);
     if (text === null) return new Response('Too long', { status: 413 });
     const body = parse(text);
-    if (typeof body?.player !== 'string' || !ID.test(body.player)) return new Response('Bad request', { status: 400 });
+    if (typeof body?.player !== 'string' || !ID.test(body.player) || !isDay(body.day)) return new Response('Bad request', { status: 400 });
 
     const leaderboard = ctx.exports.Leaderboard.getByName('main');
     return Response.json(await leaderboard[ACTIONS[url.pathname]](body), { headers: { 'cache-control': 'no-store' } });
   }
 };
 
+// Every request but the daily challenge's leaves the day out.
+function isDay(day) { return day === undefined || (typeof day === 'string' && DAY.test(day)); }
 // Counts the bytes as they arrive, since a request doesn't have to say how long it is. Gives null if there are too many.
 async function readUpTo(limit, stream) {
   const decoder = new TextDecoder();

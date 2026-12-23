@@ -293,7 +293,7 @@ test('a broken challenge link is a normal game', () => {
 });
 
 test('with every twist flagged off, a challenge from the twists game is a normal game', () => {
-  const none = { quirks: false, snacks: false };
+  const none = { quirks: false, snacks: false, daily: false };
   assert.equal(openLink('/beat/5/pig', {}, none).G.twists, false);
   assert.equal(openLink('/beat/5/pig', {}, none).run('challenge'), null);
   assert.equal(openLink('/beat/5/pig/original', {}, none).run('challenge').score, 5);
@@ -505,10 +505,10 @@ test('without twists nothing sways, blows, splats or tempts, and nothing is anno
 });
 
 test('every twist is on for everyone, unless its hidden flag is off', () => {
-  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true });
+  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true, daily: true });
   for (const quirks of [true, false]) for (const snacks of [true, false]) {
     const game = loadGame({}, undefined, { quirks, snacks });
-    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks });
+    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks, daily: true });
     game.run('G.world = 4; press()');
     const label = JSON.stringify({ quirks, snacks });
     assert.equal(game.run("rule('gravity')"), quirks ? 900 : undefined, label);
@@ -523,7 +523,7 @@ test('every twist is on for everyone, unless its hidden flag is off', () => {
 });
 
 test('with every flag off, only the original game is left, and no switch', () => {
-  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false });
+  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false, daily: false });
   assert.equal(game.G.twists, false);
   assert.equal(game.G.best, 12);
   assert.equal(game.elements.gear.hidden, true);
@@ -569,6 +569,155 @@ test('a run counts for the game it was played in, even if the setting changes be
   const [, news] = game.sent.find(([action]) => action === 'finish');
   assert.equal(news.twists, true);
   assert.equal(game.sent.findLast(([action]) => action === 'show')[1].twists, false);
+});
+
+// Opens the daily challenge on a given day. `width` is the screen's, in pixels.
+function openDaily(day, { width = 390, saved = {}, server, link = true } = {}) {
+  address = link ? '/daily' : '/';
+  try {
+    const game = loadGame(saved, server);
+    game.setDay = next => game.run(`today = () => '${next}'`);
+    game.setDay(day);
+    game.run(`$('c').clientWidth = ${width}; resize()`);
+    if (link) game.run('takeDaily(); ui()'); else game.elements.daily.react.click({ currentTarget: game.elements.daily });
+    return game;
+  } finally { address = '/'; }
+}
+// Plays a run with a bot that never crashes, and writes down everything that depends on luck, with the time it happened.
+function diary(game, rate = 120) {
+  game.run(`var log = [], met = new Set(); hits = () => false; press()`);
+  return JSON.parse(game.run(`{
+    const began = G.t, at = () => Math.round((G.t - began) * 20) / 20;
+    let gust = null, mud = 0;
+    while (G.t - began < 100) {
+      const next = G.pillars.find(p => p.x + PILLAR_W + 25 > flyerX());
+      if (G.y > next.bottom - 38 && G.vy > -100) flap();
+      step(1 / ${rate});
+      for (const p of G.pillars) if (p.passed && !met.has(p)) { met.add(p); log.push(['gap', WORLDS[p.world].name, Math.round(p.top)]); }
+      for (const s of G.snacks) if (s.x < flyerX() + 100 && !met.has(s)) { met.add(s); log.push(['snack', Math.round(s.y)]); }
+      if (G.gust && G.gust !== gust) log.push(['gust', G.gust.way, Math.round(G.gust.age * 5)]);
+      gust = G.gust;
+      const last = G.mud.at(-1);
+      if (last && !met.has(last)) { met.add(last); log.push(['mud', Math.round(last.y / 5)]); }
+    }
+    JSON.stringify(log);
+  }`));
+}
+
+test('the daily challenge is the same run for everyone, on any screen and at any moment', () => {
+  // Five days in a row, so that every world gets its turn to be the first.
+  for (const day of ['2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27']) {
+    const first = diary(openDaily(day));
+    for (const kind of ['gap', 'snack', 'gust', 'mud']) assert.ok(first.some(([what]) => what === kind), `no ${kind} on ${day}`);
+    const wide = openDaily(day, { width: 1900 });
+    wait(wide, 7.3);                                                // a while on the title screen
+    // Something can happen a hair earlier or later on another screen, so compare each kind on its own.
+    const only = (log, kind) => log.filter(([what]) => what === kind);
+    const again = diary(wide);
+    for (const kind of ['gap', 'snack', 'gust', 'mud']) {
+      const [a, b] = [only(first, kind), only(again, kind)], n = Math.min(a.length, b.length);
+      assert.ok(Math.abs(a.length - b.length) <= 1);
+      assert.deepEqual(a.slice(0, n), b.slice(0, n), `${kind} on ${day}`);
+    }
+  }
+});
+
+test('trying again gives the same run, and another day gives another', () => {
+  const course = game => game.run('JSON.stringify([G.world, G.pillars.map(p => [p.mid, p.seed])])');
+  const game = openDaily('2026-12-23');
+  const extend = () => game.run('for (let i = 0; i < 20; i++) addPillar(G.pillars.at(-1).x + SPACING)');
+  game.run('press()'); extend();
+  const first = course(game);
+  game.run('G.y = SEA; step(STEP)'); wait(game, 1);
+  game.run('press()'); extend();
+  assert.equal(course(game), first);
+  game.setDay('2026-12-24');
+  game.run('G.y = SEA; step(STEP)'); wait(game, 1);
+  game.run('press()'); extend();
+  assert.equal(game.G.daily, '2026-12-24', 'past midnight, the next run is the new day');
+  assert.notEqual(course(game), first);
+});
+
+test('every daily challenge can be beaten: a simple bot clears 60 obstacles, 30 days in a row', () => {
+  for (let i = 1; i <= 30; i++) {
+    const game = openDaily(`2027-01-${String(i).padStart(2, '0')}`);
+    game.run('press()');
+    playUntil(game, 60);
+    assert.equal(game.G.score, 60, `crashed on day ${i}`);
+  }
+});
+
+test('the daily challenge keeps its own best score for the day, and leaves the others alone', () => {
+  const saved = { 'unlikely-flyers-twists-best': '40' };
+  const game = openDaily('2026-12-23', { saved, link: false });
+  assert.equal(game.G.best, 0);
+  assert.equal(game.elements.day.hidden, false);
+  assert.match(game.elements.day.textContent, /December 23/);
+  game.run('press(); G.score = 6; G.y = SEA; step(STEP)');
+  assert.equal(game.G.best, 6);
+  assert.equal(game.elements['best-says'].textContent, 'Best today');
+  assert.equal(openDaily('2026-12-23', { saved }).G.best, 6);
+  assert.equal(openDaily('2026-12-24', { saved }).G.best, 0, 'a new day starts from nothing');
+  game.elements.swap.react.click({ currentTarget: game.elements.swap });
+  assert.deepEqual([game.G.mode, game.G.daily, game.G.best], ['ready', null, 40]);
+  assert.equal(saved['unlikely-flyers-twists-best'], '40');
+});
+
+test('the daily link opens the challenge without changing the setting, and leaving it brings back the own game', () => {
+  const saved = { 'unlikely-flyers-twists': 'off', 'happy-walrus-best': '12' };
+  address = '/daily';
+  const game = loadGame(saved);
+  address = '/';
+  assert.ok(game.G.daily);
+  assert.equal(game.G.twists, true);
+  game.elements.daily.react.click({ currentTarget: game.elements.daily });
+  assert.deepEqual([game.G.daily, game.G.twists, game.G.best], [null, false, 12]);
+  assert.equal(game.run('location').pathname, '/');
+  assert.equal(saved['unlikely-flyers-twists'], 'off');
+  assert.equal(game.elements.daily.hidden, true, 'it is one of the twists');
+});
+
+test('turning the twists off leaves the daily challenge', () => {
+  const game = openDaily('2026-12-23');
+  game.elements.twists.react.click();
+  assert.deepEqual([game.G.daily, game.G.twists], [null, false]);
+});
+
+test('a dare waits while you play the daily challenge', () => {
+  const game = openLink('/beat/5/pig', {});
+  const swap = () => game.elements.daily.react.click({ currentTarget: game.elements.daily });
+  swap();
+  game.run('press(); G.score = 9; ui()');
+  assert.equal(game.elements.target.hidden, true, 'the scores do not compare');
+  game.run('G.y = SEA; step(STEP)');
+  swap();
+  assert.equal(game.elements.dare.hidden, false);
+  assert.equal(game.WORLDS[game.G.world].name, 'Farm');
+});
+
+test('sharing the daily challenge names the day and links to the challenge', () => {
+  const game = openDaily('2026-12-23');
+  game.run('press(); G.score = 7; G.y = SEA; step(STEP)');
+  assert.match(game.run('dareText()'), /7.*daily challenge for December 23/);
+  assert.equal(game.run('dareLink()'), 'https://game.test/daily');
+});
+
+test('a daily run is sent to the board of the day it started', async () => {
+  const table = { total: 0, rows: [], you: { name: null, score: 0 } };
+  const game = openDaily('2026-12-23', { server: action => action === 'start' ? { run: 'ticket' } : table });
+  game.run('press(); G.score = 3');
+  game.setDay('2026-12-24');
+  game.run('G.y = SEA; step(STEP)');
+  await replies();
+  const [, news] = game.sent.findLast(([action]) => action === 'finish');
+  assert.deepEqual(news, { player: 'made-up-id', twists: true, day: '2026-12-23', run: 'ticket', score: 3 });
+});
+
+test('with its flag off there is no daily challenge, not even from a link', () => {
+  const game = openLink('/daily', {}, { daily: false });
+  assert.equal(game.G.daily, null);
+  assert.equal(game.elements.daily.hidden, true);
+  assert.equal(game.elements['help-daily'].hidden, true);
 });
 
 test('the link preview picture is where the page says it is', () => {

@@ -12,6 +12,8 @@ Tap, click or press space to flap. `P` pauses and `M` mutes.
 
 Each world has a twist: gusts in the Arctic, a heavy elephant, mud on the screen at the farm, moving vines in the jungle and low gravity in space. There are also snacks: each one gives 2 bonus points and makes you rounder and heavier, up to five levels. Every 3 gaps without a snack slim you down by one. Turn all of this off in the settings to play the original game.
 
+The daily challenge gives everyone the same run for one day, with a leaderboard that starts empty every morning. Try as often as you like: your best score counts.
+
 To play from your own copy, open `public/index.html` in any modern browser. The leaderboard needs a server, so it stays hidden there.
 
 ## How it is built
@@ -21,9 +23,21 @@ The game is `public/index.html`: HTML and CSS for the page, and plain JavaScript
 - **Tuning:** gravity, speed and gap size are constants at the top of the script.
 - **Worlds:** each entry in the `WORLDS` list has its own scenery, obstacle, animal, snack and twist. Add an entry to add a world.
 - **Twists:** a world's `twist` lists only what is different there, such as `gravity: 900`. The game asks `rule('gravity')` as it runs and uses the usual number when there is no answer, which is always the case with twists off.
-- **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules and `snacks` for snacks and the chonk meter. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
+- **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules, `snacks` for snacks and the chonk meter, and `daily` for the daily challenge. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
 - **Snacks:** a snack appears between some obstacles, always off the direct line, so it's a choice. Eating raises `G.chonk`, and size, hit area and weight all follow from that one number.
 - **Leaderboard:** the only part that needs a server. See below.
+
+## Daily challenge
+
+The day is the player's own calendar date, so a new challenge starts at midnight wherever they are. Nothing about it is stored or sent: the date itself makes the run.
+
+- **Same luck for everyone:** a computer's random numbers can come from a starting value, called a seed, and the same seed always gives the same numbers. A normal game uses `Math.random()`, which can't be repeated. The daily challenge uses `seeded()` with the date as the seed. Obstacles, snacks, wind and mud all take their numbers from `luck`, so anything new that is random and changes how a run plays must do that too. What only looks nice, such as splashes, can keep using `Math.random()`.
+- **Same timing for everyone:** the first obstacle is equally far away on every screen, and moving vines start from the same place.
+- **First world:** it moves on by one each day.
+- **Leaderboard:** the server only takes a score for a date that it is somewhere in the world at that moment.
+- **Sharing:** the score card shares `/daily`, which opens the challenge of the day it is opened.
+
+Changing the tuning, the worlds or the order in which numbers are taken from `luck` also changes that day's run, so scores from before and after such an update don't compare.
 
 ## Challenges
 
@@ -35,7 +49,7 @@ A new animal needs a line in `BRAGS` in `public/index.html` and in `WHO` in `src
 
 ## Leaderboard
 
-Each browser makes up a secret id and keeps it, so there are no accounts or passwords. The id, the name a player types and their best scores are all that is stored. The game with twists and the original have separate boards.
+Each browser makes up a secret id and keeps it, so there are no accounts or passwords. The id, the name a player types and their best scores are all that is stored. The game with twists and the original have separate boards, and so does each day of the daily challenge.
 
 1. When a run starts, the game asks the server for a ticket, and the server notes the time.
 2. When the run ends, the game sends the ticket and the score.
