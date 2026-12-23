@@ -133,7 +133,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
     <div class="card" id="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
       <h2 id="settings-title">Settings</h2>
       <button id="twists" role="switch" aria-checked="true" aria-describedby="twists-help">Fun twists<i></i></button>
-      <p id="twists-help"><span id="help-quirks">Every world has its own rule, like low gravity in space. </span><span id="help-snacks">Snacks give 2 points but make you rounder and heavier. </span><span id="help-ghosts">Flags show where the best runs of other players ended. </span>Turn this off to play the original game, which has its own scores.</p>
+      <p id="twists-help"><span id="help-quirks">Every world has its own rule, like low gravity in space. </span><span id="help-snacks">Snacks give 2 points but make you rounder and heavier. </span><span id="help-ghosts">Flags show where your best run and other players' ended. </span>Turn this off to play the original game, which has its own scores.</p>
       <button id="done" class="close">Close</button>
     </div>
   </section>
@@ -151,7 +151,7 @@ const SPEED = 175, GAP = 172;                                     // the same al
 const TWISTS = {
   quirks: true,                                                   // each world's own rule, such as wind or low gravity
   snacks: true,                                                   // snacks, their bonus points and the chonk meter
-  ghosts: true                                                    // flags where other players' best runs ended
+  ghosts: true                                                    // flags where your best run and other players' ended
 };
 // Each world's own rule is in its WORLDS entry, and these say how the moving ones behave.
 const GUST_WARNING = .6, GUST_BLOWS = 1.4;                        // seconds you see the wind before it pushes, and seconds it pushes
@@ -179,7 +179,7 @@ const store = {
 const ownSetting = () => Object.values(TWISTS).includes(true) && store.get('unlikely-flyers-twists') !== 'off';       // the player's switch
 const G = {
   W: 360, mode: 'ready', paused: false, t: 0, scroll: 0, score: 0,
-  twists: ownSetting(), best: 0,
+  twists: ownSetting(), best: 0, bestGaps: 0,                      // your best score, and how far that run got
   y: 300, vy: 0, rot: 0, wing: 0, intro: 0, shake: 0, overAt: 0, grow: 1,
   world: 0,                                                       // index into WORLDS, for the animal in play
   gaps: 0,                                                        // how far this run got; with snacks, that is less than the score
@@ -188,7 +188,7 @@ const G = {
   gust: null, mud: [], mudIn: 0, says: '', sayNext: '', sayUntil: 0                // for the twists
 };
 const bestKey = () => G.twists ? 'unlikely-flyers-twists-best' : 'happy-walrus-best';     // the first name of the game lives on here
-const loadBest = () => { G.best = Number(store.get(bestKey())) || 0; };
+const loadBest = () => { G.best = Number(store.get(bestKey())) || 0; G.bestGaps = Number(store.get(bestKey() + '-gaps')) || 0; };
 loadBest();
 // Is this twist in play? Both its flag and the player's switch must be on.
 const twist = name => G.twists && TWISTS[name];
@@ -284,7 +284,7 @@ function land() {
   G.mode = 'over'; G.gust = null; G.y = SEA - 12; G.overAt = G.t; G.intro = 1;
   sound[w.landing](); burst(26, SEA, -470, w.spray);
   G.record = G.score > G.best;
-  if (G.record) { G.best = G.score; store.set(bestKey(), G.best); }
+  if (G.record) { G.best = G.score; G.bestGaps = G.gaps; store.set(bestKey(), G.best); store.set(bestKey() + '-gaps', G.bestGaps); }
   if (G.score) send(board(), { run, score: G.score, gaps: G.gaps });
   ui();
 }
@@ -945,22 +945,30 @@ function drawSnack({ x, y, world }) {
 }
 // Whose best run ended at this obstacle? The leaderboard comes with how far each player on it got.
 const fallen = p => (board().table?.rows ?? []).filter(r => !r.you && r.gaps === p.before).map(r => r.name);
-// A flag in the ground just before that obstacle. If several players crashed there, it names the best and counts the rest.
+// How far your own best run got. The leaderboard knows it for a best from before this browser kept it.
+const ownBest = () => G.bestGaps || board().table?.rows.find(r => r.you)?.gaps;
+// A pole in the ground just before the obstacle, with a yellow flag for other players and a red one above it for your own best.
+// If several players crashed there, it names the best and counts the rest.
 function flag(p) {
-  const [name, ...others] = fallen(p);
-  if (!name) return;
-  const text = others.length ? `${name} +${others.length}` : name;
+  const [name, ...others] = fallen(p), own = ownBest() === p.before;
+  if (!name && !own) return;
   ctx.save(); ctx.translate(p.x - 22, SEA + (1 - G.grow) ** 3 * 200); ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-  ctx.font = '19px "Titan One", "Arial Rounded MT Bold", sans-serif';
-  const wide = clamp(ctx.measureText(text).width, 82, 128), long = wide + 24, wave = Math.sin(G.t * 4 + p.seed * 6) * 3;
-  shape('#fff9ec', () => ctx.roundRect(-3, -106, 6, 130, 3), 2.5);
-  shape('#ffd23f', () => {
-    ctx.moveTo(-3, -100); ctx.quadraticCurveTo(-long / 2, -100 + wave, -long, -100); ctx.lineTo(-long + 9, -78); ctx.lineTo(-long, -56);
-    ctx.quadraticCurveTo(-long / 2, -56 + wave, -3, -56); ctx.closePath();
-  }, 3);
-  ctx.fillStyle = INK; ctx.fillText(text, -wide / 2 - 9, -78 + wave / 2, wide);     // a long name is squeezed to fit
-  ctx.font = '800 13px Nunito, "Trebuchet MS", sans-serif'; ctx.fillText('crashed here', -wide / 2 - 9, -63 + wave / 2, wide);
+  const tall = name && own ? 143 : 106;
+  shape('#fff9ec', () => ctx.roundRect(-3, -tall, 6, tall + 24, 3), 2.5);
+  if (name) banner(-100, 44, '#ffd23f', INK, others.length ? `${name} +${others.length}` : name, 'crashed here', p.seed);
+  if (own) banner(6 - tall, 32, '#e2412e', '#fff', 'Your best', '', p.seed);
   ctx.restore();
+}
+// One flag on the pole, hanging down from `y`.
+function banner(y, high, fill, ink, text, small, seed) {
+  ctx.font = '19px "Titan One", "Arial Rounded MT Bold", sans-serif';
+  const wide = clamp(ctx.measureText(text).width, 82, 128), long = wide + 24, wave = Math.sin(G.t * 4 + seed * 6) * 3, low = y + high;
+  shape(fill, () => {
+    ctx.moveTo(-3, y); ctx.quadraticCurveTo(-long / 2, y + wave, -long, y); ctx.lineTo(-long + 9, y + high / 2); ctx.lineTo(-long, low);
+    ctx.quadraticCurveTo(-long / 2, low + wave, -3, low); ctx.closePath();
+  }, 3);
+  ctx.fillStyle = ink; ctx.fillText(text, -wide / 2 - 9, y + 22 + wave / 2, wide);      // a long name is squeezed to fit
+  if (small) { ctx.font = '800 13px Nunito, "Trebuchet MS", sans-serif'; ctx.fillText(small, -wide / 2 - 9, y + 37 + wave / 2, wide); }
 }
 // The points float up from where the snack was.
 function pop({ x, y, age }) {
