@@ -12,8 +12,12 @@ const SHOWN = 10;
 
 // Two boards. The original game's scores sit next to the names, where they have been since the first version.
 // The fun twists came later and have a table of their own. Both use the same names.
-const ORIGINAL = 'SELECT id, name, score, at FROM players';
-const TWISTS = 'SELECT p.id, p.name, t.score, t.at FROM twist_scores t JOIN players p ON p.id = t.player';
+const ORIGINAL = 'SELECT id, name, score, at, NULL AS gaps FROM players';
+const TWISTS = 'SELECT p.id, p.name, t.score, t.at, t.gaps FROM twist_scores t JOIN players p ON p.id = t.player';
+
+// With twists, a best score also keeps how many gaps that run cleared, so the game can plant a flag where it ended.
+// Before snacks went live, every point was a gap, so older scores say it themselves. A few in between never will.
+const SNACKS_LIVE = Date.parse('2026-12-23T02:41:00Z');
 
 export class Board {
   constructor(sql, clock = Date.now) {
@@ -22,6 +26,10 @@ export class Board {
     sql.exec(`CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, name TEXT, score INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)`);
     sql.exec(`CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, player TEXT NOT NULL, started INTEGER NOT NULL)`);
     sql.exec(`CREATE TABLE IF NOT EXISTS twist_scores (player TEXT PRIMARY KEY, score INTEGER NOT NULL, at INTEGER NOT NULL)`);
+    if (!sql.exec('PRAGMA table_info(twist_scores)').toArray().some(column => column.name === 'gaps')) {
+      sql.exec('ALTER TABLE twist_scores ADD COLUMN gaps INTEGER');
+      sql.exec('UPDATE twist_scores SET gaps = score WHERE at < ?', SNACKS_LIVE);
+    }
     // Names from before a word was blocked come off the board. The score stays, and counts again under a new name.
     for (const { id, name } of sql.exec('SELECT id, name FROM players WHERE name IS NOT NULL').toArray()) {
       if (!isAllowed(name)) sql.exec('UPDATE players SET name = NULL WHERE id = ?', id);
@@ -37,15 +45,21 @@ export class Board {
   }
 
   // A run ends: the score counts if its ticket is real and enough time has passed to earn it.
-  finish(player, run, score, twists) {
+  // `gaps` only places a flag. One that can't be right, or is missing, leaves the score without a flag.
+  finish(player, run, score, twists, gaps) {
     const now = this.clock();
     const [ticket] = this.sql.exec('DELETE FROM runs WHERE id = ? AND player = ? RETURNING started', run, player).toArray();
     const counted = !!ticket && Number.isInteger(score) && score > 0 &&
       now - ticket.started < RUN_LASTS && (now - ticket.started) / 1000 + GRACE >= score * secondsPerPoint(twists);
     if (counted) {
-      const [table, id] = twists ? ['twist_scores', 'player'] : ['players', 'id'];
-      this.sql.exec(`INSERT INTO ${table} (${id}, score, at) VALUES (?, ?, ?)
-        ON CONFLICT (${id}) DO UPDATE SET score = excluded.score, at = excluded.at WHERE excluded.score > score`, player, score, now);
+      if (twists) {
+        const reached = Number.isInteger(gaps) && gaps > 0 && gaps <= score ? gaps : null;
+        this.sql.exec(`INSERT INTO twist_scores (player, score, at, gaps) VALUES (?, ?, ?, ?)
+          ON CONFLICT (player) DO UPDATE SET score = excluded.score, at = excluded.at, gaps = excluded.gaps WHERE excluded.score > score`, player, score, now, reached);
+      } else {
+        this.sql.exec(`INSERT INTO players (id, score, at) VALUES (?, ?, ?)
+          ON CONFLICT (id) DO UPDATE SET score = excluded.score, at = excluded.at WHERE excluded.score > score`, player, score, now);
+      }
     }
     return { counted, ...this.show(player, twists) };
   }
@@ -64,7 +78,7 @@ export class Board {
   show(player, twists) {
     const rows = this.sql.exec(`
       WITH ranked AS (
-        SELECT id, name, score, ROW_NUMBER() OVER (ORDER BY score DESC, at, id) AS rank, COUNT(*) OVER () AS total
+        SELECT id, name, score, gaps, ROW_NUMBER() OVER (ORDER BY score DESC, at, id) AS rank, COUNT(*) OVER () AS total
         FROM (${twists ? TWISTS : ORIGINAL}) WHERE name IS NOT NULL AND score > 0
       ), mine AS (SELECT rank FROM ranked WHERE id = ?1)
       SELECT * FROM ranked WHERE rank <= ?2 OR rank IN (SELECT rank FROM mine UNION SELECT rank - 1 FROM mine) ORDER BY rank`,
@@ -73,7 +87,7 @@ export class Board {
     const [mine] = this.sql.exec(twists ? 'SELECT score FROM twist_scores WHERE player = ?' : 'SELECT score FROM players WHERE id = ?', player).toArray();
     return {
       total: rows[0]?.total ?? 0,
-      rows: rows.map(({ id, name, score, rank }) => ({ rank, name, score, you: id === player })),
+      rows: rows.map(({ id, name, score, rank, gaps }) => ({ rank, name, score, you: id === player, ...(twists && { gaps }) })),
       you: { name: me?.name ?? null, score: mine?.score ?? 0 }
     };
   }

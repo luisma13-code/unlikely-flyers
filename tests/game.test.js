@@ -293,7 +293,7 @@ test('a broken challenge link is a normal game', () => {
 });
 
 test('with every twist flagged off, a challenge from the twists game is a normal game', () => {
-  const none = { quirks: false, snacks: false };
+  const none = { quirks: false, snacks: false, ghosts: false };
   assert.equal(openLink('/beat/5/pig', {}, none).G.twists, false);
   assert.equal(openLink('/beat/5/pig', {}, none).run('challenge'), null);
   assert.equal(openLink('/beat/5/pig/original', {}, none).run('challenge').score, 5);
@@ -505,10 +505,10 @@ test('without twists nothing sways, blows, splats or tempts, and nothing is anno
 });
 
 test('every twist is on for everyone, unless its hidden flag is off', () => {
-  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true });
+  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true, ghosts: true });
   for (const quirks of [true, false]) for (const snacks of [true, false]) {
     const game = loadGame({}, undefined, { quirks, snacks });
-    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks });
+    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks, ghosts: true });
     game.run('G.world = 4; press()');
     const label = JSON.stringify({ quirks, snacks });
     assert.equal(game.run("rule('gravity')"), quirks ? 900 : undefined, label);
@@ -523,7 +523,7 @@ test('every twist is on for everyone, unless its hidden flag is off', () => {
 });
 
 test('with every flag off, only the original game is left, and no switch', () => {
-  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false });
+  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false, ghosts: false });
   assert.equal(game.G.twists, false);
   assert.equal(game.G.best, 12);
   assert.equal(game.elements.gear.hidden, true);
@@ -589,8 +589,51 @@ test('a finished run is sent to the leaderboard with its ticket, and the card sa
   await replies();
   const [action, news] = game.sent.at(-1);
   assert.equal(action, 'finish');
-  assert.deepEqual({ ...news }, { player: 'made-up-id', twists: true, run: 'ticket', score: game.G.score });
+  assert.deepEqual({ ...news }, { player: 'made-up-id', twists: true, run: 'ticket', score: game.G.score, gaps: game.G.gaps });
   assert.equal(game.elements.standing.textContent, "You're 2nd, 7 behind Ana");
+});
+
+// The names on the flags at the obstacles now in the game, by how many gaps come before each.
+const flags = game => game.run(`Object.fromEntries(G.pillars.map(p => [p.before, fallen(p).join()]).filter(([, names]) => names))`);
+const crowd = { total: 5, you: { name: 'Me', score: 9 }, rows: [
+  { rank: 1, name: 'Me', score: 9, you: true, gaps: 1 }, { rank: 2, name: 'Ana', score: 5, you: false, gaps: 3 },
+  { rank: 3, name: 'Ben', score: 4, you: false, gaps: 3 }, { rank: 4, name: 'Cy', score: 4, you: false, gaps: null }, { rank: 5, name: 'Di', score: 2, you: false, gaps: 2 }
+] };
+
+test('a flag stands at the obstacle where each other player crashed, in every world', async () => {
+  for (const [i, world] of loadGame().WORLDS.entries()) {
+    const game = loadGame({}, () => crowd);
+    await replies();
+    game.run(`G.world = ${i}; press()`);
+    const seen = {};
+    for (let n = 1; n <= 4; n++) { playUntil(game, n); Object.assign(seen, flags(game)); game.run('draw()'); }
+    assert.deepEqual(seen, { 2: 'Di', 3: 'Ana,Ben' }, world.name);
+    // Ana cleared 3 gaps, so after 3 gaps the flagged obstacle is the next one.
+    playUntil(game, 3);
+    assert.equal(game.run('G.pillars.find(p => p.before === 3).passed'), game.G.gaps > 3, world.name);
+  }
+});
+
+test('gaps are counted apart from snack points', () => {
+  const game = loadGame();
+  game.run('press()');
+  playUntil(game, 1);
+  feed(game);
+  assert.deepEqual([game.G.gaps, game.G.score], [1, 3]);
+  game.run('start(true)');
+  assert.equal(game.G.gaps, 0);
+});
+
+test('no flags in the original game, with the flag off, or offline', async () => {
+  for (const [saved, server, on] of [[{ 'unlikely-flyers-twists': 'off' }, () => crowd, true], [{}, () => crowd, false], [{}, null, true]]) {
+    const game = loadGame(saved, server, { ghosts: on });
+    await replies();
+    game.run('press(); let planted = 0; const plant = flag; flag = p => { if (fallen(p).length) planted++; plant(p); }');
+    playUntil(game, 2);
+    game.run('draw()');
+    assert.equal(game.run('planted'), 0);
+    assert.equal(game.elements['help-ghosts'].hidden, !on);
+  }
 });
 
 test('without a connection the game plays as normal and hides the leaderboard', async () => {
