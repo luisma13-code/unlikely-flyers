@@ -692,3 +692,31 @@ test('nothing behind the open leaderboard can be reached', async () => {
   game.run('closeSheet()');
   assert.deepEqual(behind(), [false, false, false]);
 });
+
+// Writes down the name of every sound the game plays, in place of playing it.
+const listen = game => game.run(`globalThis.heard = []; for (const name in sound) if (typeof sound[name] === 'function' && name !== 'wake') sound[name] = () => heard.push(name); heard`);
+// Plays one world without touching anything, and returns the sounds.
+function soundsOf(world, seconds, saved) {
+  const game = loadGame(saved), heard = listen(game);
+  game.run(`G.world = ${world}; press(); G.pillars = []; addPillar(G.W + 130); hits = () => false`);
+  for (let i = 0; i < seconds * 4; i++) { game.run('G.y = 300; G.vy = 0; G.snacks = []'); wait(game, .25); }
+  return [...heard];
+}
+
+test('every world effect has its own sound, and the original game has none of them', () => {
+  const { WORLDS } = loadGame(), effects = { Arctic: 'gust', Savanna: 'heavyFlap', Farm: 'mud', Jungle: 'creak', Space: 'floatyFlap' };
+  for (const [i, world] of WORLDS.entries()) {
+    const own = effects[world.name], others = Object.values(effects).filter(name => name !== own);
+    const heard = soundsOf(i, 12);
+    assert.ok(heard.includes(own), `${world.name} should play ${own}`);
+    assert.ok(!heard.some(name => others.includes(name)), `${world.name} should not play another world's sound`);
+    const original = soundsOf(i, 12, { 'unlikely-flyers-twists': 'off' });
+    assert.equal(original[0], 'flap');
+    assert.ok(!original.some(name => name === own || others.includes(name)), `${world.name} in the original game has no effects`);
+  }
+});
+
+test('the vines creak now and then, not all the time', () => {
+  const { WORLDS } = loadGame(), creaks = soundsOf(WORLDS.findIndex(w => w.name === 'Jungle'), 14).filter(name => name === 'creak').length;
+  assert.ok(creaks >= 1 && creaks <= 10, `${creaks} creaks in 14 seconds`);
+});
