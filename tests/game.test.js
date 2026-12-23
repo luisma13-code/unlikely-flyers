@@ -269,12 +269,30 @@ test('snacks are a detour, never follow each other directly, and stay clear of t
   assert.ok(snacks.length > 100);
   for (const [i, s] of snacks.entries()) {
     const next = pillars.findIndex(p => p.x > s.x), line = (pillars[next - 1].mid + pillars[next].mid) / 2;
-    assert.ok(Math.abs(s.y - line) > game.run('HIT_RY * (1 + TALLER * CHONK_MAX) + SNACK_R'), 'out of the way of the straight line');
+    const off = Math.abs(s.y - line);
+    assert.ok(off > 109.9 && off < 140.1, `${off} from the straight line`);
     assert.ok(s.y >= 60 && s.y <= game.run('SEA') - 60);
     assert.equal(s.world, pillars[next].world);
     assert.ok(!i || s.x - snacks[i - 1].x > 500);
     assert.ok(seams.every(c => Math.abs(c.x - s.x) > 100));
   }
+});
+
+test('snacks are rarely eaten by accident', () => {
+  let eaten = 0, passed = 0;
+  for (let i = 0; i < 10; i++) {
+    const game = loadGame();
+    game.run('press(); var ate = 0, eatIt = eat; eat = s => { ate++; eatIt(s); }; var seen = new Set()');
+    game.run(`while (G.mode === 'play' && G.made < 100) {
+      const next = G.pillars.find(p => p.x + PILLAR_W + 25 > flyerX());
+      for (const s of G.snacks) if (s.x < flyerX() + 60) seen.add(s);
+      if (G.y > next.bottom - 38 && G.vy > (G.y > next.bottom + 20 ? -250 : -100)) flap();
+      step(STEP);
+    }`);
+    eaten += game.run('ate'); passed += game.run('seen.size');
+  }
+  assert.ok(passed > 200);
+  assert.ok(eaten / passed < .15, `${eaten} of ${passed} eaten by a bot that ignores them`);
 });
 
 test('a new run starts slim, and so does the title after changing the setting', () => {

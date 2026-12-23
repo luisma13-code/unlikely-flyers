@@ -147,6 +147,7 @@ const MUD_R = 62, MUD_LASTS = 2.4;                                // smaller tha
 
 // Snacks, the same in every world. The most points a gap can bring is also in src/board.js, which checks the scores.
 const SNACK_POINTS = 2, SNACK_R = 16, SNACK_CHANCE = .7;           // the chance after each gap, but never twice in a row
+const SNACK_NEAR = 110, SNACK_FAR = 140;                          // how far off the direct path a snack sits; closer is easier
 const CHONK_MAX = 5, SLIM_AFTER = 3;                              // the fullest you can get, and gaps without a snack to lose one level
 const WIDER = .07, TALLER = .09, HEAVIER = .05;                   // what each level adds to the animal's size and to gravity
 
@@ -199,8 +200,9 @@ function addPillar(x) {
 }
 // Halfway between two obstacles, and always off the straight line between their gaps: a snack is a detour you choose.
 function addSnack(x, line, world) {
-  const off = (60 + Math.random() * 35) * (Math.random() < .5 ? -1 : 1);
-  G.snacks.push({ x, y: clamp(line + off, 60, SEA - 60), world });
+  const off = SNACK_NEAR + Math.random() * (SNACK_FAR - SNACK_NEAR), sky = line - off, ground = line + off;
+  const y = sky < 60 ? ground : ground > SEA - 60 ? sky : Math.random() < .5 ? sky : ground;      // there is always room on one side
+  G.snacks.push({ x, y, world });
 }
 function place(p) {
   const y = p.mid + Math.sin(G.t * SWAY_RATE + p.seed * 6.28) * p.sway;
