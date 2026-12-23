@@ -36,7 +36,8 @@ function loadGame(saved = {}, server, flags = {}) {
     localStorage: { getItem: k => saved[k] ?? null, setItem: (k, v) => { saved[k] = String(v); } },
     matchMedia: query => ({ matches: query.includes('coarse') }),                    // a phone
     ResizeObserver: class { observe() {} },
-    requestAnimationFrame() {}, addEventListener() {}, scrollTo() {}, navigator: {}, devicePixelRatio: 1
+    requestAnimationFrame() {}, addEventListener() {}, scrollTo() {}, navigator: {}, devicePixelRatio: 1,
+    location: { protocol: 'https:', origin: 'https://game.test', pathname: address }, history: { replaceState(state, title, to) { browser.location.pathname = to; } }
   });
   const flagged = Object.entries(flags).reduce((code, [name, on]) => code.replace(new RegExp(`(const TWISTS = {[^}]*\\b${name}: )\\w+`), `$1${on}`), script);
   vm.runInContext(flagged, browser);
@@ -44,6 +45,9 @@ function loadGame(saved = {}, server, flags = {}) {
   return { G: read('G'), WORLDS: read('WORLDS'), run: read, saved, elements, body, sent, listeners };
 }
 const replies = () => new Promise(done => setImmediate(done));                   // lets the pretend server answer
+// Opens the game from a link, such as a challenge.
+let address = '/';
+function openLink(path, saved, flags) { address = path; try { return loadGame(saved, null, flags); } finally { address = '/'; } }
 const wait = (game, seconds) => { for (let i = 0; i < seconds * 120; i++) game.run('step(STEP)'); };
 
 // Flaps whenever the animal sinks close to the bottom of the next gap. Snacks are cleared away, so the score counts gaps.
@@ -172,6 +176,80 @@ test('a sliding finger cannot drag the page, only the text that scrolls', () => 
   assert.equal(slide('#stage'), true);
   assert.equal(slide('#rows'), false);
   assert.equal(slide('#twists-help'), false);
+});
+
+test('a score can be shared from every world, with a link that brings the friend to the same game', async () => {
+  for (const [i, world] of loadGame().WORLDS.entries()) {
+    for (const twists of ['on', 'off']) {
+      const game = loadGame({ 'unlikely-flyers-twists': twists });
+      let shared;
+      game.run('navigator').share = async what => { shared = what; };
+      game.run(`press(); G.world = ${i}; G.score = 7; G.y = SEA; step(STEP)`);
+      assert.equal(game.elements.share.hidden, false);
+      await game.elements.share.react.click({ currentTarget: game.elements.share });
+      assert.match(shared.text, /7.*Can you beat my score\?/, world.name);
+      assert.equal(shared.text.includes('Original game'), twists === 'off');
+      const challenge = openLink(new URL(shared.url).pathname, {}).run('challenge');
+      assert.deepEqual([challenge.score, challenge.world, challenge.twists], [7, i, twists === 'on']);
+    }
+  }
+});
+
+test('without a share sheet the message is copied, and closing the sheet copies nothing', async () => {
+  const game = loadGame(), copied = [], nav = game.run('navigator');
+  nav.clipboard = { writeText: async text => { copied.push(text); } };
+  nav.share = async () => { throw Object.assign(new Error(), { name: 'AbortError' }); };
+  game.run('press(); G.score = 4; G.y = SEA; step(STEP)');
+  const click = () => game.elements.share.react.click({ currentTarget: game.elements.share });
+  await click();
+  assert.equal(copied.length, 0);
+  delete nav.share;
+  await click();
+  assert.match(copied[0], /Can you beat my score\? https:\/\/game\.test\/beat\/4\//);
+  assert.match(game.elements['share-says'].textContent, /Copied/);
+});
+
+test('a challenge uses the game it was scored in, without changing the setting', () => {
+  const saved = { 'happy-walrus-best': '5' };
+  const game = openLink('/beat/2/pig/original', saved);
+  assert.equal(game.G.twists, false);
+  assert.equal(game.G.best, 5);
+  assert.equal(game.WORLDS[game.G.world].name, 'Farm');
+  assert.match(game.elements.dare.textContent, /scored 2 in the original game/);
+  assert.equal(saved['unlikely-flyers-twists'], undefined);
+  game.elements.twists.react.click();
+  assert.equal(game.elements.dare.hidden, true, 'the score does not compare with the other game');
+});
+
+test('a challenge lasts until it is beaten, and a level score does not beat it', () => {
+  const game = openLink('/beat/2/pig', {});
+  game.run('press()');
+  playUntil(game, 2);
+  game.run('G.y = SEA; step(STEP)');
+  assert.match(game.elements.verdict.textContent, /1 more to beat/);
+  wait(game, 1);
+  game.run('press()');
+  playUntil(game, 3);
+  game.run('cheer()');
+  assert.equal(game.elements.target.textContent, 'You beat 2!');
+  game.run('G.y = SEA; step(STEP)');
+  assert.match(game.run('dareText()'), /You scored 2, I scored 3/);
+  wait(game, 1);
+  game.run('press()');
+  assert.equal(game.run('challenge'), null);
+  assert.equal(game.run('location').pathname, '/');
+  assert.equal(game.elements.target.hidden, true);
+});
+
+test('a broken challenge link is a normal game', () => {
+  for (const path of ['/', '/beat/', '/beat/0/pig', '/beat/99999/pig', '/beat/5/cat', '/beat/5/pig/x']) assert.equal(openLink(path, {}).run('challenge'), null, path);
+});
+
+test('with every twist flagged off, a challenge from the twists game is a normal game', () => {
+  const none = { quirks: false, snacks: false };
+  assert.equal(openLink('/beat/5/pig', {}, none).G.twists, false);
+  assert.equal(openLink('/beat/5/pig', {}, none).run('challenge'), null);
+  assert.equal(openLink('/beat/5/pig/original', {}, none).run('challenge').score, 5);
 });
 
 test('movement is even from picture to picture, on slow and fast screens', () => {

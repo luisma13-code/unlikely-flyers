@@ -1,0 +1,18 @@
+// The page behind a challenge link such as /beat/14/walrus: the usual game, with the friend's score in the link's preview.
+// Chat apps read only the og: tags and don't run the page's JavaScript, so the score has to be in them from the start.
+const WHO = new Map([['walrus', 'A walrus'], ['elephant', 'An elephant'], ['pig', 'A pig'], ['sloth', 'A sloth'], ['human', 'An office worker']]);
+
+// Gives null if the address isn't a challenge. The game reads the same address in readChallenge, in public/index.html.
+export function challengePage(page, { origin, pathname }) {
+  const [, score, animal, original] = pathname.match(/^\/beat\/([1-9]\d{0,3})\/([a-z]+)(\/original)?$/) ?? [];
+  if (!WHO.has(animal)) return null;
+  const tags = {
+    title: `Can you beat ${score}?`,
+    description: `${WHO.get(animal)} scored ${score} ${original ? 'in the original game' : 'with fun twists'}. Your turn to flap.`,
+    url: origin + pathname
+  };
+  for (const [name, text] of Object.entries(tags)) {
+    page = page.replace(new RegExp(`(<meta property="og:${name}" content=")[^"]*`), (_, start) => start + text);
+  }
+  return page;
+}

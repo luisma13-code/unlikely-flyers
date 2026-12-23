@@ -1,6 +1,8 @@
 // The server side of the game. Cloudflare serves the files in public/ by itself; only other addresses reach this code.
 import { DurableObject } from 'cloudflare:workers';
 import { Board } from './board.js';
+import { challengePage } from './challenge.js';
+import page from '../public/index.html';                         // Wrangler hands over .html files as text
 
 // One long-lived object holds the whole leaderboard and its database, and handles one request at a time.
 export class Leaderboard extends DurableObject {
@@ -22,6 +24,11 @@ const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/beat/')) {
+      const html = challengePage(page, url);
+      if (!html) return Response.redirect(url.origin + '/', 302);       // a mistyped link still gets you a game
+      return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
+    }
     if (!Object.hasOwn(ACTIONS, url.pathname)) return new Response('Not found', { status: 404 });
     if (request.method !== 'POST') return new Response('Use POST', { status: 405, headers: { allow: 'POST' } });
     // Browsers won't let another website send this type without permission, which this server never gives.

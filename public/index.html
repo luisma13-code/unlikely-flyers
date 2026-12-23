@@ -41,6 +41,10 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #chonk{flex:none;height:38px;display:flex;align-items:center;gap:3px;background:var(--snow);border-radius:99px;padding:0 11px}
 #chonk i{width:var(--d);height:var(--d);border-radius:50%;border:2px solid var(--ink);background:linear-gradient(to top,#f08a24 var(--full,0%),#dfe8ed 0)}
 #title{justify-content:space-between}
+#title #dare{margin:14px auto 0;max-width:340px;border-radius:22px;background:#ffd23f}
+#target{position:absolute;top:calc(var(--t) + clamp(44px,10vh,76px)*1.05 + 6px);left:0;right:0;width:max-content;margin:0 auto;background:var(--snow);border-radius:99px;padding:3px 14px;pointer-events:none}
+#target.beaten,#verdict.beaten{background:#ffd23f}
+#verdict{margin:8px 0 0;border-radius:99px;padding:3px 10px}
 #title p,#paused p{margin:0;background:var(--snow);border-radius:99px;padding:9px 22px}
 #over,#paused{justify-content:center;gap:14px}
 .card{background:var(--snow);border:4px solid var(--ink);border-radius:26px;padding:20px 26px 24px;width:min(320px,100%);pointer-events:auto;cursor:default}
@@ -70,12 +74,15 @@ button:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
 #rows span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #again{background:var(--red);color:#fff;font-size:20px;border-radius:99px;width:100%;min-height:54px;box-shadow:0 5px 0 #96210f}
 #again:active{transform:translateY(4px);box-shadow:0 1px 0 #96210f}
+#share{background:none;border:3px solid var(--ink);border-radius:99px;width:100%;min-height:50px;margin-top:14px;display:flex;align-items:center;justify-content:center;gap:8px}
 nav{position:absolute;top:var(--t);right:var(--r);display:flex;gap:8px}
 nav button{width:44px;background:var(--snow);border-radius:50%;padding:10px;display:grid;place-items:center}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 [hidden]{display:none!important}
 @media(max-height:430px){section{padding-top:var(--t)}.card{padding:10px 22px 14px}dl{margin:4px 0 10px}dd{font-size:34px}h2{font-size:24px}
   .sheet .card{width:min(460px,100%)}#chonk{height:28px;margin-bottom:calc(-1*var(--b))}}
+/* A phone on its side is wide and low, so the two buttons sit next to each other. */
+@media(max-height:430px){#title #dare{max-width:none;margin-top:8px;padding:5px 18px}#over .card{width:min(430px,100%)}#next{display:flex;gap:12px}#share{margin:0}}
 </style>
 </head>
 <body>
@@ -88,7 +95,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
   <p id="quirk" hidden></p>
   </div>
   <section id="title">
-    <h1>Unlikely Flyers</h1>
+    <div><h1>Unlikely Flyers</h1><p id="dare" hidden></p></div>
     <p id="hint">Tap, click or press space to flap</p>
   </section>
   <section id="paused" hidden><h1>Paused</h1><p>Tap or press space to carry on</p></section>
@@ -96,11 +103,14 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
     <div class="card" role="status">
       <h2 id="quip">Splash!</h2>
       <p id="record" hidden>New best score</p>
+      <p id="verdict" hidden></p>
       <dl><dt>Score</dt><dd id="final">0</dd><dt>Best</dt><dd id="best">0</dd></dl>
       <button id="standing" hidden></button>
-      <button id="again">Flap again</button>
+      <div id="next"><button id="again">Flap again</button>
+      <button id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V20h14v-7.5"/></svg><span id="share-says"></span></button></div>
     </div>
   </section>
+  <p id="target" hidden></p>
   <nav id="buttons">
     <button id="trophy" aria-label="Leaderboard" hidden><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5a3.5 3.5 0 0 0 4 4M17 6h3.5a3.5 3.5 0 0 1-4 4M12 15v5M8 20h8"/></svg></button>
     <button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="2.6"/><circle cx="10" cy="17" r="2.6"/></svg></button>
@@ -1047,7 +1057,70 @@ function ui() {
   $('trophy').hidden = !table || !resting;
   $('standing').hidden = !table || !(G.score || table.you.name);
   $('standing').textContent = standing();
+  challengeUi();
 }
+
+// ---------- Challenges. A shared link such as /beat/14/walrus carries a friend's score, so nothing is stored anywhere. ----------
+// /beat/14/walrus/original is the same for the game without twists. src/challenge.js writes the preview people see in a chat.
+const BRAGS = {                                                   // what each animal has to say about its score
+  walrus: n => `My walrus scored ${n} before gravity noticed.`,
+  elephant: n => `I got an elephant off the ground and scored ${n}.`,
+  pig: n => `My pig scored ${n} on cardboard wings.`,
+  sloth: n => `My sloth scored ${n} without fully waking up.`,
+  human: n => `I sent an office worker to space and scored ${n}.`
+};
+let challenge = readChallenge(location.pathname);
+function readChallenge(path) {
+  const [, score, animal, original] = path.match(/^\/beat\/([1-9]\d{0,3})\/([a-z]+)(\/original)?$/) ?? [];
+  const world = WORLDS.findIndex(w => w.animal.name === animal);
+  if (!original && !Object.values(TWISTS).includes(true)) return null;       // every twist is flagged off, so there is no such game
+  return world < 0 ? null : { score: Number(score), world, twists: !original, cheered: false };
+}
+// Only counts in the game it was scored in, since the original and the twists don't compare.
+const dared = () => challenge?.twists === G.twists ? challenge : null;
+const beaten = () => !!dared() && G.score > dared().score;
+function forgetChallenge() { challenge = null; history.replaceState(null, '', '/'); }
+// Plays the friend's game and animal. The player's own setting is left as it was for their next visit.
+function takeChallenge() { G.twists = challenge.twists; G.world = challenge.world; loadBest(); }
+
+function challengeUi() {
+  const dare = dared(), won = beaten();
+  $('dare').hidden = !dare;
+  $('target').hidden = !dare || $('score').hidden;
+  $('verdict').hidden = !dare;
+  if (dare) {
+    $('dare').textContent = `Your friend scored ${dare.score} ${dare.twists ? 'with fun twists' : 'in the original game'}. Can you beat it?`;
+    $('target').textContent = won ? `You beat ${dare.score}!` : `Beat ${dare.score}`;
+    $('verdict').textContent = won ? `You beat your friend's ${dare.score}!` : `${dare.score + 1 - G.score} more to beat ${dare.score}`;
+  }
+  $('target').className = $('verdict').className = won ? 'beaten' : '';
+  $('share').hidden = !G.score;
+  $('share-says').textContent = won ? 'Dare them back' : 'Dare a friend';
+}
+// The moment the friend's score is passed, in the middle of a run.
+function cheer() {
+  if (G.mode !== 'play' || !beaten() || challenge.cheered) return;
+  challenge.cheered = true; sound.change(); burst(24, G.y, -320, '#ffd23f'); challengeUi();
+}
+function dareText() {
+  const brag = beaten() ? `You scored ${challenge.score}, I scored ${G.score}.` : BRAGS[WORLDS[G.world].animal.name](G.score);
+  return `${brag} Can you beat my score?${G.twists ? '' : ' (Original game, no twists.)'}`;
+}
+function dareLink() {
+  const home = location.protocol.startsWith('http') ? location.origin : 'https://play.unlikely-flyers.workers.dev';       // a copy opened as a file
+  return `${home}/beat/${Math.min(G.score, 9999)}/${WORLDS[G.world].animal.name}${G.twists ? '' : '/original'}`;
+}
+// Phones open their share sheet. Computers copy the message, ready to paste.
+async function share() {
+  const text = dareText(), url = dareLink();
+  if (phone.matches && navigator.share) {
+    try { return await navigator.share({ text, url }); }
+    catch (e) { if (e.name === 'AbortError') return; }              // they closed the sheet; anything else falls back to copying
+  }
+  try { await navigator.clipboard.writeText(`${text} ${url}`); $('share-says').textContent = 'Copied! Now paste it'; }
+  catch { $('share-says').textContent = "Couldn't share it here"; }
+}
+$('share').addEventListener('click', e => { e.currentTarget.blur(); return share(); });
 
 // ---------- Leaderboard. The scores live on the server (src/worker.js); without it, the game plays on as normal. ----------
 const player = store.get('unlikely-flyers-player') || crypto.randomUUID?.();      // a secret, made-up id that stands for this browser
@@ -1147,7 +1220,7 @@ function press() {
   if (G.paused) { G.paused = false; flap(); ui(); }
   else if (G.mode === 'ready') start();
   else if (G.mode === 'play') flap();
-  else if (G.mode === 'over' && G.t - G.overAt > .5) start(true);                        // short wait so a late tap doesn't skip the score
+  else if (G.mode === 'over' && G.t - G.overAt > .5) { if (beaten()) forgetChallenge(); start(true); }     // short wait so a late tap doesn't skip the score
 }
 function pause() { if (G.mode === 'play' && !G.paused) { G.paused = true; ui(); } }
 
@@ -1194,10 +1267,11 @@ function frame(now) {
   pace += (time - pace) * .1;
   if (Math.abs(time - pace) < .004) time = pace;
   for (; time > 1e-6; time -= STEP) if (!G.paused) step(Math.min(STEP, time));
-  edges(); draw(); requestAnimationFrame(frame);
+  cheer(); edges(); draw(); requestAnimationFrame(frame);
 }
 const watcher = new ResizeObserver(resize); watcher.observe(canvas);
 G.world = randomWorld();
+if (challenge) takeChallenge();
 edges(); resize(); ui(); requestAnimationFrame(t => { last = t; frame(t); });
 refresh();
 </script>
