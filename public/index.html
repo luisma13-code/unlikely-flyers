@@ -94,8 +94,11 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 [hidden]{display:none!important}
 @media(max-height:430px){section{padding-top:var(--t)}.card{padding:10px 22px 14px}dl{margin:4px 0 10px}dd{font-size:34px}h2{font-size:24px}
   .sheet .card{width:min(460px,100%)}#chonk{height:28px;margin-bottom:calc(-1*var(--b))}}
+/* A small phone held upright. */
+@media(max-height:600px) and (min-height:431px){#day #day-note{display:none}#title div{gap:6px}#title #day,#daily,#title #hint{padding:6px 18px}#title #day{line-height:1.25}
+  #over .card{padding:12px 22px 14px}dl{margin:6px 0 10px}dd{font-size:36px}h2{font-size:26px}#share{margin-top:10px}#swap{margin:4px 0 -8px}#about{font-size:14px}}
 /* A phone on its side is wide and low, so the buttons sit next to each other. */
-@media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center}#title #dare,#title #day{max-width:none;padding:5px 18px}#over .card{width:min(430px,100%)}#next{display:flex;gap:12px}#about{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;font-size:14px}#about p{margin:2px 0 0}#about .done{padding:0 8px;border-width:2px}#share{margin:0}#swap{margin:2px 0 -8px}
+@media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center;align-self:stretch}#title #dare,#title #day{max-width:none;padding:5px 18px}#title #day{max-width:min(290px,38%)}#day:not([hidden])~#daily{margin-left:auto}#day #day-note{display:none}#over .card{width:min(430px,100%);padding:6px 22px 10px}#over dl{margin-bottom:4px}#next{display:flex;gap:12px}#about{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;font-size:14px}#about p{margin:2px 0 0}#about .done{padding:0 8px;border-width:2px}#share{margin:0}#swap{margin:2px 0 -8px}
   .trying #over{padding-bottom:var(--b)}#over:not([hidden])~#tryout{right:auto;width:104px;font-size:12px}#over:not([hidden])~#tryout button{padding:4px 8px}}
 </style>
 </head>
@@ -185,9 +188,11 @@ const canvas = $('c'), ctx = canvas.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const phone = matchMedia('(pointer: coarse)');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// What the browser refuses to save, as some do in private mode, is remembered until the page closes.
+const unsaved = {};
 const store = {
-  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode: play on without saving */ } }
+  get(k) { try { return unsaved[k] ?? localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); delete unsaved[k]; } catch { unsaved[k] = String(v); } }
 };
 
 // ---------- State ----------
@@ -272,12 +277,13 @@ function addSnack(x, line, world) {
   const y = sky < 60 ? ground : ground > SEA - 60 ? sky : luck.course() < .5 ? sky : ground;      // there is always room on one side
   G.snacks.push({ x, y, world });
 }
+const swing = (p, t) => (t - G.began) * SWAY_RATE + p.seed * 6.28;
 function place(p) {
-  const y = p.mid + Math.sin((G.t - G.began) * SWAY_RATE + p.seed * 6.28) * p.sway;
+  const y = p.mid + Math.sin(swing(p, G.t)) * p.sway;
   p.top = y - GAP / 2; p.bottom = y + GAP / 2;
 }
 // Did the swaying obstacle just reach the top and start back down? Its leaves rustle then.
-const turns = (p, dt) => { const speed = t => Math.cos(t * SWAY_RATE + p.seed * 6.28); return speed(G.t - dt) < 0 && speed(G.t) >= 0; };
+const turns = (p, dt) => { const speed = t => Math.cos(swing(p, t)); return speed(G.t - dt) < 0 && speed(G.t) >= 0; };
 const randomWorld = () => Math.floor(Math.random() * WORLDS.length);
 const slim = () => ({ chonk: rule('chonk') ?? 0, girth: rule('chonk') ?? 0, fasting: 0, snacks: [], pops: [] });
 function start(again) {
@@ -1289,6 +1295,14 @@ const dailyLink = () => /^\/daily\/?$/i.test(location.pathname);     // a shared
 function takeDaily() { G.daily = G.trial ?? today(); G.twists = true; G.world = dayWorld(G.daily); loadBest(); }
 // Every run looks at the date, in case it is past midnight.
 function newDay() { const before = G.daily; takeDaily(); if (G.daily !== before) refresh(); }
+// Someone comes back to the page, perhaps the next morning. Yesterday's goal and leaderboard make way for today's.
+let shown = today();
+function wakeUp() {
+  if (G.mode !== 'ready' && G.mode !== 'over' || shown === today()) return;
+  shown = today();
+  if (!G.daily || G.trial) return ui();
+  takeDaily(); toTitle(); refresh();
+}
 function leaveDaily() {
   G.daily = G.trial = null;
   if (dailyLink()) history.replaceState(null, '', '/');
@@ -1539,7 +1553,8 @@ $('pause').addEventListener('click', e => { e.currentTarget.blur(); pause(); });
 $('mute').addEventListener('click', e => { e.currentTarget.blur(); sound.on = !sound.on; store.set('happy-walrus-sound', sound.on ? 'on' : 'off'); sound.wake(); ui(); });
 // A finger that slides a little while tapping must not drag the page along. Safari doesn't always obey touch-action alone.
 document.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('#rows, #twists-help')) e.preventDefault(); }, { passive: false });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else wakeUp(); });
+addEventListener('focus', wakeUp);
 
 // The bars above and below the game on a phone take on the sky and ground of the world the animal is in.
 let edged = -1;

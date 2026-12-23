@@ -922,6 +922,30 @@ test('a preview can try other days, and none of it is saved or sent', async () =
   assert.equal(real.run('JSON.stringify(G.pillars.map(p => p.mid))'), tried, 'the same run as on the day itself');
 });
 
+test('the goal can be done when the browser blocks saving', () => {
+  const blocked = new Proxy({}, { get() { throw new Error('blocked'); }, set() { throw new Error('blocked'); } });
+  const game = openDaily('2026-12-23', { saved: blocked });
+  game.run('press(); G.gaps = G.score = 15; tally(); step(STEP)');
+  assert.equal(game.elements.badge.textContent, 'Daily 🪀 ✓');
+  game.run(crashNow); wait(game, 1);
+  assert.deepEqual([game.G.best, game.run('streak()')], [15, 1], 'remembered until the page closes');
+});
+
+test('a page left open overnight shows the new day, but never in the middle of a run', () => {
+  const game = openDaily('2026-12-23'), comeBack = () => game.listeners.visibilitychange();
+  game.run(`shown = today(); press(); G.score = 4; ${crashNow}`); wait(game, 1);
+  comeBack();
+  assert.equal(game.G.mode, 'over', 'the same day changes nothing');
+  game.setDay('2026-12-24'); comeBack();
+  assert.deepEqual([game.G.mode, game.G.best], ['ready', 0]);
+  assert.equal(game.elements['day-name'].textContent, 'Today is Mud Day 🐖');
+  game.run('press()'); game.setDay('2026-12-25'); comeBack();
+  assert.deepEqual([game.G.mode, game.G.daily], ['play', '2026-12-24']);
+  const normal = openDaily('2026-12-23', { link: false }); click(normal, 'daily'); normal.run('shown = today()');
+  normal.setDay('2026-12-24'); normal.listeners.visibilitychange();
+  assert.equal(normal.elements['daily-says'].textContent, 'Today is Mud Day 🐖');
+});
+
 test('the live game offers no other days', () => {
   const game = openDaily('2026-12-23');
   assert.equal(game.elements.tryout.hidden, true);
@@ -1109,6 +1133,20 @@ test('every world effect has its own sound, and the original game has none of th
     assert.equal(original[0], 'flap');
     assert.ok(!original.some(name => name === own || others.includes(name)), `${world.name} in the original game has no effects`);
   }
+});
+
+test('the leaves rustle when the vine turns, however long the title was up', () => {
+  const game = loadGame();
+  wait(game, 3.1);
+  const heard = listen(game), late = [];
+  game.run('G.world = 3; press(); hits = () => false');
+  for (let i = 0; i < 12 * 120; i++) {
+    game.run('G.y = 300; G.vy = 0; G.snacks = []'); heard.length = 0;
+    const vine = game.run('G.pillars.find(p => !p.passed)'), before = vine.top; game.run('step(STEP)');
+    if (heard.includes('leaves')) late.push([before, vine.mid - 86 - vine.sway]);
+  }
+  assert.ok(late.length);
+  for (const [top, highest] of late) assert.ok(Math.abs(top - highest) < .1, `${top} is not the highest point, ${highest}`);
 });
 
 test('the leaves rustle now and then, not all the time', () => {
