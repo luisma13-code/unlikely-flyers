@@ -1,19 +1,6 @@
 # Changelog
 
-What has changed in [Unlikely Flyers](https://play.unlikely-flyers.workers.dev/), newest first, and what may come next. Numbers such as #13 link to the pull request with the details.
-
-## Coming next
-
-Being tested:
-
-- **Daily challenge:** the same run for everyone for one day, with its own leaderboard, a silly rule for each day of the week, a goal and a streak ([#12](https://github.com/luisma13-code/unlikely-flyers/pull/12))
-
-Ideas, in no particular order and with no dates:
-
-- **Power-ups** to grab along the way
-- **Outfits** for the animals
-- **Surprise visitors** that drop in during a run
-- **Dive mode**
+What has changed in [Unlikely Flyers](https://play.unlikely-flyers.workers.dev/) so far, newest first. Numbers such as #13 link to the pull request with the details.
 
 ## 2026-12-23
 

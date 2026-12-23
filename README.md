@@ -70,7 +70,7 @@ Ideas and new animals are welcome. If this isn't your repo, fork it on GitHub, m
 
 In the main repo, every change gets its own branch, so `main` always matches the live game.
 
-[CHANGELOG.md](CHANGELOG.md) lists what has changed and what may come next. If players would notice your change, add a line there in the same pull request.
+[CHANGELOG.md](CHANGELOG.md) lists what has changed. If players would notice your change, add a line there in the same pull request.
 
 ```bash
 git switch -c my-change                # start a branch
