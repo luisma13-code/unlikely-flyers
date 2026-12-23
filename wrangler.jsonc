@@ -9,6 +9,12 @@
   "main": "src/worker.js",
   // Creates the leaderboard's storage on the first deploy. Never edit a step once it is live; add a new one after it.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Leaderboard"] }],
-  // Lets each branch have its own test address, with its own empty leaderboard.
-  "previews": {}
+  // How many leaderboard requests one internet connection may send in 60 seconds. A busy player sends about 25.
+  // Cloudflare counts per namespace_id, which is any number not used elsewhere in the account.
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 200, "period": 60 } }],
+  // Lets each branch have its own test address, with its own empty leaderboard. Previews don't take on the limit above,
+  // so it is repeated here. Its own number keeps testing from using up the live game's count.
+  "previews": {
+    "ratelimits": [{ "name": "LIMITER", "namespace_id": "1002", "simple": { "limit": 200, "period": 60 } }]
+  }
 }
