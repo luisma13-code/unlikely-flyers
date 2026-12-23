@@ -14,6 +14,8 @@ Each world has a twist: gusts in the Arctic, a heavy elephant, mud on the screen
 
 The daily challenge gives everyone the same run for one day, with a leaderboard that starts empty every morning. Each day of the week has its own silly rule, such as low gravity everywhere on Moon Day, and a goal that earns a stamp. Come back every day to build a streak. Try as often as you like: your best score counts.
 
+Each stamp unlocks something to wear, from ant antennae to an inside-out umbrella, and enough of them unlock a secret character. Pick your look in the wardrobe, behind the shirt button. It never changes how the game plays.
+
 To play from your own copy, open `public/index.html` in any modern browser. The leaderboard and the two recorded sounds need a server, so they are missing there.
 
 ## How it is built
@@ -25,7 +27,7 @@ Two sounds are recordings from Freesound, trimmed to fit and free for anyone to 
 - **Tuning:** gravity, speed and gap size are constants at the top of the script.
 - **Worlds:** each entry in the `WORLDS` list has its own scenery, obstacle, animal, snack and twist. Add an entry to add a world.
 - **Twists:** a world's `twist` lists only what is different there, such as `gravity: 900`. The game asks `rule('gravity')` as it runs and uses the usual number when there is no answer, which is always the case with twists off.
-- **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules, `snacks` for snacks and the chonk meter, `ghosts` for the flags where your best run and others' ended, and `daily` for the daily challenge. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
+- **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules, `snacks` for snacks and the chonk meter, `ghosts` for the flags where your best run and others' ended, `daily` for the daily challenge, and `rewards` for stamps, outfits and secret characters. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
 - **Snacks:** a snack appears between some obstacles, always off the direct line, so it's a choice. Eating raises `G.chonk`, and size, hit area and weight all follow from that one number.
 - **Ghosts:** the leaderboard's reply says how many gaps each player's best run cleared, and `flag` draws a flag at the obstacle after that. Up to 12 players are in a reply: the top 10, you, and whoever is just ahead of you. Your own flag comes from your browser, so it works without the leaderboard too. The daily challenge has its own flags, from that day's runs.
 - **Leaderboard:** the only part that needs a server. See below.
@@ -45,6 +47,25 @@ The day is the player's own calendar date, so a new challenge starts at midnight
 - **Sharing:** the score card shares the day's name, your best score, place and streak, with a link to `/daily`. That opens the challenge of the day it is opened.
 
 Changing the tuning, the worlds or the order in which numbers are taken from `luck` also changes that day's run, so scores from before and after such an update don't compare.
+
+## Rewards
+
+Doing the goal of the day earns a stamp, at most one a day. Rewards only change how things look, so scores stay fair.
+
+| Reward | How to get it |
+| --- | --- |
+| The outfit of a weekday | 1 stamp on that weekday |
+| Its gold version | 4 different goals on that weekday |
+| The secret character | 10 stamps |
+
+Missing a day costs nothing. The game shows only the next thing to unlock.
+
+- **Add outfits:** draw them in `OUTFITS`, then add a set of seven to the end of `SETS`, from Sunday to Saturday. `from` is the first day they can be won, and until then the game doesn't show them. A stamp unlocks the outfit from the oldest set that the player is still missing for that weekday, so newcomers miss nothing.
+- **Add a character:** add an entry to `CHARACTERS` with a drawing, a number of stamps and a first day.
+- **One drawing fits everyone:** each animal calls `dress()` for its back, feet, waist, hat and head, and the outfit is drawn at that spot. A new animal needs all five. A test puts every outfit on every animal.
+- **Change the pace:** the numbers are `GOLD_GOALS` and each character's `stamps`.
+- **Saved as two short texts:** the browser keeps the list of stamps and the chosen look. What is unlocked is worked out from the stamps every time, so never reorder sets or rename an outfit's id once they are live.
+- **Trying it out:** on a preview (or `localhost`) the wardrobe has buttons that add made-up stamps or unlock everything. They are forgotten when the page closes, and the live game doesn't have them.
 
 ## Challenges
 

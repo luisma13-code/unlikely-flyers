@@ -181,6 +181,7 @@ test('a sliding finger cannot drag the page, only the text that scrolls', () => 
   assert.equal(slide('#stage'), true);
   assert.equal(slide('#rows'), false);
   assert.equal(slide('#twists-help'), false);
+  assert.equal(slide('#racks'), false);
 });
 
 test('a score can be shared from every world, with a link that brings the friend to the same game', async () => {
@@ -298,7 +299,7 @@ test('a broken challenge link is a normal game', () => {
 });
 
 test('with every twist flagged off, a challenge from the twists game is a normal game', () => {
-  const none = { quirks: false, snacks: false, ghosts: false, daily: false };
+  const none = { quirks: false, snacks: false, ghosts: false, daily: false, rewards: false };
   assert.equal(openLink('/beat/5/pig', {}, none).G.twists, false);
   assert.equal(openLink('/beat/5/pig', {}, none).run('challenge'), null);
   assert.equal(openLink('/beat/5/pig/original', {}, none).run('challenge').score, 5);
@@ -524,10 +525,10 @@ test('without twists nothing sways, blows, splats or tempts, and nothing is anno
 });
 
 test('every twist is on for everyone, unless its hidden flag is off', () => {
-  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true, ghosts: true, daily: true });
+  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true, ghosts: true, daily: true, rewards: true });
   for (const quirks of [true, false]) for (const snacks of [true, false]) {
     const game = loadGame({}, undefined, { quirks, snacks });
-    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks, ghosts: true, daily: true });
+    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks, ghosts: true, daily: true, rewards: true });
     game.run('G.world = 4; press()');
     const label = JSON.stringify({ quirks, snacks });
     assert.equal(game.run("rule('gravity')"), quirks ? 900 : undefined, label);
@@ -542,7 +543,7 @@ test('every twist is on for everyone, unless its hidden flag is off', () => {
 });
 
 test('with every flag off, only the original game is left, and no switch', () => {
-  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false, ghosts: false, daily: false });
+  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false, ghosts: false, daily: false, rewards: false });
   assert.equal(game.G.twists, false);
   assert.equal(game.G.best, 12);
   assert.equal(game.elements.gear.hidden, true);
@@ -946,6 +947,25 @@ test('a page left open overnight shows the new day, but never in the middle of a
   assert.equal(normal.elements['daily-says'].textContent, 'Today is Mud Day 🐖');
 });
 
+test('a leaderboard left open overnight closes, so it never shows the wrong day', async () => {
+  const table = { total: 1, rows: [{ rank: 1, name: 'Ana', score: 5 }], you: { name: 'Me', score: 0 } };
+  let online = true;
+  const game = openDaily('2026-12-23', { server: () => { if (!online) throw new Error('offline'); return table; } });
+  await replies();
+  game.run('shown = today(); openBoard()');
+  assert.equal(game.elements.board.hidden, false);
+  online = false; game.setDay('2026-12-24'); game.listeners.visibilitychange();
+  await replies();
+  assert.deepEqual([game.elements.board.hidden, game.run('sheet'), game.elements.trophy.hidden, game.elements.title.inert], [true, null, true, false]);
+  assert.equal(game.elements['day-name'].textContent, 'Today is Mud Day 🐖');
+});
+
+test('previews are recognised under any account name, and the live game never is', () => {
+  const at = name => { host = name; try { return loadGame().run('isPreview()'); } finally { host = 'play.unlikely-flyers.workers.dev'; } };
+  for (const name of ['my-branch-play.unlikely-flyers.workers.dev', 'my-branch-play.someone-else.workers.dev', 'localhost']) assert.equal(at(name), true, name);
+  for (const name of ['play.unlikely-flyers.workers.dev', 'play.someone-else.workers.dev', 'game.example', 'x-play.example']) assert.equal(at(name), false, name);
+});
+
 test('the live game offers no other days', () => {
   const game = openDaily('2026-12-23');
   assert.equal(game.elements.tryout.hidden, true);
@@ -981,6 +1001,181 @@ test('the daily challenge has its own flags: your best of the day, and the playe
   await replies();
   assert.equal(flags(game), '30||Tess', 'the normal game keeps its own');
   assert.equal(saved['unlikely-flyers-twists-best-gaps'], '30');
+});
+
+// ---------- Rewards ----------
+const STAMPS = 'unlikely-flyers-stamps', LOOK = 'unlikely-flyers-look';
+const later = (day, n) => new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10);
+const doGoal = game => game.run(`if (G.mode !== 'play') press(); { const { kind, n } = goal(); GOALS[kind].done = () => n; } tally()`);
+// The stamps of a player who did every goal from `day` on, for `n` days, or every seventh day with `every`.
+const stampsFrom = (day, n, every = 1) => { const game = loadGame(); return Array.from({ length: n }, (_, i) => later(day, i * every)).map(d => `${d}:${game.run(`goal('${d}').kind`)}`).join(' '); };
+const keys = (stamps, day = '2027-12-31', flags) => { const game = loadGame({ [STAMPS]: stamps }, null, flags); return [...game.run(`unlocked(readStamps(), '${day}').map(it => it.key)`)]; };
+
+test('a goal earns one stamp a day, which unlocks the outfit of that weekday', () => {
+  const saved = {}, names = ['propeller', 'boots', 'donut', 'ring', 'antennae', 'helmet', 'umbrella'];
+  for (const [i, name] of names.entries()) {
+    const game = openDaily(later('2026-12-23', i), { saved });
+    doGoal(game);
+    assert.deepEqual([...game.run('G.won.map(it => it.key)')], [name]);
+    game.run(crashNow);
+    assert.match(game.elements.prize.textContent, /^New: /);
+    assert.equal(saved[STAMPS].split(' ').length, i + 1);
+    wait(game, 1); doGoal(game); game.run(crashNow);
+    assert.equal(saved[STAMPS].split(' ').length, i + 1, 'a second time on the same day');
+    assert.equal(game.elements.prize.hidden, true);
+  }
+});
+
+test('the tenth stamp unlocks the ostrich, and missed days cost nothing', () => {
+  const nine = stampsFrom('2026-12-23', 9, 3), saved = { [STAMPS]: nine };
+  assert.ok(!keys(nine).includes('ostrich'));
+  const game = openDaily('2027-02-20', { saved });
+  assert.equal(game.elements['day-prize'].textContent, '1 more stamp unlocks a secret character');
+  doGoal(game); game.run(crashNow);
+  assert.equal(game.elements.prize.textContent, 'New: the ostrich! Fly it');
+  click(game, 'prize');
+  assert.equal(game.run('look().character.id'), 'ostrich');
+  assert.equal(openDaily('2027-02-21', { saved }).run('look().character.id'), 'ostrich', 'remembered');
+  assert.match(game.run('G.daily = null; dareText()'), /^My ostrich/);
+});
+
+test('an outfit turns gold after four different goals on its weekday', () => {
+  assert.deepEqual(keys(stampsFrom('2026-12-23', 3, 7)), ['propeller']);
+  assert.deepEqual(keys(stampsFrom('2026-12-23', 4, 7)), ['propeller', 'propeller gold']);
+  const fourTimesTheSame = stampsFrom('2026-12-23', 4, 28);
+  assert.deepEqual(keys(fourTimesTheSame), ['propeller'], 'the same goal four times is not enough');
+  const daily = keys(stampsFrom('2026-12-23', 28));
+  assert.equal(daily.length, 15, 'seven outfits, seven in gold and the ostrich take four weeks');
+  assert.ok(keys(stampsFrom('2026-12-23', 27)).length < 15);
+  for (const { goals } of loadGame().run('DAYS')) assert.equal(new Set(goals.map(([kind]) => kind)).size, 4, 'gold needs four kinds of goal on every weekday');
+});
+
+test('a new set stays hidden until its first day, and then nobody has missed anything', () => {
+  const start = '2027-02-01', stamps = stampsFrom('2026-12-23', 7 * 8);          // a Monday, after weeks of stamps
+  const withSet = (saved, day) => {
+    const game = openDaily(day, { saved });
+    game.run(`for (let i = 0; i < 7; i++) OUTFITS['new' + i] = { ...OUTFITS.boots, id: 'new' + i, name: 'new ' + i };
+      SETS.push({ from: '${start}', outfits: [0, 1, 2, 3, 4, 5, 6].map(i => 'new' + i) });
+      CHARACTERS.push({ ...CHARACTERS[0], id: 'hippo', name: 'hippo', from: '${start}', stamps: 30 })`);
+    return game;
+  };
+  const got = game => [...game.run('unlocked(readStamps()).map(it => it.key)')].filter(k => /new|hippo/.test(k));
+  const before = stamps.split(' ').filter(s => s < start).join(' ');
+  const early = withSet({ [STAMPS]: before }, '2027-01-31');
+  assert.deepEqual(got(early), []);
+  assert.equal(early.run('nextText()'), 'You have everything there is to unlock!', 'and nothing gives it away');
+  const veteran = withSet({ [STAMPS]: before }, start);
+  assert.deepEqual(got(veteran), ['hippo'], 'enough stamps already');
+  assert.equal(veteran.run('nextText()'), 'Today’s goal unlocks the new 1');
+  // Someone new gets the first set first, one outfit a stamp.
+  const mondays = stampsFrom(start, 6, 7), started = withSet({ [STAMPS]: mondays }, '2027-03-08');
+  assert.deepEqual([...started.run('unlocked(readStamps()).map(it => it.key)')], ['helmet', 'new1', 'helmet gold', 'new1 gold']);
+});
+
+test('the game names only the next unlock', () => {
+  const next = (day, stamps = '') => openDaily(day, { saved: { [STAMPS]: stamps } }).run('nextText()');
+  assert.equal(next('2026-12-23'), 'Today’s goal unlocks the propeller hat');
+  assert.equal(next('2026-12-23', stampsFrom('2026-12-23', 1)), 'Tomorrow’s goal unlocks the rubber boots');
+  assert.equal(next('2026-12-30', stampsFrom('2026-12-23', 7)), '3 more stamps unlock a secret character');
+  assert.equal(next('2027-01-13', stampsFrom('2026-12-23', 21)), 'Today’s goal turns your propeller hat gold');
+  assert.equal(next('2027-03-01', stampsFrom('2026-12-23', 28)), 'You have everything there is to unlock!');
+});
+
+test('a look that is not unlocked is not worn, and broken saved text does no harm', () => {
+  const worn = saved => { const { character, outfit, gold } = loadGame(saved).run('look()'); return [character?.id, outfit?.id, !!gold]; };
+  const one = stampsFrom('2026-12-23', 1);
+  assert.deepEqual(worn({ [STAMPS]: one, [LOOK]: '- propeller -' }), [undefined, 'propeller', false]);
+  assert.deepEqual(worn({ [STAMPS]: one, [LOOK]: 'ostrich propeller gold' }), [undefined, undefined, false]);
+  assert.deepEqual(worn({ [STAMPS]: one, [LOOK]: 'walrus gone -' }), [undefined, undefined, false]);
+  assert.deepEqual(worn({ [STAMPS]: 'nonsense 2026-99-99:gaps', [LOOK]: '' }), [undefined, undefined, false]);
+  assert.equal(loadGame({ [STAMPS]: '2026-12-24:points 2026-12-23:gaps 2026-12-23:gaps' }).run('readStamps().length'), 2, 'two lists can be put together');
+});
+
+test('every animal can wear every outfit, in every mode', () => {
+  const game = loadGame();
+  game.run('press()');
+  const count = game.run(`{
+    const animals = [...WORLDS.map(w => w.animal), ...CHARACTERS.map(c => c.draw)], missing = [];
+    let drawn = 0;
+    for (const outfit of Object.values(OUTFITS)) {
+      const { draw } = outfit; outfit.draw = (...colours) => { drawn++; if (colours.length !== 3) missing.push(outfit.id); draw(...colours); };
+      for (const [i, animal] of animals.entries()) for (const mode of ['ready', 'play', 'fall', 'over']) {
+        G.mode = mode; drawn = 0; dressed(animal, { outfit, gold: mode === 'play' });
+        if (!drawn) missing.push(outfit.id + ' on ' + i);
+      }
+      if (!SPOTS.includes(outfit.spot)) missing.push(outfit.spot);
+    }
+    missing.join();
+  }`);
+  assert.equal(count, '');
+  for (const { outfits } of game.run('SETS')) { assert.equal(outfits.length, 7); for (const id of outfits) assert.ok(game.run('OUTFITS')[id], id); }
+});
+
+test('rewards change looks only', () => {
+  const saved = { [STAMPS]: stampsFrom('2026-12-23', 28), [LOOK]: 'ostrich ring gold' }, bare = openDaily('2026-12-23'), full = openDaily('2026-12-23', { saved });
+  assert.equal(full.run('look().character.id'), 'ostrich');
+  assert.deepEqual(diary(full), diary(bare));
+  assert.equal(full.run('hitX()'), bare.run('hitX()'));
+});
+
+test('the original game has no outfits, and neither does a game with the flag off', () => {
+  const saved = { [STAMPS]: stampsFrom('2026-12-23', 28), [LOOK]: 'ostrich ring gold' };
+  const game = loadGame({ ...saved });
+  assert.equal(game.elements.hanger.hidden, false);
+  game.elements.twists.react.click();
+  assert.deepEqual([game.elements.hanger.hidden, game.run('look().outfit')], [true, undefined]);
+  const off = loadGame({ ...saved }, null, { rewards: false });
+  assert.deepEqual([off.elements.hanger.hidden, off.run('look().outfit'), off.elements['help-rewards'].hidden], [true, undefined, true]);
+});
+
+test('the wardrobe is out of reach during a run, and picks what to wear', () => {
+  const saved = { [STAMPS]: stampsFrom('2026-12-23', 10) }, game = loadGame(saved), { elements } = game;
+  elements.hanger.react.click();
+  assert.equal(elements.wardrobe.hidden, false);
+  assert.equal(elements.samples.hidden, true, 'the made-up stamps are for previews only');
+  for (const id of ['add-stamp', 'add-all']) elements[id].react.click();
+  assert.equal(saved[STAMPS].split(' ').length, 10); assert.equal(game.run('readStamps().length'), 10);
+  assert.deepEqual([elements.who.children.length, elements.outfits.children.length], [2, 8]);
+  elements.outfits.children[1].react.click(); elements.who.children[1].react.click();
+  assert.equal(saved[LOOK], 'ostrich propeller -');
+  assert.equal(elements.outfits.children[1].attributes['aria-pressed'], true);
+  elements.outfits.children[0].react.click(); elements.who.children[0].react.click();
+  assert.equal(saved[LOOK], '- - -');
+  elements.hung.react.click();
+  assert.equal(elements.wardrobe.hidden, true);
+  game.run('press()');
+  assert.equal(elements.hanger.hidden, true);
+});
+
+test('a preview shows every reward with made-up stamps, and saves none of it', () => {
+  const saved = {};
+  host = 'some-branch-play.unlikely-flyers.workers.dev';
+  let game;
+  try { game = openDaily('2026-12-23', { saved }); } finally { host = 'play.unlikely-flyers.workers.dev'; }
+  const { elements } = game;
+  elements.hanger.react.click();
+  assert.equal(elements.samples.hidden, false);
+  elements['add-stamp'].react.click();
+  assert.equal(elements.outfits.children.length, 2);
+  elements['add-all'].react.click();
+  assert.deepEqual([elements.who.children.length, elements.outfits.children.length], [2, 15]);
+  elements.outfits.children[3].react.click();
+  assert.ok(game.run('look().outfit'));
+  assert.equal(saved[STAMPS], undefined); assert.equal(saved[LOOK], undefined);
+  elements['add-none'].react.click();
+  assert.deepEqual([game.run('readStamps().length'), game.run('look().outfit')], [0, undefined]);
+  elements.hung.react.click();
+  click(game, 'next-day'); doGoal(game); game.run(crashNow);
+  assert.equal(elements.prize.textContent, 'New: rubber boots! Put on', 'a goal on a day that is tried out counts as made-up');
+  assert.equal(saved[STAMPS], undefined);
+  wait(game, 1); click(game, 'real-day'); doGoal(game);
+  assert.equal(saved[STAMPS], '2026-12-23:gaps', 'and a real one is kept');
+});
+
+test('a goal done before there were stamps gets one', () => {
+  const saved = { 'unlikely-flyers-daily-goal': '2026-12-23' };
+  loadGame(saved);
+  assert.equal(saved[STAMPS], '2026-12-23:gaps');
 });
 
 test('with its flag off there is no daily challenge, not even from a link', () => {

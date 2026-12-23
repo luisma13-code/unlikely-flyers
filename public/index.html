@@ -44,13 +44,26 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #title div{display:flex;flex-direction:column;align-items:center;gap:10px}
 #title #dare,#title #day{max-width:340px;border-radius:22px;background:#ffd23f}
 #day b,#daily b{display:block;font:400 21px/1.2 "Titan One","Arial Rounded MT Bold",sans-serif}
-#day span{display:block}#day-note{font-size:14px;margin-top:4px}
+#day span{display:block}#day-note,#day-prize{font-size:14px}#day-note{margin-top:4px}
 #daily{pointer-events:auto;background:var(--ink);color:#fff;border-radius:22px;padding:9px 22px;max-width:340px}
 /* Level with the score and a little see-through, to keep clear of the gaps and snacks below. */
 #target,#badge{position:absolute;top:var(--t);left:var(--l);margin:0;background:var(--snow);border-radius:99px;padding:2px 12px;font-size:16px;opacity:.85;pointer-events:none}
 #target.beaten,#verdict.beaten,#badge.done{background:#ffd23f}
 #which-day,#goal{margin:4px 0 0}
 #goal.done{display:inline-block;color:#1f7a4d;border:3px solid;border-radius:10px;padding:2px 12px;margin:8px 0 0;transform:rotate(-3deg)}
+#prize{background:#ffd23f;border-radius:99px;padding:4px 16px;margin:8px 0 0}
+/* The wardrobe: a mirror on top, then a scrolling rack of things to pick. */
+#mirror{position:static;width:100%;height:116px;flex:none;border-radius:16px;border:3px solid var(--ink)}
+#racks{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;min-height:72px}
+#racks h3{margin:0;font:inherit;text-align:left}
+#who,#outfits{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tile{padding:2px;background:#eef5f9;border:3px solid transparent;border-radius:14px;aspect-ratio:1;display:grid;place-items:center}
+.tile canvas{position:static;width:100%;height:100%}
+.tile.gold{background:#fff3c4}
+.tile[aria-pressed=true]{border-color:var(--ink);background:#ffe48a}
+#wearing,#next-prize{font-size:14px;line-height:1.3}
+#samples{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:13px}
+#samples p{width:100%}#samples button{background:none;border:2px dashed var(--ink);border-radius:99px;padding:2px 10px;min-height:36px}
 /* Only on previews: a way to try other days. */
 #tryout{position:absolute;left:var(--l);right:var(--r);bottom:var(--b);display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;pointer-events:none;font-size:14px}
 #tryout p{margin:0;width:100%;text-align:center}#tryout p span{background:var(--snow);border-radius:99px;padding:2px 12px}
@@ -95,10 +108,10 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 @media(max-height:430px){section{padding-top:var(--t)}.card{padding:10px 22px 14px}dl{margin:4px 0 10px}dd{font-size:34px}h2{font-size:24px}
   .sheet .card{width:min(460px,100%)}#chonk{height:28px;margin-bottom:calc(-1*var(--b))}}
 /* A small phone held upright. */
-@media(max-height:600px) and (min-height:431px){#day #day-note{display:none}#title div{gap:6px}#title #day,#daily,#title #hint{padding:6px 18px}#title #day{line-height:1.25}
+@media(max-height:600px) and (min-height:431px){#day #day-note,#day #day-prize{display:none}#mirror{height:78px}#wardrobe .card{gap:8px;padding:14px 20px}#prize{min-height:32px;margin:4px 0 0}#title div{gap:6px}#title #day,#daily,#title #hint{padding:6px 18px}#title #day{line-height:1.25}
   #over .card{padding:12px 22px 14px}dl{margin:6px 0 10px}dd{font-size:36px}h2{font-size:26px}#share{margin-top:10px}#swap{margin:4px 0 -8px}#about{font-size:14px}}
 /* A phone on its side is wide and low, so the buttons sit next to each other. */
-@media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center;align-self:stretch}#title #dare,#title #day{max-width:none;padding:5px 18px}#title #day{max-width:min(290px,38%)}#day:not([hidden])~#daily{margin-left:auto}#day #day-note{display:none}#over .card{width:min(430px,100%);padding:6px 22px 10px}#over dl{margin-bottom:4px}#next{display:flex;gap:12px}#about{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;font-size:14px}#about p{margin:2px 0 0}#about .done{padding:0 8px;border-width:2px}#share{margin:0}#swap{margin:2px 0 -8px}
+@media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center;align-self:stretch}#title #dare,#title #day{max-width:none;padding:5px 18px}#title #day{max-width:min(290px,38%)}#day:not([hidden])~#daily{margin-left:auto}#day #day-note,#day #day-prize{display:none}#mirror{height:64px}#prize{margin:2px 0 0;min-height:32px;padding:0 12px}#wardrobe .card{gap:6px}#who,#outfits{grid-template-columns:repeat(6,1fr)}#over .card{width:min(430px,100%);padding:6px 22px 10px}#over dl{margin-bottom:4px}#next{display:flex;gap:12px}#about{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;font-size:14px}#about p{margin:2px 0 0}#about .done{padding:0 8px;border-width:2px}#share{margin:0}#swap{margin:2px 0 -8px}
   .trying #over{padding-bottom:var(--b)}#over:not([hidden])~#tryout{right:auto;width:104px;font-size:12px}#over:not([hidden])~#tryout button{padding:4px 8px}}
 </style>
 </head>
@@ -113,13 +126,13 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
   </div>
   <section id="title">
     <h1>Unlikely Flyers</h1>
-    <div><p id="dare" hidden></p><p id="day" hidden><b id="day-name"></b><span id="day-rule"></span><span id="day-goal"></span><span id="day-note"></span></p><button id="daily" hidden><b id="daily-says"></b><span id="daily-why"></span></button><p id="hint">Tap, click or press space to flap</p></div>
+    <div><p id="dare" hidden></p><p id="day" hidden><b id="day-name"></b><span id="day-rule"></span><span id="day-goal"></span><span id="day-prize"></span><span id="day-note"></span></p><button id="daily" hidden><b id="daily-says"></b><span id="daily-why"></span></button><p id="hint">Tap, click or press space to flap</p></div>
   </section>
   <section id="paused" hidden><h1>Paused</h1><p>Tap or press space to carry on</p></section>
   <section id="over" hidden>
     <div class="card" role="status">
       <h2 id="quip">Splash!</h2>
-      <div id="about"><p id="which-day" hidden></p><p id="record" hidden>New best score</p><p id="goal" hidden></p></div>
+      <div id="about"><p id="which-day" hidden></p><p id="record" hidden>New best score</p><p id="goal" hidden></p><button id="prize" hidden></button></div>
       <p id="verdict" hidden></p>
       <dl><dt>Score</dt><dd id="final">0</dd><dt id="best-says">Best</dt><dd id="best">0</dd></dl>
       <button id="standing" hidden></button>
@@ -133,6 +146,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
   <div id="tryout" hidden><p><span id="trying"></span></p><button id="next-day">Next day</button><button id="next-goal">Next goal</button><button id="real-day">Back to today</button></div>
   <nav id="buttons">
     <button id="trophy" aria-label="Leaderboard" hidden><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5a3.5 3.5 0 0 0 4 4M17 6h3.5a3.5 3.5 0 0 1-4 4M12 15v5M8 20h8"/></svg></button>
+    <button id="hanger" aria-label="Wardrobe" hidden><svg viewBox="0 0 24 24"><path d="M8.5 4 3 7.5l2.2 4 2.3-1V20h9v-9.5l2.3 1 2.2-4L15.5 4a3.5 3.5 0 0 1-7 0z"/></svg></button>
     <button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="2.6"/><circle cx="10" cy="17" r="2.6"/></svg></button>
     <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
     <button id="mute" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path id="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path id="cross" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
@@ -147,11 +161,22 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
       <button id="close" class="close">Close</button>
     </div>
   </section>
+  <section id="wardrobe" class="sheet" hidden>
+    <div class="card" id="wardrobe-card" role="dialog" aria-modal="true" aria-labelledby="wardrobe-title" tabindex="-1">
+      <h2 id="wardrobe-title">Wardrobe</h2>
+      <canvas id="mirror" role="img"></canvas>
+      <p id="wearing" role="status"></p>
+      <div id="racks"><h3 id="who-says">Fly as</h3><div id="who"></div><h3 id="outfits-say">Wear</h3><div id="outfits"></div></div>
+      <p id="next-prize"></p>
+      <div id="samples" hidden><p>Preview only, nothing is saved</p><button id="add-stamp">+1 stamp</button><button id="add-all">Unlock all</button><button id="add-none">Undo</button></div>
+      <button id="hung" class="close">Close</button>
+    </div>
+  </section>
   <section id="settings" class="sheet" hidden>
     <div class="card" id="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
       <h2 id="settings-title">Settings</h2>
       <button id="twists" role="switch" aria-checked="true" aria-describedby="twists-help">Fun twists<i></i></button>
-      <p id="twists-help"><span id="help-quirks">Every world has its own rule, like low gravity in space. </span><span id="help-snacks">Snacks give 2 points but make you rounder and heavier. </span><span id="help-ghosts">Flags show where your best run and other players' ended. </span><span id="help-daily">The daily challenge has a new rule and goal every day, the same for everyone. </span>Turn this off to play the original game, which has its own scores.</p>
+      <p id="twists-help"><span id="help-quirks">Every world has its own rule, like low gravity in space. </span><span id="help-snacks">Snacks give 2 points but make you rounder and heavier. </span><span id="help-ghosts">Flags show where your best run and other players' ended. </span><span id="help-daily">The daily challenge has a new rule and goal every day, the same for everyone. </span><span id="help-rewards">Its goals earn stamps that unlock outfits and a secret character. </span>Turn this off to play the original game, which has its own scores.</p>
       <button id="done" class="close">Close</button>
     </div>
   </section>
@@ -170,7 +195,8 @@ const TWISTS = {
   quirks: true,                                                   // each world's own rule, such as wind or low gravity
   snacks: true,                                                   // snacks, their bonus points and the chonk meter
   ghosts: true,                                                   // flags where your best run and other players' ended
-  daily: true                                                     // the daily challenge, with the same obstacles for everyone
+  daily: true,                                                    // the daily challenge, with the same obstacles for everyone
+  rewards: true                                                   // stamps for daily goals, and the outfits and characters they unlock
 };
 // Each world's own rule is in its WORLDS entry, and these say how the moving ones behave.
 const GUST_WARNING = .6, GUST_BLOWS = 1.4;                        // seconds you see the wind before it pushes, and seconds it pushes
@@ -184,7 +210,7 @@ const CHONK_MAX = 5, SLIM_AFTER = 3;                              // the fullest
 const WIDER = .07, TALLER = .09, HEAVIER = .05;                   // what each level adds to the animal's size and to gravity
 
 const $ = id => document.getElementById(id);
-const canvas = $('c'), ctx = canvas.getContext('2d');
+const canvas = $('c'); let ctx = canvas.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const phone = matchMedia('(pointer: coarse)');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -206,6 +232,7 @@ const G = {
   world: 0,                                                       // index into WORLDS, for the animal in play
   gaps: 0,                                                        // how far this run got; with snacks, that is less than the score
   eaten: 0, since: 0, near: 0,                                     // for the goal of the day: snacks eaten, gaps since the last one, and how close you got
+  won: [],                                                        // what this run unlocked
   trial: null,                                                    // on a preview, another day being tried out, or null for the real one
   made: 0, pillars: [], seams: [], bits: [],
   began: 0, visits: 0,                                            // when the run started, and how many worlds it has been in
@@ -289,7 +316,7 @@ const slim = () => ({ chonk: rule('chonk') ?? 0, girth: rule('chonk') ?? 0, fast
 function start(again) {
   if (G.daily) newDay();
   else if (again) G.world = dared()?.world ?? randomWorld();         // a dare keeps its animal until it is beaten
-  Object.assign(G, { mode: 'play', paused: false, score: 0, gaps: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], began: G.t, visits: 0, eaten: 0, since: 0, near: 0, ...slim() });
+  Object.assign(G, { mode: 'play', paused: false, score: 0, gaps: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], began: G.t, visits: 0, eaten: 0, since: 0, near: 0, won: [], ...slim() });
   luck.course = dice('course');
   G.y = G.daily ? 300 : Math.min(G.y, 300);
   // Wide screens don't wait long for the first obstacle. In the daily challenge it takes the same time on every screen, and so
@@ -751,12 +778,13 @@ function elephant() {
     if (inner) { ctx.translate(-5, 0); shape(inner, fan(.66)); }
     ctx.restore();
   };
+  dress('back', -20, -17);
   ear(shade, null, 17, -11);                                                         // far ear
   const wag = Math.sin(G.t * 9) * 5;                                                 // tail
   shape(null, () => { ctx.moveTo(-35, 0); ctx.quadraticCurveTo(-46, 0, -48, 9 + wag); }, 4);
   shape(INK, oval(-48, 12 + wag, 3.5, 5));
   const kick = G.mode === 'play' ? Math.sin(G.t * 10) * 2.5 : 0;                     // legs paddle in flight
-  const leg = (x, fill, k) => { shape(fill, () => ctx.roundRect(x + k, 12, 14, 21, 5), L); shape('#f6ead2', () => { ctx.ellipse(x + 10 + k, 31, 3, 1.8, 0, 0, 7); }); };
+  const leg = (x, fill, k) => { shape(fill, () => ctx.roundRect(x + k, 12, 14, 21, 5), L); shape('#f6ead2', () => { ctx.ellipse(x + 10 + k, 31, 3, 1.8, 0, 0, 7); }); dress('foot', x + 7 + k, 32, .95); };
   leg(-22, shade, kick); leg(9, shade, -kick);
   const body = () => ctx.ellipse(-7, 0, 31, 25, 0, 0, 7);
   shape(skin, body);
@@ -766,6 +794,7 @@ function elephant() {
   ctx.restore();
   shape(null, body, L);
   leg(-33, skin, -kick); leg(-3, skin, kick);
+  dress('waist', -15, 0);
   scarf();
   // trunk curls up and out, drawn as a thick line with an outline under it
   const sniff = Math.sin(G.t * 5) * 2;
@@ -779,6 +808,7 @@ function elephant() {
   eyes([22, 34], -9);
   shape(pink, oval(17, 0, 3.8, 2.6));
   ear(skin, pink, 8, -7);                                                            // near ear
+  dress('hat', 23, -23, 1, .08); dress('head', 25, -6, 1.02);
 }
 // Pigs might fly, given cardboard wings.
 function pig() {
@@ -790,12 +820,13 @@ function pig() {
     if (near) { ctx.beginPath(); for (const [a, b] of [[-28, -9], [-23, 0], [-16, 4]]) { ctx.moveTo(-6, -2); ctx.lineTo(a, b); } ctx.strokeStyle = '#a97c46'; ctx.lineWidth = 2; ctx.stroke(); }
     ctx.restore();
   };
+  dress('back', -20, -16);
   wing('#b88b55', 3, -9);
   const curl = Math.sin(G.t * 9) * 2;                                                // tail
   const tail = () => { ctx.moveTo(-34, -2); ctx.bezierCurveTo(-46, -4, -48, -16 + curl, -41, -15 + curl); ctx.bezierCurveTo(-34, -13 + curl, -42, -4, -50, -8 + curl); };
   for (const [c, w] of [[INK, 8], [skin, 3.5]]) { ctx.beginPath(); tail(); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
   const kick = G.mode === 'play' ? Math.sin(G.t * 16) * 4 : 0;                       // short legs, frantic paddling
-  const leg = (x, fill, k) => { shape(fill, () => ctx.roundRect(x + k, 12, 11, 18, 4), L); shape('#7a4350', () => ctx.roundRect(x + k + 1.5, 24, 8, 5, 2)); };
+  const leg = (x, fill, k) => { shape(fill, () => ctx.roundRect(x + k, 12, 11, 18, 4), L); shape('#7a4350', () => ctx.roundRect(x + k + 1.5, 24, 8, 5, 2)); dress('foot', x + 5.5 + k, 30, .78); };
   leg(-18, shade, kick); leg(13, shade, -kick);
   const body = oval(-3, 0, 34, 24);
   shape(skin, body);
@@ -805,6 +836,7 @@ function pig() {
   ctx.restore();
   shape(null, body, L);
   leg(-28, skin, -kick); leg(2, skin, kick);
+  dress('waist', -15, 0, .96);
   scarf();
   const flick = up * .35;
   const ear = (x, y, a, fill) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); shape(fill, () => { ctx.moveTo(-7, 3); ctx.quadraticCurveTo(-9, -13, 2, -19); ctx.quadraticCurveTo(10, -9, 7, 3); ctx.closePath(); }, L); ctx.restore(); };
@@ -816,6 +848,7 @@ function pig() {
   eyes([17, 30], -11);
   shape('#ee6f78', oval(15, -1, 3.8, 2.6));
   shape(null, () => { ctx.moveTo(23, 6); ctx.quadraticCurveTo(27, 10, 32, 8); }, 2.5);
+  dress('hat', 23, -20, .95); dress('head', 26, -5, .98);
   wing(card, -8, -4, true);
 }
 // A sleepy sloth holding two big leaves. Its eyes only open for the effort of a flap.
@@ -830,9 +863,10 @@ function sloth() {
     if (near) for (const y of [-3, 1, 5]) shape('#fff6df', oval(-11, y - 1, 3.6, 1.7), 1.5);
     ctx.restore();
   };
+  dress('back', -22, -15);
   leaf('#2f8a4c', 4, -9);
   const kick = G.mode === 'play' ? Math.sin(G.t * 3) * 3 : 0;                        // very slow paddling
-  const leg = (x, fill, k) => { shape(fill, () => ctx.roundRect(x + k, 10, 13, 21, 6), L); for (const c of [2.5, 6.5, 10.5]) shape('#fff6df', oval(x + k + c, 31, 1.7, 3.8), 1.5); };
+  const leg = (x, fill, k) => { shape(fill, () => ctx.roundRect(x + k, 10, 13, 21, 6), L); for (const c of [2.5, 6.5, 10.5]) shape('#fff6df', oval(x + k + c, 31, 1.7, 3.8), 1.5); dress('foot', x + 6.5 + k, 32, 1.05); };
   leg(-16, shade, kick);
   const body = oval(-7, 0, 32, 24);
   shape(skin, body);
@@ -842,6 +876,7 @@ function sloth() {
   ctx.restore();
   shape(null, body, L);
   leg(-28, skin, -kick);
+  dress('waist', -15, 0, .96);
   scarf();
   shape(skin, oval(22, -5, 19, 18), L);
   shape(light, oval(20, -19, 10, 3, -.05));
@@ -851,6 +886,7 @@ function sloth() {
   else { ctx.beginPath(); for (const x of [18, 32]) { ctx.moveTo(x - 3.5, -5); ctx.quadraticCurveTo(x, -2, x + 3.5, -5); } ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke(); }
   shape(INK, oval(27, 1, 4, 2.8));
   shape(null, () => { ctx.moveTo(21, 5); ctx.quadraticCurveTo(27, 10, 33, 5); }, 2.2);
+  dress('hat', 22, -21, 1); dress('head', 23, -5, 1);
   leaf('#5fbd5b', -9, -1, true);
 }
 // The most unlikely flyer of all: an office worker in a goldfish-bowl helmet.
@@ -869,8 +905,10 @@ function human() {
     ctx.save(); ctx.translate(-13, y); ctx.rotate(kick);
     shape('#6b3f2c', () => { ctx.moveTo(-29, -6); ctx.lineTo(-37, -6); ctx.quadraticCurveTo(-41, 4, -36, 13); ctx.quadraticCurveTo(-30, 13, -29, 6); ctx.closePath(); }, L);
     shape(cloth, () => ctx.roundRect(-30, -6.5, 34, 13, 5), L);
+    dress('foot', -36, 1, 1, Math.PI / 2);
     ctx.restore();
   };
+  dress('back', -8, -8);
   arm(fold, 5, -5);
   const kick = Math.sin(G.t * (flying ? 15 : 4)) * (flying ? .3 : .12);              // swimming does not help either
   leg(dark, -1, -.12 - kick); leg(suit, 9, .06 + kick);
@@ -879,6 +917,7 @@ function human() {
   ctx.save(); ctx.beginPath(); torso(); ctx.clip(); shape(fold, () => { ctx.moveTo(-20, 10); ctx.quadraticCurveTo(0, 17, 20, 7); ctx.lineTo(20, 26); ctx.lineTo(-20, 26); }); ctx.restore();
   shape(null, torso, L);
   shape(INK, () => ctx.rect(-18, -8, 5, 25), 1);                                     // belt
+  dress('waist', -9, 4, .74);
   const fl = Math.sin(G.t * 12) * 4;                                                 // everyone else gets a scarf
   shape('#e2412e', () => { ctx.moveTo(14, 9); ctx.quadraticCurveTo(4, 23 + fl, -13, 23 - fl); ctx.lineTo(-20, 29 - fl); ctx.lineTo(-11, 32 - fl); ctx.quadraticCurveTo(8, 32 + fl, 18, 14); ctx.closePath(); }, L);
   shape(skin, () => ctx.ellipse(25, -4, 16, 16.5, 0, 0, 7), L);                      // head
@@ -894,6 +933,7 @@ function human() {
   shape('#bfe9ff30', glass, L);
   ctx.beginPath(); ctx.ellipse(25, -2, 19.5, 20, 0, 3.5, 4.35); ctx.strokeStyle = '#ffffffe0'; ctx.lineWidth = 3.5; ctx.stroke();
   shape('#dfe3f2', () => ctx.roundRect(8, 16, 25, 7, 3.5), L);                       // helmet collar
+  dress('hat', 25, -26); dress('head', 25, -2);                                      // hats go on top of the glass
   arm(shirt, 1, 1);
 }
 function walrus() {
@@ -903,6 +943,8 @@ function walrus() {
     shape(fill, () => { ctx.moveTo(4, -7); ctx.bezierCurveTo(-10, -13, -30, -10, -35, 0); ctx.bezierCurveTo(-31, 9, -10, 11, 5, 7); ctx.closePath(); }, L);
     ctx.restore();
   };
+  dress('back', -20, -14);
+  for (const [x, k] of [[-17, 1], [7, -1]]) dress('foot', x + Math.sin(G.t * 9) * 2 * k, 35);      // no feet, but that won't stop it
   flipper(shade, 3, -4);                                                             // far flipper
   const wag = Math.sin(G.t * 9) * .16;
   ctx.save(); ctx.translate(-33, 7); ctx.rotate(wag);                                // tail
@@ -915,6 +957,7 @@ function walrus() {
   shape(light, oval(6, -24, 24, 7, -.05));
   ctx.restore();
   shape(null, body, L);
+  dress('waist', -16, 2, .9);
   scarf();
   flipper(skin, -9, 5);                                                              // near flipper
   // tusks, muzzle, nose
@@ -926,6 +969,134 @@ function walrus() {
   for (const [a, b] of [[15, 3], [20, 7], [24, 3], [35, 3], [40, 7], [42, 2]]) shape('#7f3f2b', oval(a, b, 1.2, 1.2));
   eyes([14, 28], -14);
   shape('#f0805f', oval(8.5, -5, 3.6, 2.6));
+  dress('hat', 17, -25, 1, .06); dress('head', 25, -4, 1.08);
+}
+// ---------- Outfits and secret characters, unlocked with stamps from the daily challenge. They only change how things look. ----------
+// Every animal calls dress() for each spot where it can wear something: 'back', 'foot' (once per foot), 'waist', 'hat' and 'head'.
+// So one drawing fits all of them, and a new animal can wear every outfit if it has all the spots.
+const SPOTS = ['back', 'foot', 'waist', 'hat', 'head'];
+const GOLD = ['#ffd23f', '#d9981c', '#fff3b8'];
+let wearing = null;                                               // what the animal being drawn has on: { outfit, gold } or null
+function dress(spot, x, y, size = 1, turn = 0) {
+  if (wearing?.outfit.spot !== spot) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(size, size);
+  wearing.outfit.draw(...(wearing.gold ? GOLD : wearing.outfit.colours));
+  ctx.restore();
+}
+// Draws an animal in the player's own look, or a secret character in its place.
+function dressed(animal, { character, outfit, gold } = look()) {
+  wearing = outfit ? { outfit, gold } : null;
+  (character?.draw ?? animal)();
+  wearing = null;
+  if (gold) for (const [x, y, wait] of [[-34, -24, 0], [44, -30, 2], [-6, 34, 4]]) twinkle(x, y, Math.max(0, Math.sin(G.t * 3 + wait)) * 8);
+}
+function twinkle(x, y, r) {
+  shape('#fffbe0', () => { ctx.moveTo(x, y - r); for (let i = 1; i <= 4; i++) { const a = i * Math.PI / 2 - Math.PI / 2; ctx.quadraticCurveTo(x, y, x + Math.cos(a) * r, y + Math.sin(a) * r); } });
+}
+// An outfit: `id` is what the browser remembers, so never change it. `name` fits in "unlocks the …". `spot` is where it goes, and
+// draw() gets its three colours, or shades of gold. 0, 0 is the top of the head for a hat, the middle for a head or a waist, the
+// sole for a foot. `tile` is its size and place in the wardrobe.
+const OUTFITS = {
+  antennae: { name: 'ant antennae', spot: 'hat', colours: ['#e2412e', '#96210f', '#ff9a86'], tile: [1.35, 0, 12], draw(main, dark, light) {
+    const bob = Math.sin(G.t * 9) * 2.5;
+    for (const side of [-1, 1]) {
+      const x = side * 13 + bob, y = -21 - bob * side * .5;
+      shape(null, () => { ctx.moveTo(side * 6, 1); ctx.quadraticCurveTo(side * 5, -13, x, y); }, 3.5);
+      shape(main, oval(x, y, 5.5, 5.5), 2.5); shape(light, oval(x - 1.6, y - 1.8, 1.6, 1.3));
+    }
+    shape(dark, () => { ctx.moveTo(-14, 6); ctx.quadraticCurveTo(0, -8, 14, 6); ctx.lineTo(12, 10); ctx.quadraticCurveTo(0, -2, -12, 10); ctx.closePath(); }, 2.5);
+  } },
+  helmet: { name: 'space helmet', spot: 'head', colours: ['#f7f8ff', '#f27a3d', '#ffe27a'], tile: [.84, 1, 4], draw(main, dark, light) {
+    const glass = oval(0, 0, 27, 27), blink = Math.sin(G.t * 5) > 0;
+    shape(null, () => { ctx.moveTo(-15, -22); ctx.lineTo(-20, -33); }, 3);
+    shape(blink ? light : dark, oval(-20, -34, 4, 4), 2.5);
+    shape('#bfe9ff38', glass); shape(null, glass, 3);
+    ctx.beginPath(); ctx.ellipse(0, 0, 21, 21, 0, 3.5, 4.35); ctx.strokeStyle = '#ffffffe0'; ctx.lineWidth = 3.5; ctx.stroke();
+    shape(main, () => ctx.roundRect(-18, 19, 34, 9, 4.5), 3); shape(dark, () => ctx.rect(-11, 21.5, 20, 4));
+    shape(main, oval(-25, 1, 6, 9), 3); shape(dark, oval(-25, 1, 2.4, 4.5));
+  } },
+  umbrella: { name: 'inside-out umbrella', spot: 'back', colours: ['#7b5cc4', '#4d3690', '#b9a4ec'], tile: [1, 15, 20], draw(main, dark, light) {
+    ctx.rotate(-.62 + Math.sin(G.t * 7) * .06);                                      // the wind is still pulling at it
+    shape(null, () => { ctx.moveTo(0, 8); ctx.lineTo(0, -28); }, 4);
+    const cup = () => { ctx.moveTo(0, -17); ctx.quadraticCurveTo(-19, -21, -25, -41); ctx.quadraticCurveTo(-18, -34, -12, -42); ctx.quadraticCurveTo(-6, -34, 0, -43); ctx.quadraticCurveTo(6, -34, 12, -42); ctx.quadraticCurveTo(18, -34, 25, -41); ctx.quadraticCurveTo(19, -21, 0, -17); ctx.closePath(); };
+    shape(main, cup);
+    ctx.save(); ctx.beginPath(); cup(); ctx.clip();
+    shape(light, poly([[0, -16], [-12, -45], [-26, -45], [-26, -30]])); shape(dark, poly([[0, -16], [12, -45], [26, -45], [26, -30]]));
+    ctx.restore();
+    shape(null, cup, 3);
+    shape(null, () => { for (const x of [-12, 0, 12]) { ctx.moveTo(0, -18); ctx.lineTo(x, x ? -41 : -48); } }, 1.8);
+  } },
+  propeller: { name: 'propeller hat', spot: 'hat', colours: ['#3d9be0', '#e2412e', '#ffd23f'], tile: [1.6, 0, 10], draw(main, dark, light) {
+    const dome = () => { ctx.moveTo(-15, 5); ctx.bezierCurveTo(-15, -14, 15, -14, 15, 5); ctx.quadraticCurveTo(0, 0, -15, 5); ctx.closePath(); };
+    shape(main, dome);
+    ctx.save(); ctx.beginPath(); dome(); ctx.clip(); shape(light, () => ctx.ellipse(0, 4, 6, 20, 0, 0, 7)); shape(dark, () => ctx.rect(8, -14, 10, 22)); ctx.restore();
+    shape(null, dome, 3);
+    shape(null, () => { ctx.moveTo(0, -9); ctx.lineTo(0, -16); }, 3.5);
+    const spin = Math.cos(G.t * (G.mode === 'play' ? 22 : 5)) * 15;
+    shape(dark, oval(spin / 2, -17, Math.abs(spin / 2) + 1, 3.2), 2.2); shape(light, oval(-spin / 2, -17, Math.abs(spin / 2) + 1, 3.2), 2.2);
+    shape(main, oval(0, -17, 3, 3), 2);
+  } },
+  boots: { name: 'rubber boots', spot: 'foot', colours: ['#ffc928', '#a8631a', '#fff0a0'], tile: [2.1, -3, 7], draw(main, dark, light) {
+    shape(main, () => { ctx.moveTo(-8, -15); ctx.lineTo(6, -15); ctx.lineTo(6, -7); ctx.quadraticCurveTo(14, -7, 14, 1); ctx.lineTo(-8, 1); ctx.closePath(); }, 2.8);
+    shape(dark, () => ctx.roundRect(-9, 0, 24, 4.5, 2), 2);
+    shape(light, () => ctx.rect(-6.5, -13.5, 11, 3)); shape(light, oval(9, -3.5, 2.6, 1.4, .3));
+  } },
+  donut: { name: 'donut hat', spot: 'hat', colours: ['#ff9ecb', '#d99a55', '#fff3b0'], tile: [1.55, 0, 7], draw(main, dark, light) {
+    shape(dark, oval(0, -4, 19, 10), 3);
+    shape(main, () => { ctx.moveTo(-17, -6); ctx.bezierCurveTo(-15, -17, 15, -17, 17, -6); ctx.quadraticCurveTo(13, 2, 9, -2); ctx.quadraticCurveTo(4, 5, 0, -1); ctx.quadraticCurveTo(-5, 4, -9, -2); ctx.quadraticCurveTo(-14, 2, -17, -6); ctx.closePath(); });
+    shape(dark, oval(0, -9, 5.5, 2.4), 2);
+    [[-12, -6, .6], [-7, -3.5, -.4], [8, -4, .5], [12.5, -7, -.6], [-9, -10.5, -.3], [9, -11, .3], [1, -4, 0]].forEach(([x, y, turn], i) => shape(i % 2 ? '#ffffff' : light, oval(x, y, 2.3, 1.1, turn)));
+  } },
+  ring: { name: 'duck swim ring', spot: 'waist', colours: ['#ffd84d', '#f08a24', '#ffffff'], tile: [.7, 1, 5], draw(main, dark, light) {
+    const tube = () => { ctx.moveTo(-3, -31); ctx.bezierCurveTo(-17, -20, -17, 20, -3, 31); ctx.quadraticCurveTo(8, 34, 11, 26); ctx.bezierCurveTo(1, 14, 1, -14, 11, -26); ctx.quadraticCurveTo(8, -34, -3, -31); ctx.closePath(); };
+    shape(main, tube);
+    ctx.save(); ctx.beginPath(); tube(); ctx.clip(); for (const y of [-19, 1, 21]) shape(light, () => ctx.rect(-20, y - 5, 40, 9)); ctx.restore();
+    shape(null, tube, 3);
+    shape(dark, () => { ctx.moveTo(9, -42); ctx.quadraticCurveTo(20, -42, 20, -38); ctx.quadraticCurveTo(14, -33, 8, -35); ctx.closePath(); }, 2.5);
+    shape(main, oval(3, -39, 9.5, 9), 3); shape(INK, oval(6, -41, 1.6, 2));
+  } }
+};
+for (const [id, outfit] of Object.entries(OUTFITS)) outfit.id = id;
+// The world's fastest runner, and no use at all in the air. Its little wings do their best.
+function ostrich() {
+  const L = 3, plume = '#565c7e', shade = '#3d4260', light = '#8088ad', skin = '#f0b9a4', pale = '#fff6ea';
+  const up = lift(), flying = G.mode === 'play';
+  dress('back', -20, -12);
+  const run = Math.sin(G.t * (flying ? 14 : 4)) * (flying ? .55 : .15);              // still running
+  const leg = (x, fill, turn) => {
+    ctx.save(); ctx.translate(x, 14); ctx.rotate(turn);
+    for (const [c, w] of [[INK, 9], [fill, 4]]) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-7, 9); ctx.lineTo(-1, 19); ctx.lineTo(7, 19); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
+    dress('foot', 0, 21, .85);
+    ctx.restore();
+  };
+  leg(-4, '#d8937f', -run);
+  const wag = Math.sin(G.t * 9) * 3;                                                 // tail feathers
+  for (const [x, y] of [[-46, -14], [-49, -3], [-44, 8]]) shape(pale, () => { ctx.moveTo(-26, -8); ctx.quadraticCurveTo(x + 6, y - 9 + wag, x, y + wag); ctx.quadraticCurveTo(x + 8, y + 9 + wag, -26, 8); ctx.closePath(); }, 2.5);
+  const neck = () => { ctx.moveTo(8, 6); ctx.bezierCurveTo(30, 10, 20, -10, 29, -17); };
+  for (const [c, w] of [[INK, 14], [skin, 8.5]]) { ctx.beginPath(); neck(); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
+  const body = () => { ctx.moveTo(-34, -2); ctx.bezierCurveTo(-30, -24, 4, -26, 15, -6); ctx.bezierCurveTo(20, 10, 2, 22, -12, 21); ctx.bezierCurveTo(-26, 20, -35, 10, -34, -2); };
+  shape(plume, body);
+  ctx.save(); ctx.beginPath(); body(); ctx.clip();
+  shape(shade, () => { ctx.moveTo(-40, 7); ctx.quadraticCurveTo(-8, 20, 24, 6); ctx.lineTo(24, 30); ctx.lineTo(-40, 30); });
+  shape(light, oval(-10, -18, 15, 4, -.05));
+  ctx.restore();
+  shape(null, body, L);
+  leg(-13, skin, run);
+  dress('waist', -15, 0, .8);
+  const fl = Math.sin(G.t * 12) * 3;                                                 // a scarf for a very long neck
+  shape('#e2412e', () => { ctx.moveTo(18, 1); ctx.quadraticCurveTo(6, -13 + fl, -7, -9 - fl); ctx.lineTo(-6, 0 - fl); ctx.quadraticCurveTo(6, -3 + fl, 17, 9); ctx.closePath(); }, L);
+  shape('#e2412e', () => ctx.roundRect(13, -1, 18, 9, 4), L);
+  shape(skin, oval(31, -20, 11, 10), L);                                             // head
+  shape(null, () => { for (const [x, y] of [[23, -36], [28, -38], [33, -37]]) { ctx.moveTo(29, -29); ctx.quadraticCurveTo(28, -33, x, y); } }, 2.2);
+  shape('#f2a03d', () => { ctx.moveTo(38, -23); ctx.quadraticCurveTo(52, -21, 53, -16); ctx.quadraticCurveTo(45, -12, 37, -14); ctx.closePath(); }, 2.5);
+  shape(null, () => { ctx.moveTo(40, -17.5); ctx.lineTo(49, -17); }, 1.8);
+  eyes([26, 35], -23);
+  shape('#ee8a72', oval(26, -15.5, 3, 2));
+  dress('hat', 31, -28, .78); dress('head', 34, -20, .8);
+  ctx.save(); ctx.translate(-6, -4); ctx.rotate(.8 - up * 2);                        // a very small wing
+  shape(light, () => { ctx.moveTo(6, -5); ctx.bezierCurveTo(-8, -13, -22, -9, -30, -5); ctx.lineTo(-24, 0); ctx.lineTo(-30, 5); ctx.lineTo(-20, 6); ctx.lineTo(-20, 11); ctx.bezierCurveTo(-8, 11, 2, 9, 6, 5); ctx.closePath(); }, L);
+  shape(pale, poly([[-30, -5], [-24, 0], [-30, 5], [-20, 6], [-20, 11], [-14, 9], [-17, -8]]), 2);
+  ctx.restore();
 }
 // ---------- The worlds. Add one here (scenery, obstacle, animal, twist) and it joins the rotation. ----------
 // `twist` holds what is different when the fun twists are on. `says` tells the player. The rest are rules the game looks up
@@ -1165,7 +1336,7 @@ function flyer() {
   const x = G.W / 2 + (flyerX() - G.W / 2) * e, size = big + (1.1 - big) * e;
   ctx.save(); ctx.translate(x, G.y + (1 - e) * 10); ctx.rotate(G.rot); ctx.scale(size * wideness(), size * tallness());
   ctx.lineJoin = ctx.lineCap = 'round';
-  WORLDS[G.world].animal();
+  dressed(WORLDS[G.world].animal);
   ctx.restore();
 }
 
@@ -1203,12 +1374,12 @@ function ui() {
   $('quirk').textContent = G.says;
   $('twists').setAttribute('aria-checked', G.twists);
   const resting = G.mode === 'ready' || G.mode === 'over', { table } = board();
-  $('help-quirks').hidden = !TWISTS.quirks; $('help-snacks').hidden = !TWISTS.snacks; $('help-ghosts').hidden = !TWISTS.ghosts; $('help-daily').hidden = !TWISTS.daily;
+  $('help-quirks').hidden = !TWISTS.quirks; $('help-snacks').hidden = !TWISTS.snacks; $('help-ghosts').hidden = !TWISTS.ghosts; $('help-daily').hidden = !TWISTS.daily; $('help-rewards').hidden = !TWISTS.daily || !TWISTS.rewards;
   $('gear').hidden = !resting || !Object.values(TWISTS).includes(true);                                    // so the rules can't change during a run
   $('trophy').hidden = !table || !resting;
   $('standing').hidden = !table || !(G.score || table.you.name);
   $('standing').textContent = standing();
-  challengeUi(); dailyUi();
+  challengeUi(); dailyUi(); rewardsUi();
 }
 
 // ---------- Daily challenge. Everyone gets the same run for one day: the date decides the first world and all the luck. ----------
@@ -1266,6 +1437,7 @@ function goalUi() {
   if (G.mode === 'play') G.near = Math.max(G.near, Math.min(n, done()));
   if (G.mode === 'play' && G.near === n && !goalDone()) {
     dailyStore().set(DAILY_GOAL, daily);
+    G.won = keepStamp(daily);
     say('Goal done!'); sound.change(); burst(24, G.y, -320, '#ffd23f');
     return ui();
   }
@@ -1301,6 +1473,7 @@ function wakeUp() {
   if (G.mode !== 'ready' && G.mode !== 'over' || shown === today()) return;
   shown = today();
   if (!G.daily || G.trial) return ui();
+  if (sheet === 'board') closeSheet();                              // it lists yesterday's scores
   takeDaily(); toTitle(); refresh();
 }
 function leaveDaily() {
@@ -1338,7 +1511,7 @@ function dailyUi() {
 }
 // Every rule and goal would take weeks to come by, so a preview of the game can skip ahead. The live game can't: that would let
 // people practise tomorrow's run.
-const isPreview = () => /-play\.unlikely-flyers\.workers\.dev$|^localhost$/.test(location.hostname);
+const isPreview = () => /-play\.[a-z0-9-]+\.workers\.dev$|^localhost$/.test(location.hostname);
 function tryDay(day) {
   if (tooSoon()) return;
   G.trial = day; takeDaily(); toTitle(); refresh();
@@ -1347,6 +1520,190 @@ for (const [id, day] of [['next-day', () => dayAfter(G.daily)], ['next-goal', ()
   $(id).addEventListener('click', e => { e.currentTarget.blur(); tryDay(day()); });
 }
 for (const id of ['daily', 'swap']) $(id).addEventListener('click', e => { e.currentTarget.blur(); swapDaily(); });
+
+// ---------- Rewards. Doing the goal of the day earns a stamp, at most one a day, and stamps unlock things to wear and to fly as. ----------
+// To add a set, draw seven outfits in OUTFITS and list them here from Sunday to Saturday, with the first day they can be won in
+// `from`. Until that day nobody sees them. Add sets at the end and never reorder them: what a player owns is worked out from these
+// lists every time.
+// - A stamp unlocks the outfit of its weekday, from the oldest set in which the player doesn't have it yet. So nobody misses
+//   anything by starting late, and one stamp never brings two outfits.
+// - Doing GOLD_GOALS different goals on that weekday, counting from the stamp that unlocked the outfit, turns it gold.
+const SETS = [
+  { from: '2026-12-23', outfits: ['antennae', 'helmet', 'umbrella', 'propeller', 'boots', 'donut', 'ring'] }
+];
+const GOLD_GOALS = 4;
+// Secret characters come after a number of stamps. They fly in every world, by the same rules as its own animal.
+const CHARACTERS = [
+  { id: 'ostrich', name: 'ostrich', from: '2026-12-23', stamps: 10, draw: ostrich, brag: n => `My ostrich finally left the ground and scored ${n}.` }
+];
+// The browser remembers two short texts: every stamp as its day and the kind of goal, such as "2026-12-23:gaps 2026-12-25:eat", and
+// the look the player chose, such as "ostrich donut gold", with a dash for nothing. All the rest follows from them, so copying these
+// two copies all progress, and two lists of stamps can simply be put together.
+const STAMPS = 'unlikely-flyers-stamps', LOOK = 'unlikely-flyers-look';
+let pretend = null;                                               // on a preview, made-up stamps, forgotten when the page closes
+const closet = () => pretend ?? store;
+function pretendStore() {
+  const kept = { [STAMPS]: store.get(STAMPS), [LOOK]: store.get(LOOK) };
+  return { get: k => kept[k] ?? null, set(k, v) { kept[k] = v; } };
+}
+function readStamps(from = closet()) {
+  const days = new Map([...(from.get(STAMPS) ?? '').matchAll(/(\d{4}-\d\d-\d\d):([a-z]+)/g)].map(([, day, kind]) => [day, kind]));
+  return [...days].map(([day, kind]) => ({ day, kind })).filter(({ day }) => dayNumber(day)).sort((a, b) => a.day < b.day ? -1 : 1);
+}
+const stampFor = day => ({ day, kind: goal(day).kind });
+const weekday = day => (dayNumber(day) + 4) % 7;                  // Sunday is 0, as in DAYS
+// Which day it is for the rewards. Made-up stamps on a preview can be ahead of the calendar.
+const rewardDay = () => G.daily ?? today();
+const latest = stamps => [rewardDay(), stamps.at(-1)?.day ?? ''].sort().at(-1);
+// Everything these stamps unlock, oldest first: { key, outfit, gold } or { key, character }.
+function unlocked(stamps, now = latest(stamps)) {
+  const items = [], sets = SETS.filter(s => s.from <= now), since = new Map();       // for each outfit, the goals done since it was unlocked
+  stamps.forEach(({ day, kind }, i) => {
+    const mine = sets.filter(s => s.from <= day).map(s => OUTFITS[s.outfits[weekday(day)]]), fresh = mine.find(o => !since.has(o));
+    if (fresh) { since.set(fresh, new Set()); items.push({ key: fresh.id, outfit: fresh, gold: false }); }
+    for (const outfit of mine) {
+      const goals = since.get(outfit);
+      if (!goals || goals.size >= GOLD_GOALS) continue;
+      if (goals.add(kind).size === GOLD_GOALS) items.push({ key: outfit.id + ' gold', outfit, gold: true });
+    }
+    for (const c of CHARACTERS) if (c.from <= now && !items.some(it => it.character === c) && i + 1 >= c.stamps) items.push({ key: c.id, character: c });
+  });
+  return items;
+}
+const newIn = (after, before) => after.filter(a => !before.some(b => b.key === a.key)).sort((a, b) => !!b.character - !!a.character);
+// Stamps a day and returns what that unlocked. The same day never counts twice.
+function keepStamp(day) {
+  if (!TWISTS.rewards) return [];
+  if (G.trial) pretend ??= pretendStore();
+  const before = readStamps();
+  for (const place of new Set([G.trial ? pretend : store, closet()])) {
+    const stamps = readStamps(place);
+    if (!stamps.some(s => s.day === day)) place.set(STAMPS, [...stamps, stampFor(day)].map(s => `${s.day}:${s.kind}`).join(' '));
+  }
+  const after = readStamps(), now = latest(after);
+  return newIn(unlocked(after, now), unlocked(before, now));
+}
+// The next thing to unlock, if the player does every goal from now on, and the day that happens. Null if there is nothing left.
+function nextPrize() {
+  const stamps = readStamps(), now = latest(stamps), have = unlocked(stamps, now), more = [...stamps];
+  for (let ahead = 0; ahead < 70; ahead++) {
+    const day = dayAfter(rewardDay(), ahead);
+    if (stamps.some(s => s.day === day)) continue;
+    more.push(stampFor(day)); more.sort((a, b) => a.day < b.day ? -1 : 1);
+    const [prize] = newIn(unlocked(more, now), have);
+    if (prize) return { ...prize, ahead, day, left: more.length - stamps.length };
+  }
+  return null;
+}
+const itsName = ({ outfit, gold, character }) => character ? `the ${character.name}` : `${gold ? 'gold ' : ''}${outfit.name}`;
+function nextText(next = nextPrize()) {
+  if (!next) return 'You have everything there is to unlock!';
+  if (next.character) return next.left === 1 ? '1 more stamp unlocks a secret character' : `${next.left} more stamps unlock a secret character`;
+  const when = ['Today’s goal', 'Tomorrow’s goal'][next.ahead] ?? `The goal on ${next.ahead < 7 ? DAYS[weekday(next.day)].name : dayName(next.day)}`;
+  return next.gold ? `${when} turns your ${next.outfit.name} gold` : `${when} unlocks the ${next.outfit.name}`;
+}
+// What the player has on. Anything that isn't unlocked, or no longer exists, is left out.
+const PLAIN = {};
+let chosen = PLAIN;
+const look = () => twist('rewards') ? chosen : PLAIN;
+function readLook() {
+  const [who, what, gold] = (closet().get(LOOK) ?? '').split(' '), items = unlocked(readStamps());
+  const character = items.find(it => it.character?.id === who)?.character;
+  const outfit = items.find(it => it.key === (gold === 'gold' ? what + ' gold' : what) && it.outfit);
+  chosen = { character, outfit: outfit?.outfit, gold: outfit?.gold };
+}
+function putOn(change) {
+  const { character, outfit, gold } = { ...chosen, ...change };
+  closet().set(LOOK, `${character?.id ?? '-'} ${outfit?.id ?? '-'} ${outfit && gold ? 'gold' : '-'}`);
+  readLook(); ui();
+}
+const isOn = ({ character, outfit, gold }) => character ? chosen.character === character : chosen.outfit === outfit && !!chosen.gold === gold;
+const choose = it => putOn(it.character ? { character: it.character } : { outfit: it.outfit, gold: it.gold });
+
+function rewardsUi() {
+  const on = twist('rewards'), resting = G.mode === 'ready' || G.mode === 'over';
+  $('hanger').hidden = !on || !resting;
+  $('day-prize').hidden = !on || !G.daily;
+  const prize = on && (G.won.find(it => !isOn(it)) ?? G.won[0]);
+  $('prize').hidden = !prize;
+  if (!resting) return;                                           // the rest is only on screen between runs
+  if (prize) $('prize').textContent = isOn(prize) ? `${prize.character ? 'Flying' : 'Wearing'} ${itsName(prize)} ✓` : `New: ${itsName(prize)}! ${prize.character ? 'Fly it' : 'Put on'}`;
+  if (on) $('day-prize').textContent = $('next-prize').textContent = nextText();
+  $('next-prize').hidden = !TWISTS.daily;
+}
+$('prize').addEventListener('click', e => { e.currentTarget.blur(); const it = G.won.find(it => !isOn(it)); if (it) choose(it); });
+
+// Draws on another canvas with the game's own drawing tools.
+function onCanvas(canvas, wide, high, paint) {
+  const own = ctx;
+  canvas.width = wide * 2; canvas.height = high * 2;
+  ctx = canvas.getContext('2d');
+  try { ctx.scale(2, 2); ctx.lineJoin = ctx.lineCap = 'round'; paint(); } finally { ctx = own; }
+}
+// The player's look in the wardrobe, moving as in the game.
+function mirror() {
+  const el = $('mirror'), wide = el.clientWidth, high = el.clientHeight;
+  if (!wide || !high) return;
+  onCanvas(el, wide, high, () => {
+    ctx.fillStyle = WORLDS[G.world].edges[0]; ctx.fillRect(0, 0, wide, high);
+    ctx.translate(wide / 2 - 3, high * .6); ctx.scale(high / 122, high / 122);
+    dressed(WORLDS[G.world].animal);
+  });
+}
+function tile(label, on, pick, paint, gold) {
+  const button = document.createElement('button'), picture = document.createElement('canvas');
+  button.className = gold ? 'tile gold' : 'tile';
+  button.setAttribute('aria-label', label); button.setAttribute('aria-pressed', on);
+  onCanvas(picture, 64, 64, () => { ctx.translate(32, 32); paint(); });
+  button.append(picture);
+  button.addEventListener('click', () => { pick(); showWardrobe(); });
+  return button;
+}
+const nothing = () => shape(null, () => { ctx.arc(0, 0, 15, 0, 7); ctx.moveTo(-10.5, 10.5); ctx.lineTo(10.5, -10.5); }, 3.5);
+function outfitTile(it) {
+  const [size, x, y] = it.outfit.tile;
+  return tile(itsName(it), isOn(it), () => choose(it), () => {
+    ctx.save(); ctx.translate(x, y); ctx.scale(size, size); it.outfit.draw(...(it.gold ? GOLD : it.outfit.colours)); ctx.restore();
+    if (it.gold) twinkle(22, -20, 8);
+  }, it.gold);
+}
+const portrait = draw => () => { ctx.translate(-1, 2); ctx.scale(.58, .58); draw(); };
+function showWardrobe() {
+  const stamps = readStamps(), items = unlocked(stamps), people = items.filter(it => it.character), clothes = items.filter(it => it.outfit);
+  $('who-says').hidden = $('who').hidden = !people.length;
+  $('outfits-say').hidden = $('outfits').hidden = !clothes.length;
+  $('racks').hidden = !items.length;
+  $('who').replaceChildren(
+    tile("each world's own animal", !chosen.character, () => putOn({ character: null }), portrait(WORLDS[G.world].animal)),
+    ...people.map(it => tile(itsName(it), isOn(it), () => choose(it), portrait(it.character.draw))));
+  $('outfits').replaceChildren(tile('nothing', !chosen.outfit, () => putOn({ outfit: null }), nothing), ...clothes.map(outfitTile));
+  const count = `${stamps.length} stamp${stamps.length === 1 ? '' : 's'}`;
+  $('wearing').textContent = !items.length ? 'Do the goal of a daily challenge to get a stamp. Stamps unlock things to wear.'
+    : `${count}, ${chosen.outfit ? `wearing ${itsName({ outfit: chosen.outfit, gold: chosen.gold })}` : 'wearing nothing special'}`;
+  $('mirror').setAttribute('aria-label', 'How you look now');
+  $('samples').hidden = !isPreview();
+  ui(); mirror();
+}
+$('hanger').addEventListener('click', () => { showWardrobe(); openSheet('wardrobe'); showWardrobe(); });
+// On a preview, made-up stamps show every reward without weeks of play. Each one stands for the next day's goal.
+function addStamp() {
+  pretend ??= pretendStore();
+  const stamps = readStamps(), last = stamps.at(-1)?.day ?? '';
+  const day = last < rewardDay() ? rewardDay() : dayAfter(last);
+  pretend.set(STAMPS, [...stamps, stampFor(day)].map(s => `${s.day}:${s.kind}`).join(' '));
+}
+const waiting = () => [...SETS, ...CHARACTERS].some(it => it.from > latest(readStamps()));       // something with a later first day
+for (const [id, change] of [
+  ['add-stamp', addStamp],
+  ['add-all', () => { for (let i = 0; i < 1000 && (nextPrize() || waiting()); i++) addStamp(); }],
+  ['add-none', () => { pretend = null; }]
+]) $(id).addEventListener('click', () => { if (!isPreview()) return; change(); G.won = []; readLook(); showWardrobe(); });
+// A goal done today before there were stamps still gets one.
+{
+  const done = store.get(DAILY_GOAL);
+  if (TWISTS.daily && /^\d{4}-\d\d-\d\d$/.test(done ?? '')) keepStamp(done);
+  readLook();
+}
 
 // ---------- Challenges. A shared link such as /beat/14/walrus carries a friend's score, so nothing is stored anywhere. ----------
 // /beat/14/walrus/original is the same for the game without twists. A capital letter or a slash at the end does no harm.
@@ -1403,7 +1760,7 @@ function dayText() {
 }
 function dareText() {
   if (G.daily) return dayText();
-  const brag = beaten() ? `You scored ${challenge.score}, I scored ${G.score}.` : BRAGS[WORLDS[G.world].animal.name](G.score);
+  const brag = beaten() ? `You scored ${challenge.score}, I scored ${G.score}.` : (look().character?.brag ?? BRAGS[WORLDS[G.world].animal.name])(G.score);
   return `${brag} Can you beat my score?${G.twists ? '' : ' (Original game, no twists.)'}`;
 }
 function dareLink() {
@@ -1523,7 +1880,7 @@ $('naming').addEventListener('submit', async e => {
   else $('name').value = news.you.name || '';
 });
 for (const id of ['trophy', 'standing']) $(id).addEventListener('click', openBoard);
-for (const id of ['close', 'done']) $(id).addEventListener('click', closeSheet);
+for (const id of ['close', 'done', 'hung']) $(id).addEventListener('click', closeSheet);
 // A short wait after a run, so a late tap doesn't skip the score.
 const tooSoon = () => G.mode === 'over' && G.t - G.overAt <= .5;
 function press() {
@@ -1552,7 +1909,7 @@ $('again').addEventListener('click', e => { e.currentTarget.blur(); press(); });
 $('pause').addEventListener('click', e => { e.currentTarget.blur(); pause(); });
 $('mute').addEventListener('click', e => { e.currentTarget.blur(); sound.on = !sound.on; store.set('happy-walrus-sound', sound.on ? 'on' : 'off'); sound.wake(); ui(); });
 // A finger that slides a little while tapping must not drag the page along. Safari doesn't always obey touch-action alone.
-document.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('#rows, #twists-help')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('#rows, #twists-help, #racks')) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else wakeUp(); });
 addEventListener('focus', wakeUp);
 
@@ -1579,7 +1936,7 @@ function frame(now) {
   pace += (time - pace) * .1;
   if (Math.abs(time - pace) < .004) time = pace;
   for (; time > 1e-6; time -= STEP) if (!G.paused) step(Math.min(STEP, time));
-  cheer(); edges(); draw(); requestAnimationFrame(frame);
+  cheer(); edges(); draw(); if (sheet === 'wardrobe') mirror(); requestAnimationFrame(frame);
 }
 const watcher = new ResizeObserver(resize); watcher.observe(canvas);
 G.world = randomWorld();
