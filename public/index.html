@@ -30,13 +30,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 h1,h2,#score,dd{font-family:"Titan One","Arial Rounded MT Bold","Trebuchet MS",sans-serif;font-weight:400;margin:0;line-height:1.05}
 h1,#score{color:var(--snow);-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill}
 h1{font-size:clamp(40px,min(13vw,12vh),92px)}
-#score{position:absolute;top:var(--t);left:0;right:0;text-align:center;font-size:clamp(44px,min(10vh,19vw),76px);pointer-events:none}
+#score{position:absolute;top:var(--t);left:0;right:0;text-align:center;font-size:clamp(44px,10vh,76px);pointer-events:none}
 section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none;padding:calc(var(--t) + 56px) var(--r) calc(var(--b) + 10px) var(--l)}
 /* iPhone browsers colour their bars from thin strips like these. Everywhere else they stay hidden. */
 #edge-top,#edge-bottom{position:fixed;left:0;right:0;height:12px;display:none}
 #edge-top{top:-9px}#edge-bottom{bottom:0}                             /* the top one hangs off the screen, so only 3px of it shows */
 @supports(-webkit-touch-callout:none){#edge-top,#edge-bottom{display:block}}
-#chonk{position:absolute;top:var(--t);left:var(--l);height:44px;display:flex;align-items:center;gap:3px;background:var(--snow);border-radius:99px;padding:0 11px;pointer-events:none}
+/* The chonk meter and the hints share a row over the ground, where nothing flies. */
+#low{position:absolute;left:var(--l);right:var(--r);bottom:calc(var(--b) + 6px);display:flex;align-items:flex-end;gap:8px;pointer-events:none}
+#chonk{flex:none;height:38px;display:flex;align-items:center;gap:3px;background:var(--snow);border-radius:99px;padding:0 11px}
 #chonk i{width:var(--d);height:var(--d);border-radius:50%;border:2px solid var(--ink);background:linear-gradient(to top,#f08a24 var(--full,0%),#dfe8ed 0)}
 #title{justify-content:space-between}
 #title p,#paused p{margin:0;background:var(--snow);border-radius:99px;padding:9px 22px}
@@ -49,13 +51,13 @@ dt{grid-row:1}dd{font-size:46px}
 button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px}
 button:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
 #standing{background:none;width:100%;margin:-10px 0 8px;text-decoration:underline;text-underline-offset:3px}
-#quirk{position:absolute;left:0;right:0;bottom:calc(var(--b) + 6px);width:max-content;max-width:90%;margin:0 auto;background:var(--snow);border-radius:99px;padding:7px 20px;pointer-events:none}
+#quirk{margin:0 auto;background:var(--snow);border-radius:99px;padding:7px 16px;text-align:center}
 .sheet{justify-content:center;background:rgb(18 50 74/.45);pointer-events:auto}
 .sheet .card{display:flex;flex-direction:column;gap:12px;max-height:100%;outline:0}
 #board form{display:flex;gap:8px}
 #board input{flex:1;font:inherit;color:inherit;background:#eef5f9;border:2px solid var(--ink);border-radius:14px;padding:8px 12px;user-select:text;-webkit-user-select:text}
 #board form button,.close{background:var(--ink);color:#fff;border-radius:14px;padding:8px 16px}
-.sheet p{margin:0}#twists-help{text-align:left}
+.sheet p{margin:0}#twists-help{text-align:left;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
 #twists{display:flex;align-items:center;justify-content:space-between;background:none;padding:0;font-size:20px}
 #twists i{width:58px;height:34px;border-radius:99px;background:#8b9aa5;padding:4px;transition:background .15s}
 #twists i::before{content:"";display:block;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
@@ -72,7 +74,8 @@ nav{position:absolute;top:var(--t);right:var(--r);display:flex;gap:8px}
 nav button{width:44px;background:var(--snow);border-radius:50%;padding:10px;display:grid;place-items:center}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 [hidden]{display:none!important}
-@media(max-height:430px){section{padding-top:var(--t)}.card{padding:10px 22px 14px}dl{margin:4px 0 10px}dd{font-size:34px}h2{font-size:24px}}
+@media(max-height:430px){section{padding-top:var(--t)}.card{padding:10px 22px 14px}dl{margin:4px 0 10px}dd{font-size:34px}h2{font-size:24px}
+  .sheet .card{width:min(460px,100%)}#chonk{height:28px;margin-bottom:calc(-1*var(--b))}}
 </style>
 </head>
 <body>
@@ -80,8 +83,10 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
   <canvas id="c" role="img" aria-label="An animal that should not be able to fly, flapping through a row of gaps"></canvas>
   <div id="edge-top"></div><div id="edge-bottom"></div>
   <div id="score" hidden>0</div>
+  <div id="low">
   <div id="chonk" role="img" aria-label="Chonk meter" hidden><i id="chonk1"></i><i id="chonk2"></i><i id="chonk3"></i><i id="chonk4"></i><i id="chonk5"></i></div>
   <p id="quirk" hidden></p>
+  </div>
   <section id="title">
     <h1>Unlikely Flyers</h1>
     <p id="hint">Tap, click or press space to flap</p>
@@ -116,7 +121,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
     <div class="card" id="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
       <h2 id="settings-title">Settings</h2>
       <button id="twists" role="switch" aria-checked="true" aria-describedby="twists-help">Fun twists<i></i></button>
-      <p id="twists-help"><span id="help-quirks">Every world gets a rule of its own, like low gravity in space. </span><span id="help-snacks">Snacks give 2 bonus points but make you rounder and heavier, until you pass 3 gaps without one. </span>Turn this off to play the original game. Each has its own best score and leaderboard.</p>
+      <p id="twists-help"><span id="help-quirks">Every world has its own rule, like low gravity in space. </span><span id="help-snacks">Snacks give 2 points but make you rounder and heavier. </span>Turn this off to play the original game, which has its own scores.</p>
       <button id="done" class="close">Close</button>
     </div>
   </section>
@@ -164,7 +169,7 @@ const G = {
   world: 0,                                                       // index into WORLDS, for the animal in play
   made: 0, pillars: [], seams: [], bits: [],
   chonk: 0, girth: 0, fasting: 0, snacks: [], pops: [],           // girth follows chonk smoothly, and fasting counts gaps since a snack
-  gust: null, mud: [], mudIn: 0, says: '', sayUntil: 0                      // for the twists
+  gust: null, mud: [], mudIn: 0, says: '', sayNext: '', sayUntil: 0                // for the twists
 };
 const bestKey = () => G.twists ? 'unlikely-flyers-twists-best' : 'happy-walrus-best';     // the first name of the game lives on here
 const loadBest = () => { G.best = Number(store.get(bestKey())) || 0; };
@@ -212,8 +217,12 @@ function start(again) {
   enter(); flap(); ui();
 }
 // The animal has just arrived in a world: say what is different here.
-function enter() { G.gust = null; G.mudIn = 1.2; G.sayUntil = 0; if (twist('quirks')) say(WORLDS[G.world].twist.says); }
-function say(text) { G.says = text; G.sayUntil = G.t + 2.4; }
+function enter() { G.gust = null; G.mudIn = 1.2; G.sayUntil = 0; G.sayNext = ''; if (twist('quirks')) say(WORLDS[G.world].twist.says); }
+// Shows a hint. One that is already up gets its full time first.
+function say(text) {
+  if (G.sayUntil) G.sayNext = text;
+  else { G.says = text; G.sayNext = ''; G.sayUntil = G.t + 2.4; }
+}
 // How hard the wind pushes right now: up is negative, down is positive.
 function wind(dt) {
   const force = rule('wind');
@@ -278,7 +287,7 @@ function step(dt) {
   G.mud = G.mud.filter(m => m.age < MUD_LASTS);
   for (const p of G.pops) { p.age += dt; p.y -= 50 * dt; }
   G.pops = G.pops.filter(p => p.age < .8);
-  if (G.sayUntil && G.t > G.sayUntil) { G.sayUntil = 0; ui(); }
+  if (G.sayUntil && G.t > G.sayUntil) { G.sayUntil = 0; if (G.sayNext) say(G.sayNext); ui(); }
   if (G.mode === 'ready') { G.scroll += 60 * dt; G.y = 300 + Math.sin(G.t * 2.4) * 9; return; }
   if (G.mode === 'over') { const bob = WORLDS[G.world].bob; G.y = SEA - 12 + Math.sin(G.t * 2.4) * 4 * bob; G.rot += ((-.12 + Math.sin(G.t * 1.7) * .06) * bob - G.rot) * Math.min(1, dt * 6); return; }
 
@@ -1157,7 +1166,7 @@ $('again').addEventListener('click', e => { e.currentTarget.blur(); press(); });
 $('pause').addEventListener('click', e => { e.currentTarget.blur(); pause(); });
 $('mute').addEventListener('click', e => { e.currentTarget.blur(); sound.on = !sound.on; store.set('happy-walrus-sound', sound.on ? 'on' : 'off'); sound.wake(); ui(); });
 // A finger that slides a little while tapping must not drag the page along. Safari doesn't always obey touch-action alone.
-document.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('#rows')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('#rows, #twists-help')) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
 // The bars above and below the game on a phone take on the sky and ground of the world the animal is in.

@@ -162,15 +162,16 @@ test('the edges of the screen take the colours of the current world', () => {
   }
 });
 
-test('a sliding finger cannot drag the page, only the leaderboard list', () => {
+test('a sliding finger cannot drag the page, only the text that scrolls', () => {
   const { listeners } = loadGame();
   const slide = place => {
     let stopped = false;
-    listeners.touchmove({ cancelable: true, target: { closest: name => name === place }, preventDefault() { stopped = true; } });
+    listeners.touchmove({ cancelable: true, target: { closest: names => names.split(', ').includes(place) }, preventDefault() { stopped = true; } });
     return stopped;
   };
   assert.equal(slide('#stage'), true);
   assert.equal(slide('#rows'), false);
+  assert.equal(slide('#twists-help'), false);
 });
 
 test('movement is even from picture to picture, on slow and fast screens', () => {
@@ -222,6 +223,21 @@ test('chonk makes the animal bigger and heavier, up to a limit', () => {
   assert.ok(game.run('hitY()') > size * 1.3);
   const fall = girth => game.run(`G.y = 200; G.vy = 0; G.chonk = G.girth = ${girth}; step(STEP); G.vy`);
   assert.ok(fall(max) > fall(0) * 1.2);
+});
+
+test('a hint gets its full time before the next one shows', () => {
+  const game = loadGame();
+  game.run('G.world = 0; press(); G.chonk = CHONK_MAX - 1');
+  const { quirk } = game.elements, hint = game.WORLDS[0].twist.says;
+  feed(game);
+  assert.equal(quirk.textContent, hint);
+  game.run('G.t = G.sayUntil; step(STEP)');
+  assert.equal(quirk.textContent, 'Maximum chonk!');
+  assert.equal(quirk.hidden, false);
+  game.run('G.world = 1; enter(); ui()');
+  assert.equal(quirk.textContent, game.WORLDS[1].twist.says, 'a new world goes first');
+  game.run('G.t = G.sayUntil; step(STEP)');
+  assert.equal(quirk.hidden, true);
 });
 
 test('every third gap without a snack takes one level off, and a snack starts the count again', () => {
