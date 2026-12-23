@@ -50,12 +50,17 @@ let address = '/';
 function openLink(path, saved, flags) { address = path; try { return loadGame(saved, null, flags); } finally { address = '/'; } }
 const wait = (game, seconds) => { for (let i = 0; i < seconds * 120; i++) game.run('step(STEP)'); };
 
-// Flaps whenever the animal sinks close to the bottom of the next gap. Snacks are cleared away, so the score counts gaps.
+// Flaps whenever the animal sinks close to the bottom of the next gap, unless the gap after it is lower and it can drop out of
+// this one without touching. Flapping there can carry it over the lower gap when a gust pushes up, which is the bot's mistake:
+// the gap itself can be passed. Snacks are cleared away, so the score counts gaps.
 function playUntil(game, score) {
   game.run(`while (G.mode === 'play' && G.score < ${score}) {
     G.snacks = [];
-    const next = G.pillars.find(p => p.x + PILLAR_W + 25 > flyerX());
-    if (G.y > next.bottom - 38 && G.vy > (G.y > next.bottom + 20 ? -250 : -100)) flap();
+    const at = G.pillars.findIndex(p => p.x + PILLAR_W + hitX() > flyerX()), next = G.pillars[at], after = G.pillars[at + 1];
+    const left = (next.x + PILLAR_W + hitX() - flyerX()) / SPEED;          // seconds until it is clear of this obstacle
+    const pull = (rule('gravity') ?? GRAVITY) * (1 + HEAVIER * G.girth) + (rule('wind') ?? 0);
+    const drops = after?.mid > next.mid && G.y + G.vy * left + pull * left ** 2 / 2 < next.bottom - hitY();
+    if (!drops && G.y > next.bottom - 38 && G.vy > (G.y > next.bottom + 20 ? -250 : -100)) flap();
     step(STEP);
   }`);
 }
@@ -322,6 +327,20 @@ for (const [name, saved] of [['with twists', {}], ['in the original game', { 'un
     }
   });
 }
+
+test('the steepest drop and climb can be flown at any moment of a gust, up or down', () => {
+  const game = loadGame();
+  for (const [first, second] of [[250, 415], [415, 250]]) for (const way of [-1, 1]) for (let age = -2.5; age < .6; age += .05) {
+    game.run(`G.mode = 'over'; start(true); G.world = 0; G.made = 1; G.seams = []; G.pillars = [];
+      for (const [i, mid] of [${first}, ${second}, ${second}].entries()) {
+        const p = { x: flyerX() + 110 + i * SPACING, mid, world: 0, sway: 0, passed: false, seed: 0 };
+        place(p); G.pillars.push(p);
+      }
+      G.y = ${first}; G.vy = 0; G.gust = { age: ${age}, way: ${way} }`);
+    playUntil(game, 2);
+    assert.equal(game.G.score, 2, `from ${first} to ${second}, wind ${way} at ${age.toFixed(2)}`);
+  }
+});
 
 // Puts a snack right on the animal in one world, and lets it eat.
 const feed = game => game.run(`G.snacks = [{ x: flyerX(), y: G.y, world: G.world }]; step(STEP)`);
