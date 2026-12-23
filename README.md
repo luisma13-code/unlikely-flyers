@@ -25,6 +25,14 @@ The game is `public/index.html`: HTML and CSS for the page, and plain JavaScript
 - **Snacks:** a snack appears between some obstacles, always off the direct line, so it's a choice. Eating raises `G.chonk`, and size, hit area and weight all follow from that one number.
 - **Leaderboard:** the only part that needs a server. See below.
 
+## Challenges
+
+"Dare a friend" on the score card shares a link such as `/beat/14/walrus`, or `/beat/14/walrus/original` for a score from the game without twists. Opening it starts the same game with that animal and shows the score to beat. The score is in the link itself, so nothing is stored, and anyone can edit the number. It never counts for the leaderboard.
+
+Chat apps read a page's `og:` tags to draw a link's preview, and they don't run its JavaScript. So `src/challenge.js` sends the usual page for these links with the score already written into the tags.
+
+A new animal needs a line in `BRAGS` in `public/index.html` and in `WHO` in `src/challenge.js`. The tests say so if one is missing.
+
 ## Leaderboard
 
 Each browser makes up a secret id and keeps it, so there are no accounts or passwords. The id, the name a player types and their best scores are all that is stored. The game with twists and the original have separate boards.
