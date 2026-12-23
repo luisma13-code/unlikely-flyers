@@ -658,7 +658,11 @@ test('the daily challenge keeps its own best score for the day, and leaves the o
   assert.equal(game.elements['best-says'].textContent, 'Best today');
   assert.equal(openDaily('2026-12-23', { saved }).G.best, 6);
   assert.equal(openDaily('2026-12-24', { saved }).G.best, 0, 'a new day starts from nothing');
-  game.elements.swap.react.click({ currentTarget: game.elements.swap });
+  const swap = () => game.elements.swap.react.click({ currentTarget: game.elements.swap });
+  swap();
+  assert.equal(game.G.mode, 'over', 'a late flap must not skip the score');
+  wait(game, 1);
+  swap();
   assert.deepEqual([game.G.mode, game.G.daily, game.G.best], ['ready', null, 40]);
   assert.equal(saved['unlikely-flyers-twists-best'], '40');
 });
@@ -689,10 +693,24 @@ test('a dare waits while you play the daily challenge', () => {
   swap();
   game.run('press(); G.score = 9; ui()');
   assert.equal(game.elements.target.hidden, true, 'the scores do not compare');
-  game.run('G.y = SEA; step(STEP)');
+  game.run('G.y = SEA; step(STEP)'); wait(game, 1);
   swap();
   assert.equal(game.elements.dare.hidden, false);
   assert.equal(game.WORLDS[game.G.world].name, 'Farm');
+});
+
+test('a beaten dare is not waiting after the daily challenge', () => {
+  for (const own of ['on', 'off']) {
+    const game = openLink('/beat/5/pig', { 'unlikely-flyers-twists': own });
+    const swap = () => game.elements.swap.react.click({ currentTarget: game.elements.swap });
+    game.run('press(); G.score = 6; G.y = SEA; step(STEP)'); wait(game, 1);
+    swap();
+    assert.ok(game.G.daily);
+    swap();
+    assert.equal(game.run('challenge'), null);
+    assert.equal(game.elements.dare.hidden, true);
+    assert.equal(game.G.twists, own === 'on');
+  }
 });
 
 test('sharing the daily challenge names the day and links to the challenge', () => {

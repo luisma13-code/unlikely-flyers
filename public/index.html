@@ -87,7 +87,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 @media(max-height:430px){section{padding-top:var(--t)}.card{padding:10px 22px 14px}dl{margin:4px 0 10px}dd{font-size:34px}h2{font-size:24px}
   .sheet .card{width:min(460px,100%)}#chonk{height:28px;margin-bottom:calc(-1*var(--b))}}
 /* A phone on its side is wide and low, so the buttons sit next to each other. */
-@media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center}#title #dare,#title #day{max-width:none;padding:5px 18px}#over .card{width:min(430px,100%)}#next{display:flex;gap:12px}#share{margin:0}#swap{margin:2px 0 -8px}}
+@media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center}#title #dare,#title #day{max-width:none;padding:5px 18px}#over .card{width:min(430px,100%)}#next{display:flex;gap:12px}#about{display:flex;justify-content:center;gap:14px}#about p{margin:2px 0 0}#share{margin:0}#swap{margin:2px 0 -8px}}
 </style>
 </head>
 <body>
@@ -107,8 +107,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
   <section id="over" hidden>
     <div class="card" role="status">
       <h2 id="quip">Splash!</h2>
-      <p id="which-day" hidden></p>
-      <p id="record" hidden>New best score</p>
+      <div id="about"><p id="which-day" hidden></p><p id="record" hidden>New best score</p></div>
       <p id="verdict" hidden></p>
       <dl><dt>Score</dt><dd id="final">0</dd><dt id="best-says">Best</dt><dd id="best">0</dd></dl>
       <button id="standing" hidden></button>
@@ -1119,7 +1118,12 @@ function leaveDaily() {
   if (dailyLink()) history.replaceState(null, '', '/');
   if (challenge) takeChallenge(); else { G.twists = ownSetting(); loadBest(); }
 }
-function swapDaily() { if (G.daily) leaveDaily(); else takeDaily(); toTitle(); refresh(); }
+function swapDaily() {
+  if (tooSoon()) return;
+  if (beaten()) forgetChallenge();                                 // or the same dare would be waiting on the way back
+  if (G.daily) leaveDaily(); else takeDaily();
+  toTitle(); refresh();
+}
 function dailyUi() {
   const { daily } = G;
   $('day').hidden = $('which-day').hidden = !daily;
@@ -1302,12 +1306,14 @@ $('naming').addEventListener('submit', async e => {
 });
 for (const id of ['trophy', 'standing']) $(id).addEventListener('click', openBoard);
 for (const id of ['close', 'done']) $(id).addEventListener('click', closeSheet);
+// A short wait after a run, so a late tap doesn't skip the score.
+const tooSoon = () => G.mode === 'over' && G.t - G.overAt <= .5;
 function press() {
   sound.wake();
   if (G.paused) { G.paused = false; flap(); ui(); }
   else if (G.mode === 'ready') start();
   else if (G.mode === 'play') flap();
-  else if (G.mode === 'over' && G.t - G.overAt > .5) { if (beaten()) forgetChallenge(); start(true); }     // short wait so a late tap doesn't skip the score
+  else if (G.mode === 'over' && !tooSoon()) { if (beaten()) forgetChallenge(); start(true); }
 }
 function pause() { if (G.mode === 'play' && !G.paused) { G.paused = true; ui(); } }
 
