@@ -41,7 +41,9 @@ Each browser makes up a secret id and keeps it, so there are no accounts or pass
 2. When the run ends, the game sends the ticket and the score.
 3. The server checks that the ticket is real, unused, and old enough for that score, since a gap takes about a second and a half and brings 1 point, or up to 2 on average with snacks. Then it saves the score if it is that player's best.
 
-This stops made-up scores sent in an instant. It can't stop someone patient who writes their own program, because the score is still counted in the player's browser.
+Each internet connection can send up to 200 requests a minute, far more than a houseful of players needs. Past that, the server answers "too many requests" without touching the database, and the game plays on. It counts connections because a script can make up a new player id for every request. Cloudflare does the counting, roughly and separately in each of its locations. The cap is under `ratelimits` in `wrangler.jsonc`, once for the live game and once for previews.
+
+The ticket stops made-up scores sent in an instant, and the cap slows down floods. Neither can stop someone patient who writes their own program, because the score is still counted in the player's browser.
 
 - `src/worker.js` receives the requests. It runs on Cloudflare Workers and keeps the scores in a Durable Object, a small program with its own SQLite database.
 - `src/board.js` holds the rules and the database queries.

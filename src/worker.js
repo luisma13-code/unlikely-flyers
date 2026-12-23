@@ -33,6 +33,9 @@ export default {
     if (request.method !== 'POST') return new Response('Use POST', { status: 405, headers: { allow: 'POST' } });
     // Browsers won't let another website send this type without permission, which this server never gives.
     if (request.headers.get('content-type') !== 'application/json') return new Response('Send JSON', { status: 415 });
+    // Checked before the database is touched, so a flood of requests stops here. The cap is in wrangler.jsonc.
+    const { success } = await env.LIMITER.limit({ key: connection(request.headers.get('cf-connecting-ip') ?? '') });
+    if (!success) return new Response('Too many requests', { status: 429, headers: { 'retry-after': '60' } });
 
     const text = await readUpTo(LIMIT, request.body);
     if (text === null) return new Response('Too long', { status: 413 });
@@ -43,6 +46,15 @@ export default {
     return Response.json(await leaderboard[ACTIONS[url.pathname]](body), { headers: { 'cache-control': 'no-store' } });
   }
 };
+
+// The part of an internet address that stands for one connection. An IPv4 address is one already. With IPv6, a home gets
+// at least 2^64 addresses that share their first four groups, so a script could use a new one for every request.
+function connection(ip) {
+  if (!ip.includes(':')) return ip;
+  const [start, end] = ip.split('::').map(part => part ? part.split(':') : []);
+  const groups = end ? [...start, ...Array(8 - start.length - end.length).fill('0'), ...end] : start;      // :: stands for the zeros left out
+  return groups.slice(0, 4).join(':');
+}
 
 // Counts the bytes as they arrive, since a request doesn't have to say how long it is. Gives null if there are too many.
 async function readUpTo(limit, stream) {
