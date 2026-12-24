@@ -1335,6 +1335,12 @@ test('characters wear their Christmas outfit by themselves, unless the player ch
   const again = on('2026-12-25', bare); tap(again, 0, 1);
   assert.deepEqual([worn(again), bare[LOOK]], ['santa', 'walrus:santa']);
 
+  const both = { [STAMPS]: stamps, [LOOK]: 'walrus:propeller walrus:santa' }, over = on('2026-12-24', both);
+  tap(over, 0, 0); tap(over, 0, 0);
+  assert.deepEqual([worn(over), worn(on('2027-01-07', both))], [undefined, 'propeller'], 'the usual clothes are back afterwards');
+  tap(over, 0, 2); tap(over, 0, 0);
+  assert.deepEqual([worn(over), worn(on('2027-01-07', both))], [undefined, undefined], 'unless they were taken off themselves');
+
   const july = { [STAMPS]: stamps, [LOOK]: 'walrus:propeller' }; tap(on('2027-07-01', july), 0, 0);
   assert.deepEqual([july[LOOK], worn(on('2027-12-24', july))], ['', 'santa'], 'taking off a hat in July says nothing about Christmas');
 });

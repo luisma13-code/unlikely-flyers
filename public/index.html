@@ -2099,6 +2099,7 @@ const CHARACTERS = [
   { id: 'monkey', name: 'monkey', home: 'Jungle', draw: monkey, stamps: 39, cheer: 'Bananas!' }
 ];
 // Outfits with a `season` need no stamps. Everyone has them from the first day to the last, by the player's own date, every year.
+// The saved look has room for one season: before a second one is added, clothes() has to check which season a saved choice was for.
 const SEASONS = { christmas: { name: 'Christmas', first: '12-01', last: '01-06' } };
 let tryingSeason = null;                                          // on a preview, a season switched on or off by hand
 function inSeason(season) {
@@ -2265,8 +2266,10 @@ function choose(it, world = G.world) {
   }
   saveLook();
 }
+// Taking off a season's outfit leaves the usual clothes for when the season ends.
 function undress(id) {
-  delete chosen.clothes[id]; delete chosen.festive[id];
+  if (clothes(id) === chosen.clothes[id]) delete chosen.clothes[id];
+  delete chosen.festive[id];
   if (seasonal(id)) chosen.festive[id] = NOTHING;
   saveLook();
 }
