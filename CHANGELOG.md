@@ -14,6 +14,7 @@ What has changed in [Unlikely Flyers](https://play.unlikely-flyers.workers.dev/)
 
 ### Changed
 
+- Every character has its own favorite snack, such as a steak for the lion, a clam for the walrus and a hibiscus flower for the sloth. Points and difficulty stay the same ([#16](https://github.com/luisma13-code/unlikely-flyers/pull/16))
 - The flap is softer, and snacks make a real munch instead of beeps ([#13](https://github.com/luisma13-code/unlikely-flyers/pull/13))
 
 ## 2026-12-22
