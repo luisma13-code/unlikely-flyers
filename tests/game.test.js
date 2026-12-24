@@ -1118,11 +1118,16 @@ test('every stamp unlocks something new until there is nothing left, whichever d
     });
     assert.equal(before.length, all, `${week}: everything within ${all} stamps`);
   }
-  // A trail added later, with its first day, doesn't change what older stamps gave.
+  // What is added later, with its first day, doesn't change what older stamps gave, also when its number is long passed.
   const long = stampsFrom('2026-12-23', 60, 2), had = keys(long);
   game.run("TRAILS.late = { id: 'late', name: 'late trail', from: '2027-04-10', draw() {} }");
   const then = [...game.run(`unlocked(readStamps({ get: () => '${long}' })).map(it => it.key)`)];
   assert.deepEqual(then.filter(key => key !== 'late'), had); assert.ok(then.includes('late'));
+  for (const every of [1, 2, 3]) for (const n of [12, 20, 30]) for (const number of [4, 9, 10, 12]) {
+    const list = stampsFrom('2026-12-23', n, every), old = keys(list);
+    const added = loadGame({}).run(`OUTFITS.hat = { ...OUTFITS.viking, id: 'hat', stamps: ${number}, from: '2027-12-01' }; unlocked(readStamps({ get: () => '${list}' }), '2027-12-31').map(it => it.key)`);
+    assert.deepEqual([...added].filter(key => key !== 'hat'), old, `a hat for ${number} stamps, after ${n}`); assert.ok(added.includes('hat'));
+  }
 });
 
 test('a trail follows one character, beside its outfit, and never touches the run', () => {

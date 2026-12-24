@@ -2138,15 +2138,19 @@ function unlocked(stamps, now = latest(stamps)) {
   const numbered = [...CHARACTERS.map(character => ({ key: character.id, character })), ...Object.values(OUTFITS).map(outfit => ({ key: outfit.id, outfit, gold: false }))]
     .map(item => ({ item, ...(item.character ?? item.outfit) })).filter(it => it.stamps && !(it.from > now)).sort((a, b) => a.stamps - b.stamps);
   stamps.forEach(({ day, kind }, i) => {
-    const before = items.length, open = sets.filter(s => s.from <= day);
+    const before = items.length;
+    const open = sets.filter(s => s.from <= day);
     const mine = open.map(s => OUTFITS[s.outfits[weekday(day)]]), fresh = mine.find(o => !since.has(o));
     if (fresh) outfitOf(fresh);
     for (const outfit of mine) if (since.get(outfit)?.add(kind).size >= GOLD_GOALS && !had.has(outfit.id + ' gold')) goldOf(outfit);
-    for (const { item, stamps: n } of numbered) if (n === i + 1 && !had.has(item.key)) give(item);
-    if (items.length > before) return;
+    // What is added later never changes what an older stamp gave: it can't be next in line there, and if its number is long passed,
+    // it comes on top.
+    const early = it => !(it.from > day);
+    let news = items.length > before;
+    for (const it of numbered) if (it.stamps === i + 1 && !had.has(it.item.key)) { give(it.item); news ||= early(it); }
+    if (news) return;
     const weekly = open.flatMap(s => s.outfits.map(id => OUTFITS[id])), missed = weekly.find(o => !since.has(o));
     if (missed) return outfitOf(missed);
-    const early = it => !(it.from > day);                         // so what is added later never changes what an older stamp gave
     const trail = Object.values(TRAILS).find(t => early(t) && !had.has(t.id));
     if (trail) return give({ key: trail.id, trail });
     const next = numbered.find(it => early(it) && !had.has(it.item.key));
