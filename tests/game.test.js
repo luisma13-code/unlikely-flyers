@@ -301,7 +301,7 @@ test('a broken challenge link is a normal game', () => {
 });
 
 test('with every twist flagged off, a challenge from the twists game is a normal game', () => {
-  const none = { quirks: false, snacks: false, ghosts: false, daily: false, rewards: false };
+  const none = { quirks: false, snacks: false, ghosts: false, daily: false, rewards: false, decor: false };
   assert.equal(openLink('/beat/5/pig', {}, none).G.twists, false);
   assert.equal(openLink('/beat/5/pig', {}, none).run('challenge'), null);
   assert.equal(openLink('/beat/5/pig/original', {}, none).run('challenge').score, 5);
@@ -527,10 +527,10 @@ test('without twists nothing sways, blows, splats or tempts, and nothing is anno
 });
 
 test('every twist is on for everyone, unless its hidden flag is off', () => {
-  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true, ghosts: true, daily: true, rewards: true });
+  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true, ghosts: true, daily: true, rewards: true, decor: true });
   for (const quirks of [true, false]) for (const snacks of [true, false]) {
     const game = loadGame({}, undefined, { quirks, snacks });
-    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks, ghosts: true, daily: true, rewards: true });
+    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks, ghosts: true, daily: true, rewards: true, decor: true });
     game.run('G.world = 4; press()');
     const label = JSON.stringify({ quirks, snacks });
     assert.equal(game.run("rule('gravity')"), quirks ? 900 : undefined, label);
@@ -545,7 +545,7 @@ test('every twist is on for everyone, unless its hidden flag is off', () => {
 });
 
 test('with every flag off, only the original game is left, and no switch', () => {
-  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false, ghosts: false, daily: false, rewards: false });
+  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false, ghosts: false, daily: false, rewards: false, decor: false });
   assert.equal(game.G.twists, false);
   assert.equal(game.G.best, 12);
   assert.equal(game.elements.gear.hidden, true);
@@ -1072,6 +1072,11 @@ test('a goal earns one stamp a day, which unlocks the outfit of that weekday', (
 test('characters and special outfits come after a number of stamps, and missed days cost nothing', () => {
   const due = [...loadGame().run('[...CHARACTERS, ...Object.values(OUTFITS)].filter(it => it.stamps).map(it => [it.stamps, it.id])')].sort((a, b) => a[0] - b[0]);
   assert.equal(new Set(due.map(([n]) => n)).size, due.length, 'never two at once');
+  assert.equal(due.at(-1)[0], 45, 'everything in 45 days, for who does every goal');
+  const news = Array.from({ length: 45 }, (_, i) => keys(stampsFrom('2026-12-23', i + 1)).length);
+  assert.equal(news[44], keys(stampsFrom('2026-12-23', 200)).length);
+  for (let i = 2; i < 45; i++) assert.ok(news[i] > news[i - 2], `nothing new on days ${i} and ${i + 1}`);
+  for (let i = 1; i < 45; i++) assert.ok(news[i] - news[i - 1] < 2, `two at once on day ${i + 1}`);
   const every = stampsFrom('2026-12-23', 70, 3).split(' ');
   for (const [n, id] of due) {
     assert.ok(!keys(every.slice(0, n - 1).join(' ')).includes(id), id);
@@ -1089,7 +1094,7 @@ test('characters and special outfits come after a number of stamps, and missed d
 });
 
 test('an outfit made for one character goes to that character, whoever is flying', () => {
-  const saved = { [STAMPS]: stampsFrom('2026-12-23', 13) }, game = openDaily('2027-01-05', { saved });
+  const saved = { [STAMPS]: stampsFrom('2026-12-23', 12) }, game = openDaily('2027-01-04', { saved });
   assert.equal(game.elements['day-prize'].textContent, '1 more stamp unlocks the top hat for the walrus');
   doGoal(game); game.run(`G.world = 2; ${crashNow}`);
   assert.equal(game.elements.prize.textContent, 'New: top hat for the walrus! Put on');
@@ -1257,6 +1262,16 @@ test('Christmas outfits are free, come and go by date, and leave the usual cloth
   const newcomer = openDaily('2026-12-25');
   newcomer.elements.hanger.react.click();
   assert.equal(newcomer.elements.outfits.children.length, 2, 'no stamps needed');
+});
+
+test('the worlds are decorated at Christmas, for looks only', () => {
+  const merry = game => game.run('draw(); merry');
+  for (const [day, on] of [['2026-11-30', false], ['2026-12-01', true], ['2027-01-06', true], ['2027-01-07', false]]) assert.equal(merry(openDaily(day)), on, day);
+  const original = loadGame({}); original.run("today = () => '2026-12-24'"); assert.equal(merry(original), true);
+  original.elements.twists.react.click(); assert.equal(merry(original), false, 'the original game stays as it was');
+  const plain = openDaily('2026-12-24'); plain.run('TWISTS.decor = false'); assert.equal(merry(plain), false);
+  const festive = openDaily('2026-12-24'); festive.run('const step_ = step; step = dt => { step_(dt); if (G.gaps % 5 === 0) draw(); }');
+  assert.deepEqual(diary(festive), diary(plain));
 });
 
 test('a preview shows every reward with made-up stamps, and saves none of it', () => {

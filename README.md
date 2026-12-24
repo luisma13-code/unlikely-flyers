@@ -27,7 +27,7 @@ Two sounds are recordings from Freesound, trimmed to fit and free for anyone to 
 - **Tuning:** gravity, speed and gap size are constants at the top of the script.
 - **Worlds:** each entry in the `WORLDS` list has its own scenery, obstacle, snack and twist. Add an entry to add a world, and an animal with that `home` in `CHARACTERS`.
 - **Twists:** a world's `twist` lists only what is different there, such as `gravity: 900`. The game asks `rule('gravity')` as it runs and uses the usual number when there is no answer, which is always the case with twists off.
-- **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules, `snacks` for snacks and the chonk meter, `ghosts` for the flags where your best run and others' ended, `daily` for the daily challenge, and `rewards` for stamps, outfits and more characters. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
+- **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules, `snacks` for snacks and the chonk meter, `ghosts` for the flags where your best run and others' ended, `daily` for the daily challenge, `rewards` for stamps, outfits and more characters, and `decor` for Christmas in the worlds. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
 - **Snacks:** a snack appears between some obstacles, always off the direct line, so it's a choice. Eating raises `G.chonk`, and size, hit area and weight all follow from that one number.
 - **Ghosts:** the leaderboard's reply says how many gaps each player's best run cleared, and `flag` draws a flag at the obstacle after that. Up to 12 players are in a reply: the top 10, you, and whoever is just ahead of you. Your own flag comes from your browser, so it works without the leaderboard too. The daily challenge has its own flags, from that day's runs.
 - **Leaderboard:** the only part that needs a server. See below.
@@ -56,9 +56,9 @@ Doing the goal of the day earns a stamp, at most one a day. Rewards only change 
 | --- | --- |
 | The outfit of a weekday | 1 stamp on that weekday |
 | Its gold version | 4 different goals on that weekday |
-| More characters: polar bear, lion, cow and monkey | 10, 30, 40 and 50 stamps |
-| Outfits for everyone, such as the wizard hat | 8 to 62 stamps, one at a time |
-| An outfit made for one character, such as the lion's crown | 14 to 70 stamps, one at a time |
+| More characters: polar bear, lion, cow and monkey | 10, 20, 32 and 39 stamps |
+| Outfits for everyone, such as the wizard hat | 8 to 43 stamps, one at a time |
+| An outfit made for one character, such as the lion's crown | 13 to 45 stamps, one at a time |
 | A Christmas outfit for each character | Free from December 1 to January 6 |
 
 The scientist in space is there from the start. Missing a day costs nothing. The game shows only the next thing to unlock.
@@ -66,8 +66,8 @@ The scientist in space is there from the start. Missing a day costs nothing. The
 - **Add outfits:** draw them in `OUTFITS`, then add a set of seven to the end of `SETS`, from Sunday to Saturday. `from` is the first day they can be won, and until then the game doesn't show them. A stamp unlocks the outfit from the oldest set that the player is still missing for that weekday, so newcomers miss nothing.
 - **Add a character:** add an entry to `CHARACTERS` with a drawing, a home world and a number of stamps. `from` can hide it until a first day. It also needs one outfit of its own and one for Christmas.
 - **Add a single outfit:** put it in `OUTFITS` with a number of `stamps`. With a character in `only`, just that one can wear it.
-- **Seasons:** an outfit with a `season` needs no stamps. `SEASONS` has the first and last day, which go by the player's own date and return every year. When a season ends, everyone is back in what they wore before.
-- **One drawing fits everyone:** each character calls `dress()` for its back, feet, waist, eyes, hat, head and own outfit, and whatever it wears is drawn at that spot. A test puts every outfit on every character.
+- **Seasons:** an outfit with a `season` needs no stamps. `SEASONS` has the first and last day, which go by the player's own date and return every year. When a season ends, everyone is back in what they wore before. The worlds are decorated on the same days, for looks only: whatever is far away has no dark outline, so it can't pass for a snack or an obstacle, and what hangs on an obstacle stays inside it (`TRIMS`).
+- **One drawing fits everyone:** each character calls `dress()` for its back, feet, waist, eyes, hat, feelers, head and own outfit, and whatever it wears is drawn at that spot. A test puts every outfit on every character.
 - **Change the pace:** the numbers are `GOLD_GOALS` and the `stamps` of each character and outfit. Raising a number after it is live takes the reward away from players who had it.
 - **Saved as two short texts:** the browser keeps the list of stamps, and who flies where in which outfit. What is unlocked is worked out from the stamps every time, so never reorder sets or rename an outfit's id once they are live.
 - **Trying it out:** on a preview (or `localhost`) the wardrobe has buttons that add made-up stamps, unlock everything, or switch Christmas on and off. They are forgotten when the page closes, and the live game doesn't have them.

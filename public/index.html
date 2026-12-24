@@ -201,7 +201,8 @@ const TWISTS = {
   snacks: true,                                                   // snacks, their bonus points and the chonk meter
   ghosts: true,                                                   // flags where your best run and other players' ended
   daily: true,                                                    // the daily challenge, with the same obstacles for everyone
-  rewards: true                                                   // stamps for daily goals, and the outfits and characters they unlock
+  rewards: true,                                                  // stamps for daily goals, and the outfits and characters they unlock
+  decor: true                                                     // Christmas decorations in the worlds, on the same days as the Christmas outfits
 };
 // Each world's own rule is in its WORLDS entry, and these say how the moving ones behave.
 const GUST_WARNING = .6, GUST_BLOWS = 1.4;                        // seconds you see the wind before it pushes, and seconds it pushes
@@ -691,6 +692,13 @@ function barn(x, y, s) {
   shape('#b9463b', at([[28, 0], [28, 32], [52, 32], [52, 0]]));
   shape('#fbeedb', at([[32, 50], [32, 64], [48, 64], [48, 50]]));
 }
+// Snow and lights along the roof, and a wreath above the door.
+function snowyBarn(x, y, s) {
+  const roof = [[-6, 44], [8, 74], [33, 92], [47, 92], [72, 74], [86, 44]].map(([a, b]) => [x + a * s, y - b * s]);
+  shape('#ffffff', poly([[33, 88], [30, 97], [120, 97], [148, 76], [153, 60], [136, 78], [110, 91], [47, 91]].map(([a, b]) => [x + a * s, y - b * s])));
+  for (let i = 0; i < 5; i++) if (i !== 2) lights(...roof[i], ...roof[i + 1], 3, 3, 2.4);
+  wreath(x + 40 * s, y - 57 * s, 9 * s);
+}
 function fence(x, y) {
   for (const h of [12, 26]) shape('#fff9ec', () => ctx.rect(x, y - h, 81, 5));
   for (let i = 0; i < 3; i++) shape('#fff9ec', poly([[x + 8 + i * 27, y], [x + 8 + i * 27, y - 32], [x + 13 + i * 27, y - 38], [x + 18 + i * 27, y - 32], [x + 18 + i * 27, y]]));
@@ -759,6 +767,98 @@ function mirrored(draw, p) {
   ctx.save(); ctx.translate(p.x, p.bottom + slide); draw(H - p.bottom, 1 - p.seed); ctx.restore();
 }
 
+// ---------- Christmas in the worlds. Only looks: what is far away has no dark outline, so it can't pass for a snack or an obstacle,
+// and what hangs on an obstacle stays inside it, well away from the gap. ----------
+let merry = false;                                                // is it Christmas in this frame? draw() looks it up
+const BULBS = ['#ffd23f', '#ff5a47', '#5ad1ff', '#8ce06a'];
+// A string of lights that hangs from one point to another.
+function lights(x0, y0, x1, y1, sag, n, r = 3) {
+  const at = k => [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + sag * 4 * k * (1 - k)];
+  ctx.beginPath(); for (let i = 0; i <= 10; i++) ctx.lineTo(...at(i / 10));
+  ctx.strokeStyle = '#1c4b45'; ctx.lineWidth = r * .55; ctx.stroke();
+  for (let i = 0; i < n; i++) bulb(...at((i + .5) / n), r, i);
+}
+function bulb(x, y, r, i) {
+  const colour = BULBS[mod(i, 4)];
+  if (calm.matches || Math.sin(G.t * 3 + i * 1.9) > -.4) shape(colour + '50', oval(x, y + r, r * 2.3, r * 2.3));
+  shape(colour, oval(x, y + r, r, r * 1.35));
+}
+function star(x, y, r, fill = '#ffe066') { shape(fill, () => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } ctx.closePath(); }); }
+function ball(x, y, r, fill) { shape('#ffe9a8', () => ctx.rect(x - r * .3, y - r * 1.4, r * .6, r * .7)); shape(fill, oval(x, y, r, r)); shape('#ffffff80', oval(x - r * .35, y - r * .35, r * .28, r * .28)); }
+// A decorated tree of about 100 high, standing on y.
+function fir(x, y, s, leaf = '#2c8a5b', dark = '#1f6d4b') {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  shape('#7a4f35', () => ctx.rect(-5, -14, 10, 16));
+  for (const [b, w, h] of [[-10, 34, 40], [-34, 27, 36], [-58, 19, 34]]) {
+    shape(leaf, () => { ctx.moveTo(0, b - h); ctx.lineTo(w, b); ctx.quadraticCurveTo(0, b + 8, -w, b); ctx.closePath(); });
+    shape(dark, () => { ctx.moveTo(0, b - h); ctx.lineTo(w, b); ctx.quadraticCurveTo(w * .6, b + 4, w * .3, b + 4); ctx.closePath(); });
+  }
+  [[-20, -15], [-4, -12], [15, -14], [-11, -37], [9, -36], [-5, -60], [6, -66]].forEach(([a, b], i) => bulb(a, b, 2.8, i));
+  star(0, -94, 9);
+  ctx.restore();
+}
+function wreath(x, y, r) {
+  for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7; shape(i % 2 ? '#2f9a57' : '#1f7a45', oval(x + Math.cos(a) * r, y + Math.sin(a) * r, r * .42, r * .27, a + (i % 2 ? .8 : 2.3))); }
+  for (let i = 0; i < 5; i++) { const a = i * 1.26 + .3; shape('#ff5a47', oval(x + Math.cos(a) * r, y + Math.sin(a) * r, r * .13, r * .13)); }
+  bow(x, y + r, r * .55);
+}
+function bow(x, y, s) {
+  for (const k of [-1, 1]) shape('#e2412e', () => { ctx.moveTo(x, y); ctx.quadraticCurveTo(x + k * s * .5, y - s * .8, x + k * s, y - s * .45); ctx.quadraticCurveTo(x + k * s * 1.1, y + s * .5, x, y); ctx.moveTo(x, y); ctx.lineTo(x + k * s * .7, y + s); ctx.lineTo(x + k * s * .2, y + s); ctx.closePath(); });
+  shape('#b52a1a', oval(x, y, s * .24, s * .24));
+}
+function tinsel(y, sag, fill, light) {
+  const at = k => [k * PILLAR_W, y + sag * 4 * k * (1 - k)];
+  for (let i = 0; i <= 12; i++) shape(i % 2 ? fill : light, oval(...at(i / 12), 6, 5));
+}
+function snowfall() {
+  for (let i = 0; i < 46; i++) {
+    const near = i % 3, x = mod(i * 71.3 + Math.sin(G.t * .8 + i) * 14 - G.scroll * (.1 + near * .1), G.W + 20) - 10;
+    shape('#ffffffb0', oval(x, mod(i * 53.9 + G.t * (22 + near * 12), SEA + 20) - 10, 1.4 + near * .7, 1.4 + near * .7));
+  }
+}
+function snowman(x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  for (const [b, r] of [[-14, 18], [-38, 13], [-57, 9.5]]) { shape('#ffffff', oval(0, b, r, r)); shape('#d5e5ee', () => { ctx.arc(0, b, r, -.7, 2.2); ctx.quadraticCurveTo(r * .5, b + r * .4, r * .76, b - r * .64); }); }
+  shape('#e2412e', () => ctx.roundRect(-10, -50, 20, 5, 2)); shape('#e2412e', () => ctx.rect(3, -48, 5, 14));
+  shape('#f58a2c', poly([[1, -59], [13, -56], [1, -55]])); for (const [a, b] of [[-3, -61], [4, -61], [0, -41], [0, -34]]) shape('#33424f', oval(a, b, 1.4, 1.4));
+  shape('#33424f', () => { ctx.rect(-11, -67, 22, 3); ctx.rect(-7, -79, 14, 13); });
+  ctx.restore();
+}
+// Someone is delivering presents, a long way off.
+function sleigh() {
+  const x = mod(G.t * 24 + 260, G.W + 420) - 260, y = 150 + Math.sin(G.t * .9) * 8, far = '#b9bdf0';
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-.1);
+  shape(far, () => { ctx.moveTo(0, 0); ctx.quadraticCurveTo(-2, 14, 10, 15); ctx.lineTo(34, 15); ctx.quadraticCurveTo(44, 13, 43, 2); ctx.quadraticCurveTo(38, 8, 31, 7); ctx.lineTo(14, 6); ctx.quadraticCurveTo(8, 4, 9, -5); ctx.closePath(); });
+  shape(far, () => { ctx.ellipse(13, -3, 9, 10, 0, 0, 7); ctx.moveTo(31, 0); ctx.ellipse(26, 1, 6, 8, 0, 0, 7); ctx.moveTo(30, -10); ctx.ellipse(26, -10, 4, 4, 0, 0, 7); });
+  shape('#ff8f80', poly([[22, -12], [30, -12], [21, -21]]));
+  ctx.strokeStyle = far; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(-2, 20); ctx.lineTo(42, 20); ctx.quadraticCurveTo(50, 19, 49, 12); ctx.moveTo(40, 4); ctx.lineTo(122, 2); ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    const a = 62 + i * 27, run = Math.sin(G.t * 9 + i) * 3;
+    shape(far, () => { ctx.ellipse(a, 3, 9, 4.5, 0, 0, 7); ctx.moveTo(a + 16, -6); ctx.ellipse(a + 12, -6, 4.5, 2.8, .3, 0, 7); });
+    ctx.beginPath(); ctx.moveTo(a + 7, 1); ctx.lineTo(a + 10, -5); ctx.moveTo(a + 9, -8); ctx.lineTo(a + 6, -15); ctx.moveTo(a + 8, -11); ctx.lineTo(a + 12, -15); ctx.moveTo(a - 7, 5); ctx.lineTo(a - 10 - run, 13); ctx.moveTo(a + 6, 5); ctx.lineTo(a + 10 + run, 12); ctx.stroke();
+  }
+  shape('#ff5a47', oval(132, -5, 2.2, 2.2));
+  ctx.restore();
+}
+// What hangs on the obstacles. Each gets how far down it is drawn, counted from the gap, and the obstacle's own number.
+const TRIMS = {
+  Arctic(at, i) { lights(-2, at, PILLAR_W + 2, at + 14, 12, 6); },
+  Savanna(at, i) { lights(-2, at + (i % 2 ? 22 : 0), PILLAR_W + 2, at + (i % 2 ? 0 : 22), 5, 6); [[18, 34], [40, 42], [61, 33]].forEach(([x, y], k) => ball(x, at + y, 6, ['#ff5a47', '#3d9be0', '#ffd23f'][(k + i) % 3])); },
+  Farm(at, i) { if (i % 2) lights(-2, at, PILLAR_W + 2, at, 14, 6); else wreath(PILLAR_W / 2, at + 12, 19); },
+  Jungle(at, i) { for (let k = 0; k < 7; k++) bulb(PILLAR_W / 2 + Math.sin(k * .9 + i * 2) * 27, at + k * 13, 3.2, k + i); },
+  Space(at, i) { tinsel(at, 9, '#2f9a57', '#46b86c'); [14, 39, 64].forEach((x, k) => ball(x, at + 14 + (k === 1 ? 6 : 0), 5, ['#ff5a47', '#ffd23f', '#5ad1ff'][(k + i) % 3])); }
+};
+function trim(p) {
+  const slide = (1 - G.grow) ** 3 * 560;
+  ctx.save(); ctx.beginPath(); ctx.rect(p.x + 2, -20, PILLAR_W - 4, H + 40); ctx.clip(); ctx.translate(p.x, 0);
+  for (let i = 0; i < 5; i++) {
+    const down = 62 + i * 105;
+    if (p.top - down - 40 > -60) TRIMS[WORLDS[p.world].name](p.top - down - 40 - slide, i);       // up from the gap
+    if (p.bottom + down < H) TRIMS[WORLDS[p.world].name](p.bottom + down + slide, i + 1);
+  }
+  ctx.restore();
+}
+
 // ---------- The animals. Each is drawn around the same centre and hit area, facing right. ----------
 const lift = () => G.mode === 'over' ? .25 : G.mode === 'ready' ? .5 + Math.sin(G.t * 7) * .5 : Math.sin(G.wing * Math.PI);
 // Happy arcs at rest, round eyes in flight, crosses straight after a bump.
@@ -803,7 +903,7 @@ function elephant() {
   ctx.restore();
   shape(null, body, L);
   leg(-33, skin, -kick); leg(-3, skin, kick);
-  dress('waist', -15, 0);
+  dress('waist', -15, 0); dress('under', 0, 0);
   scarf();
   // trunk curls up and out, drawn as a thick line with an outline under it
   const sniff = Math.sin(G.t * 5) * 2;
@@ -817,7 +917,7 @@ function elephant() {
   eyes([22, 34], -9);
   shape(pink, oval(17, 0, 3.8, 2.6));
   ear(skin, pink, 8, -7);                                                            // near ear
-  dress('eyes', 28, -9, .85); dress('hat', 23, -23, 1, .08); dress('head', 25, -6, 1.02); dress('own', 0, 0);
+  dress('eyes', 28, -9, .85); dress('hat', 23, -23, 1, .08); dress('feelers', 25, -23, 1, .17); dress('head', 25, -6, 1.02); dress('own', 0, 0);
 }
 // Pigs might fly, given cardboard wings.
 function pig() {
@@ -857,7 +957,7 @@ function pig() {
   eyes([17, 30], -11);
   shape('#ee6f78', oval(15, -1, 3.8, 2.6));
   shape(null, () => { ctx.moveTo(23, 6); ctx.quadraticCurveTo(27, 10, 32, 8); }, 2.5);
-  dress('eyes', 23.5, -11, .9); dress('hat', 23, -20, .95); dress('head', 26, -5, .98);
+  dress('eyes', 23.5, -11, .9); dress('hat', 23, -20, .95); dress('feelers', 23.5, -21, .92); dress('head', 26, -5, .98);
   dress('own', 0, 0);                                                                // the cape goes under the near wing
   wing(card, -8, -4, true);
 }
@@ -896,7 +996,7 @@ function sloth() {
   else { ctx.beginPath(); for (const x of [18, 32]) { ctx.moveTo(x - 3.5, -5); ctx.quadraticCurveTo(x, -2, x + 3.5, -5); } ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke(); }
   shape(INK, oval(27, 1, 4, 2.8));
   shape(null, () => { ctx.moveTo(21, 5); ctx.quadraticCurveTo(27, 10, 33, 5); }, 2.2);
-  dress('eyes', 25, -5, .95); dress('hat', 22, -21, 1); dress('head', 23, -5, 1);
+  dress('eyes', 25, -5, .95); dress('hat', 22, -21, 1); dress('feelers', 24, -22, 1, .1); dress('head', 23, -5, 1);
   leaf('#5fbd5b', -9, -1, true);
   dress('own', 0, 0);
 }
@@ -955,7 +1055,7 @@ function person({ skin, shirt, fold, suit, dark, shoes, blush, hair, holds, coat
   shape('#bfe9ff30', glass, L);
   ctx.beginPath(); ctx.ellipse(25, -2, 19.5, 20, 0, 3.5, 4.35); ctx.strokeStyle = '#ffffffe0'; ctx.lineWidth = 3.5; ctx.stroke();
   shape('#dfe3f2', () => ctx.roundRect(8, 16, 25, 7, 3.5), L);                       // helmet collar
-  dress('hat', 25, -26); dress('head', 25, -2);                                      // hats go on top of the glass
+  dress('hat', 25, -26); dress('feelers', 25, -25.5); dress('head', 25, -2);                                      // hats go on top of the glass
   arm(shirt, 1, 1);
   dress('own', 0, 0);
 }
@@ -992,19 +1092,21 @@ function walrus() {
   for (const [a, b] of [[15, 3], [20, 7], [24, 3], [35, 3], [40, 7], [42, 2]]) shape('#7f3f2b', oval(a, b, 1.2, 1.2));
   eyes([14, 28], -14);
   shape('#f0805f', oval(8.5, -5, 3.6, 2.6));
-  dress('eyes', 21, -14, .95); dress('hat', 17, -25, 1, .06); dress('head', 25, -4, 1.08); dress('own', 0, 0);
+  dress('eyes', 21, -14, .95); dress('hat', 17, -25, 1, .06); dress('feelers', 20, -24.5, 1, .2); dress('head', 25, -4, 1.08); dress('own', 0, 0);
 }
 // ---------- Outfits and more characters, most of them unlocked with stamps. They only change how things look. ----------
 // Every animal calls dress() for each spot where it can wear something: 'back', 'foot' (once per foot), 'waist', 'eyes', 'hat',
-// 'head' and 'own', for the outfit made only for it.
+// 'feelers', 'head' and 'own', for the outfit made only for it.
+// 'under' is for the part of such an outfit that goes under the scarf and the ears.
 // So one drawing fits all of them, and a new animal can wear every outfit if it has all the spots.
-const SPOTS = ['back', 'foot', 'waist', 'eyes', 'hat', 'head', 'own'];
+const SPOTS = ['back', 'foot', 'waist', 'eyes', 'hat', 'feelers', 'head', 'own'];
 const GOLD = ['#ffd23f', '#d9981c', '#fff3b8'];
 let wearing = null;                                               // what the animal being drawn has on: { outfit, gold } or null
 function dress(spot, x, y, size = 1, turn = 0) {
-  if (wearing?.outfit.spot !== spot) return;
+  const outfit = wearing?.outfit, part = spot === 'under' ? outfit?.under : outfit?.spot === spot && outfit.draw;
+  if (!part) return;
   ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(size, size);
-  wearing.outfit.draw(...(wearing.gold ? GOLD : wearing.outfit.colours));
+  part(...(wearing.gold ? GOLD : wearing.outfit.colours));
   ctx.restore();
 }
 // Draws one of the CHARACTERS in what the player dressed it in.
@@ -1018,17 +1120,17 @@ function twinkle(x, y, r) {
   shape('#fffbe0', () => { ctx.moveTo(x, y - r); for (let i = 1; i <= 4; i++) { const a = i * Math.PI / 2 - Math.PI / 2; ctx.quadraticCurveTo(x, y, x + Math.cos(a) * r, y + Math.sin(a) * r); } });
 }
 // An outfit: `id` is what the browser remembers, so never change it. `name` fits in "unlocks the …". `spot` is where it goes, and
-// draw() gets its three colours, or shades of gold. 0, 0 is the top of the head for a hat, between the eyes for glasses, the
+// draw() gets its three colours, or shades of gold. 0, 0 is the top of the head for a hat, between the ears for feelers, between the eyes for glasses, the
 // middle for a head or a waist, the sole for a foot. `tile` is its size and place in the wardrobe.
 const OUTFITS = {
-  antennae: { name: 'ant antennae', spot: 'hat', colours: ['#e2412e', '#96210f', '#ff9a86'], tile: [1.35, 0, 12], draw(main, dark, light) {
-    const bob = Math.sin(G.t * 9) * 2.5;
+  antennae: { name: 'ant antennae', spot: 'feelers', colours: ['#e2412e', '#96210f', '#ff9a86'], tile: [1.6, 0, 13], draw(main, dark, light) {
+    const bob = Math.sin(G.t * 9) * 1.8;
     for (const side of [-1, 1]) {
-      const x = side * 13 + bob, y = -21 - bob * side * .5;
-      shape(null, () => { ctx.moveTo(side * 6, 1); ctx.quadraticCurveTo(side * 5, -13, x, y); }, 3.5);
+      const x = side * 13 + bob, y = -20 - bob * side * .4;
+      for (const [c, w] of [[INK, 6.5], [dark, 2.6]]) { ctx.beginPath(); ctx.moveTo(side * 5, 0); ctx.quadraticCurveTo(side * 5, -13, x, y); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
+      shape(dark, oval(side * 5, 1, 4, 2.8), 2.4);
       shape(main, oval(x, y, 5.5, 5.5), 2.5); shape(light, oval(x - 1.6, y - 1.8, 1.6, 1.3));
     }
-    shape(dark, () => { ctx.moveTo(-14, 6); ctx.quadraticCurveTo(0, -8, 14, 6); ctx.lineTo(12, 10); ctx.quadraticCurveTo(0, -2, -12, 10); ctx.closePath(); }, 2.5);
   } },
   helmet: { name: 'space helmet', spot: 'head', colours: ['#f7f8ff', '#f27a3d', '#ffe27a'], tile: [.84, 1, 4], draw(main, dark, light) {
     const glass = oval(0, 0, 27, 27), blink = Math.sin(G.t * 5) > 0;
@@ -1081,13 +1183,13 @@ const OUTFITS = {
   } },
   // One special outfit for each character. These are only for the character in `only` and drawn around its own middle, so they can sit
   // anywhere on it. `stamps` is how many it takes to unlock.
-  tophat: { name: 'top hat', only: 'walrus', stamps: 14, colours: ['#3b3558', '#e2412e', '#ffd84d'], tile: [1.3, -24, 48], draw(main, dark, light) {
+  tophat: { name: 'top hat', only: 'walrus', stamps: 13, colours: ['#3b3558', '#e2412e', '#ffd84d'], tile: [1.3, -24, 48], draw(main, dark, light) {
     shape(main, () => { ctx.moveTo(8, -29); ctx.lineTo(5, -51); ctx.quadraticCurveTo(16, -55, 28, -51); ctx.lineTo(26, -29); ctx.closePath(); }, 3);
     shape(dark, () => ctx.rect(8, -37, 18.5, 6), 2);
     shape(main, oval(17, -28, 17, 4.5), 3);
     shape('#ffffff50', oval(28, -14, 6.5, 6.5)); ctx.beginPath(); ctx.arc(28, -14, 6.5, 0, 7); ctx.moveTo(34, -12); ctx.quadraticCurveTo(42, -6, 35, 9); ctx.strokeStyle = light; ctx.lineWidth = 2.4; ctx.stroke();
   } },
-  mouse: { name: 'mouse pilot', only: 'elephant', stamps: 18, colours: ['#d9d3dc', '#f0a3a0', '#e2412e'], tile: [1.8, -42, 66], draw(main, dark, light) {
+  mouse: { name: 'mouse pilot', only: 'elephant', stamps: 16, colours: ['#d9d3dc', '#f0a3a0', '#e2412e'], tile: [1.8, -42, 66], draw(main, dark, light) {
     const bob = Math.sin(G.t * 8) * 1.2;
     shape(null, () => { ctx.moveTo(14, -27); ctx.quadraticCurveTo(4, -28, 3, -37 + bob); }, 2.4);
     shape(main, oval(20, -31, 7.5, 7), 2.6);
@@ -1097,7 +1199,7 @@ const OUTFITS = {
     shape(main, oval(25, -48.5 + bob, 4.5, 4.8), 2.4); shape(dark, oval(25, -48.5 + bob, 2, 2.3));
     shape(INK, oval(28, -42 + bob, 1.4, 1.7)); shape(dark, oval(33.5, -40 + bob, 2.1, 1.8), 1.5);
   } },
-  cape: { name: 'hero cape', only: 'pig', stamps: 34, colours: ['#5b4bd1', '#3a2d96', '#ffd84d'], tile: [.95, 12, 14], draw(main, dark, light) {
+  cape: { name: 'hero cape', only: 'pig', stamps: 19, colours: ['#5b4bd1', '#3a2d96', '#ffd84d'], tile: [.95, 12, 14], draw(main, dark, light) {
     const fl = Math.sin(G.t * 9) * 4;
     shape(main, () => { ctx.moveTo(7, -25); ctx.quadraticCurveTo(-18, -36 + fl, -56, -30 - fl); ctx.quadraticCurveTo(-50, -20, -55, -4 - fl); ctx.quadraticCurveTo(-20, -12 + fl, 3, -8); ctx.closePath(); }, 3);
     shape(light, () => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 3 : 7; ctx.lineTo(-30 + Math.cos(a) * r, -21 + fl * .3 + Math.sin(a) * r); } ctx.closePath(); }, 1.6);
@@ -1105,7 +1207,7 @@ const OUTFITS = {
     shape('#ffffff', oval(16.5, -11, 4.2, 4)); shape('#ffffff', oval(30.5, -11, 4.2, 4));
     eyes([17, 30], -11);
   } },
-  nightcap: { name: 'nightcap', only: 'sloth', stamps: 42, colours: ['#4f7fd6', '#ffffff', '#ffd84d'], tile: [1.2, -10, 33], draw(main, dark, light) {
+  nightcap: { name: 'nightcap', only: 'sloth', stamps: 34, colours: ['#4f7fd6', '#ffffff', '#ffd84d'], tile: [1.2, -10, 33], draw(main, dark, light) {
     const sway = Math.sin(G.t * 4) * 3;
     const hat = () => { ctx.moveTo(6, -18); ctx.bezierCurveTo(6, -38, 0, -44, -14, -32 + sway); ctx.bezierCurveTo(-4, -56, 34, -50, 37, -18); ctx.closePath(); };
     shape(main, hat);
@@ -1114,7 +1216,7 @@ const OUTFITS = {
     shape(dark, () => ctx.roundRect(4, -23, 35, 8, 4), 3);
     shape(dark, oval(-14, -29 + sway, 5.5, 5.5), 2.6);
   } },
-  jetpack: { name: 'homemade jetpack', only: 'human', stamps: 53, colours: ['#e2412e', '#a92a1c', '#ffffff'], tile: [1.25, 24, 18], draw(main, dark, light) {
+  jetpack: { name: 'homemade jetpack', only: 'human', stamps: 40, colours: ['#e2412e', '#a92a1c', '#ffffff'], tile: [1.25, 24, 18], draw(main, dark, light) {
     for (let i = 0; i < 3; i++) { const puff = (G.t * 2 + i / 3) % 1; ctx.globalAlpha = (1 - puff) * .9; shape('#ffffff', oval(-31 - puff * 20, -15 + Math.sin(i * 4) * 3, 3 + puff * 6, 3 + puff * 6)); }
     ctx.globalAlpha = 1;
     shape('#5d6270', poly([[-20, -19], [-28, -22], [-28, -8], [-20, -11]]), 2.6);      // it's a fire extinguisher
@@ -1122,22 +1224,22 @@ const OUTFITS = {
     shape(light, () => ctx.rect(-11, -21.5, 10, 12)); shape(dark, () => ctx.rect(-8.5, -18, 5, 5));
     shape(null, () => { ctx.moveTo(9, -16); ctx.quadraticCurveTo(14, -18, 11, -25); }, 3);
   } },
-  muffs: { name: 'fluffy ear muffs', only: 'polarbear', stamps: 36, colours: ['#ff7fa8', '#c9376a', '#ffc4d8'], tile: [1.15, -26, 21], draw(main, dark, light) {
+  muffs: { name: 'fluffy ear muffs', only: 'polarbear', stamps: 30, colours: ['#ff7fa8', '#c9376a', '#ffc4d8'], tile: [1.15, -26, 21], draw(main, dark, light) {
     for (const [c, w] of [[INK, 7.5], [dark, 3]]) { ctx.beginPath(); ctx.moveTo(9, -10); ctx.bezierCurveTo(4, -36, 40, -38, 40, -14); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
     const fluff = (x, y, r) => () => { for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, d = r + Math.sin(a * 9) * 1.3; ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } ctx.closePath(); };
     shape(main, fluff(8, -8, 9), 3); shape(light, oval(6, -11, 3.5, 2.6, -.4));
   } },
-  crown: { name: 'crown', only: 'lion', stamps: 46, colours: ['#ffd23f', '#e2412e', '#5ad1ff'], tile: [1.5, -33, 53], draw(main, dark, light) {
+  crown: { name: 'crown', only: 'lion', stamps: 36, colours: ['#ffd23f', '#e2412e', '#5ad1ff'], tile: [1.5, -33, 53], draw(main, dark, light) {
     shape(main, poly([[8, -23], [5, -43], [14, -35], [22, -47], [30, -35], [39, -43], [36, -23]]), 3);
     for (const [x, y] of [[5, -44], [22, -48], [39, -44]]) shape(main, oval(x, y, 2.8, 2.8), 2.2);
     shape(light, oval(22, -30, 3, 3.5), 1.8); shape(dark, oval(13.5, -29, 2.2, 2.4), 1.6); shape(dark, oval(30.5, -29, 2.2, 2.4), 1.6);
   } },
-  cowboy: { name: 'cowboy hat', only: 'cow', stamps: 59, colours: ['#a8683a', '#6f3f1f', '#ffd84d'], tile: [1.15, -25, 37], draw(main, dark, light) {
+  cowboy: { name: 'cowboy hat', only: 'cow', stamps: 42, colours: ['#a8683a', '#6f3f1f', '#ffd84d'], tile: [1.15, -25, 37], draw(main, dark, light) {
     shape(main, () => { ctx.moveTo(10, -24); ctx.bezierCurveTo(9, -46, 16, -46, 22, -41); ctx.bezierCurveTo(29, -47, 37, -44, 35, -24); ctx.closePath(); }, 3);
     shape(dark, () => ctx.rect(11, -30, 23.5, 5)); shape(light, oval(22.5, -27.5, 3, 3), 1.6);
     shape(main, () => { ctx.moveTo(-5, -31); ctx.quadraticCurveTo(6, -23, 23, -25); ctx.quadraticCurveTo(40, -24, 49, -32); ctx.quadraticCurveTo(46, -17, 23, -18); ctx.quadraticCurveTo(0, -16, -5, -31); ctx.closePath(); }, 3);
   } },
-  bananas: { name: 'banana hat', only: 'monkey', stamps: 70, colours: ['#ffd83d', '#6b4a2a', '#fff3a6'], tile: [1.4, -30, 47], draw(main, dark, light) {
+  bananas: { name: 'banana hat', only: 'monkey', stamps: 45, colours: ['#ffd83d', '#6b4a2a', '#fff3a6'], tile: [1.4, -30, 47], draw(main, dark, light) {
     for (const [x, y, turn] of [[10, -26, -1], [34, -26, 1], [17, -31, -.4], [28, -31, .4]]) {
       ctx.save(); ctx.translate(x, y); ctx.scale(Math.sign(turn), 1); ctx.rotate(Math.abs(turn));
       shape(main, () => { ctx.moveTo(-3, 9); ctx.quadraticCurveTo(-11, -3, -1, -15); ctx.lineTo(3, -15); ctx.quadraticCurveTo(-1, -3, 5, 9); ctx.closePath(); }, 2.6);
@@ -1146,7 +1248,7 @@ const OUTFITS = {
     }
     shape(dark, () => ctx.roundRect(9, -25, 27, 6, 3), 2.6); shape(light, oval(22.5, -22, 2.4, 1.8));
   } },
-  idea: { name: 'bright idea', only: 'scientist', stamps: 66, colours: ['#ffe45c', '#8b93a5', '#fffbe0'], tile: [1.15, -29, 48], draw(main, dark, light) {
+  idea: { name: 'bright idea', only: 'scientist', stamps: 44, colours: ['#ffe45c', '#8b93a5', '#fffbe0'], tile: [1.15, -29, 48], draw(main, dark, light) {
     const y = -44 + Math.sin(G.t * 3) * 1.5;
     ctx.globalAlpha = .3 + Math.sin(G.t * 6) * .12; shape(main, oval(25, y, 17, 17)); ctx.globalAlpha = 1;
     shape(main, () => { ctx.moveTo(20, y + 9); ctx.bezierCurveTo(19, y + 4, 15, y + 3, 15, y - 2); ctx.bezierCurveTo(15, y - 15, 35, y - 15, 35, y - 2); ctx.bezierCurveTo(35, y + 3, 31, y + 4, 30, y + 9); ctx.closePath(); }, 2.8);
@@ -1162,38 +1264,38 @@ const OUTFITS = {
     }
     shape(dark, () => ctx.roundRect(-14.5, -7, 30, 3.6, 1.8), 1.6);
   } },
-  skates: { name: 'roller skates', spot: 'foot', stamps: 12, colours: ['#ff7fa8', '#5ad1ff', '#ffffff'], tile: [2, -3, 5], draw(main, dark, light) {
+  skates: { name: 'roller skates', spot: 'foot', stamps: 11, colours: ['#ff7fa8', '#5ad1ff', '#ffffff'], tile: [2, -3, 5], draw(main, dark, light) {
     shape(main, () => { ctx.moveTo(-8, -15); ctx.lineTo(5, -15); ctx.lineTo(6, -8); ctx.quadraticCurveTo(14, -8, 14, -1); ctx.lineTo(-8, -1); ctx.closePath(); }, 2.8);
     shape(light, () => ctx.rect(-6.5, -13.5, 10, 3)); shape(null, () => { ctx.moveTo(3, -9); ctx.lineTo(7, -6); ctx.moveTo(0, -7); ctx.lineTo(4, -4); }, 1.6);
     for (const x of [-4, 10]) { shape(dark, oval(x, 3, 4.4, 4.4), 2.4); shape(light, oval(x + Math.cos(G.t * 9) * 1.5, 3 + Math.sin(G.t * 9) * 1.5, 1.3, 1.3)); }
   } },
-  pirate: { name: 'pirate hat', spot: 'hat', stamps: 16, colours: ['#34314a', '#e2412e', '#ffffff'], tile: [1.25, 0, 11], draw(main, dark, light) {
+  pirate: { name: 'pirate hat', spot: 'hat', stamps: 14, colours: ['#34314a', '#e2412e', '#ffffff'], tile: [1.25, 0, 11], draw(main, dark, light) {
     shape(main, () => { ctx.moveTo(-23, 2); ctx.quadraticCurveTo(-22, -10, -12, -13); ctx.quadraticCurveTo(-6, -25, 1, -25); ctx.quadraticCurveTo(8, -25, 13, -13); ctx.quadraticCurveTo(23, -10, 24, 2); ctx.quadraticCurveTo(0, -7, -23, 2); ctx.closePath(); }, 3);
     shape(null, () => { ctx.moveTo(-18, -4); ctx.quadraticCurveTo(0, -12, 19, -4); }, 1.4);
     shape(light, () => { ctx.ellipse(1, -16, 5, 4.6, 0, 0, 7); ctx.rect(-1.5, -13, 5, 3.6); }); shape(INK, () => { ctx.ellipse(-1, -16, 1.3, 1.5, 0, 0, 7); ctx.moveTo(4.5, -16); ctx.ellipse(3, -16, 1.3, 1.5, 0, 0, 7); });
     shape(dark, () => { ctx.moveTo(-22, 1); ctx.quadraticCurveTo(-33, 0, -34, 8); ctx.quadraticCurveTo(-27, 9, -20, 4); ctx.closePath(); }, 2.2);
   } },
-  balloons: { name: 'bunch of balloons', spot: 'back', stamps: 20, colours: ['#e2412e', '#3d9be0', '#ffd23f'], tile: [.95, 15, 25], draw(main, dark, light) {
+  balloons: { name: 'bunch of balloons', spot: 'back', stamps: 17, colours: ['#e2412e', '#3d9be0', '#ffd23f'], tile: [.95, 15, 25], draw(main, dark, light) {
     ctx.rotate(-.35 + Math.sin(G.t * 3) * .07);
     for (const [x, y, colour] of [[-11, -32, dark], [12, -34, light], [0, -45, main]]) {
       ctx.beginPath(); ctx.moveTo(0, 6); ctx.quadraticCurveTo(x * .2, y * .4, x, y + 9); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
       shape(colour, poly([[x - 3, y + 13], [x + 3, y + 13], [x, y + 8]]), 2); shape(colour, oval(x, y, 9.5, 11), 2.8); shape('#ffffffa0', oval(x - 3.5, y - 4.5, 2, 3.2, .5));
     }
   } },
-  wizard: { name: 'wizard hat', spot: 'hat', stamps: 32, colours: ['#6a4fc9', '#ffd84d', '#ffffff'], tile: [1.2, 1, 17], draw(main, dark, light) {
+  wizard: { name: 'wizard hat', spot: 'hat', stamps: 21, colours: ['#6a4fc9', '#ffd84d', '#ffffff'], tile: [1.2, 1, 17], draw(main, dark, light) {
     shape(main, () => { ctx.moveTo(-13, 0); ctx.quadraticCurveTo(-7, -20, -9, -33); ctx.quadraticCurveTo(-14, -38, -20, -34); ctx.quadraticCurveTo(-14, -45, -3, -40); ctx.quadraticCurveTo(8, -24, 14, 0); ctx.closePath(); }, 3);
     shape(dark, poly([[-13, -1], [-11, -7], [12, -7], [14, -1]]), 2);
     shape(main, oval(0, 1, 22, 4.8), 3);
     for (const [x, y, r] of [[-2, -15, 4.5], [1, -29, 3.5]]) shape(dark, () => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } ctx.closePath(); });
     shape(light, oval(6, -12, 1.2, 1.2)); shape(light, oval(-5, -24, 1.2, 1.2));
   } },
-  disguise: { name: 'clever disguise', spot: 'eyes', stamps: 38, colours: ['#4a2f27', '#f0a88c', '#ffffff'], tile: [1.6, -1, -4], draw(main, dark, light) {
+  disguise: { name: 'clever disguise', spot: 'eyes', stamps: 31, colours: ['#4a2f27', '#f0a88c', '#ffffff'], tile: [1.6, -1, -4], draw(main, dark, light) {
     for (const x of [-7, 8]) { shape(light + '59', oval(x, 0, 7, 6.8)); shape(null, oval(x, 0, 7, 6.8), 2.6); shape(main, () => ctx.roundRect(x - 6, -13, 12, 4.5, 2), 1.8); }
     shape(null, () => { ctx.moveTo(-14, -1); ctx.lineTo(-20, -4); }, 2.6);
     shape(main, () => { ctx.moveTo(1, 12); ctx.bezierCurveTo(-4, 7, -12, 11, -15, 17); ctx.quadraticCurveTo(-6, 20, 1, 15.5); ctx.quadraticCurveTo(8, 20, 17, 17); ctx.bezierCurveTo(14, 11, 6, 7, 1, 12); ctx.closePath(); }, 2.2);
     shape(dark, () => { ctx.moveTo(-1, 0); ctx.bezierCurveTo(-6, 9, -3, 13, 2, 12); ctx.bezierCurveTo(8, 12, 8, 6, 3, 0); ctx.closePath(); }, 2.4);
   } },
-  tutu: { name: 'pink tutu', spot: 'waist', stamps: 44, colours: ['#ff9ecb', '#e0669e', '#ffe3f0'], tile: [.78, 3, 0], draw(main, dark, light) {
+  tutu: { name: 'pink tutu', spot: 'waist', stamps: 35, colours: ['#ff9ecb', '#e0669e', '#ffe3f0'], tile: [.78, 3, 0], draw(main, dark, light) {
     const sway = Math.sin(G.t * 8) * 1.5;
     for (const [fill, x, long, n] of [[light, -14, 33, 5], [main, -5, 30, 4]]) shape(fill, () => {
       const at = k => [x - Math.sin(k * Math.PI) * 3 + sway * (1 - k), -long + k * 2 * long];
@@ -1203,20 +1305,20 @@ const OUTFITS = {
     }, 2.6);
     shape(dark, () => ctx.roundRect(4, -26, 6, 52, 3), 2.4);
   } },
-  flowers: { name: 'flower crown', spot: 'hat', stamps: 48, colours: ['#ff7fa8', '#5fbd5b', '#ffd84d'], tile: [1.55, 0, 3], draw(main, dark, light) {
+  flowers: { name: 'flower crown', spot: 'hat', stamps: 37, colours: ['#ff7fa8', '#5fbd5b', '#ffd84d'], tile: [1.55, 0, 3], draw(main, dark, light) {
     ctx.beginPath(); ctx.moveTo(-17, 5); ctx.quadraticCurveTo(0, -8, 17, 5); ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = dark; ctx.lineWidth = 3; ctx.stroke();
     [[-15, 3], [15, 3], [-8, -2.5], [8, -2.5], [0, -5]].forEach(([x, y], i) => {
       const r = i === 4 ? 5 : 4; shape(i % 2 ? main : i === 4 ? main : '#ffffff', () => { for (let k = 0; k < 5; k++) { const a = k * 1.2566 - 1.57, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; ctx.moveTo(px + r * .75, py); ctx.arc(px, py, r * .75, 0, 7); } }, 2);
       shape(i % 2 ? main : i === 4 ? main : '#ffffff', oval(x, y, r, r)); shape(light, oval(x, y, r * .55, r * .55), 1.2);
     });
   } },
-  butterfly: { name: 'butterfly wings', spot: 'back', stamps: 56, colours: ['#f58a2c', '#ffd23f', '#ffffff'], tile: [.95, 20, 21], draw(main, dark, light) {
+  butterfly: { name: 'butterfly wings', spot: 'back', stamps: 41, colours: ['#f58a2c', '#ffd23f', '#ffffff'], tile: [.95, 20, 21], draw(main, dark, light) {
     ctx.rotate(.25 - lift() * .5);
     shape(main, () => { ctx.moveTo(8, 6); ctx.bezierCurveTo(6, -22, -8, -45, -25, -42); ctx.bezierCurveTo(-40, -38, -34, -14, -14, -6); ctx.closePath(); }, 3);
     shape(main, () => { ctx.moveTo(8, 6); ctx.bezierCurveTo(-10, -10, -38, -14, -42, -2); ctx.bezierCurveTo(-42, 12, -16, 16, 8, 6); ctx.closePath(); }, 3);
     shape(dark, oval(-19, -28, 8, 10, -.5)); shape(dark, oval(-27, 0, 8, 5, .1)); shape(light, oval(-20, -30, 3, 4, -.5)); shape(light, oval(-29, 0, 3, 2));
   } },
-  viking: { name: 'viking helmet', spot: 'hat', stamps: 62, colours: ['#b9c2d3', '#a8683a', '#fff3d6'], tile: [1.35, 0, 9], draw(main, dark, light) {
+  viking: { name: 'viking helmet', spot: 'hat', stamps: 43, colours: ['#b9c2d3', '#a8683a', '#fff3d6'], tile: [1.35, 0, 9], draw(main, dark, light) {
     for (const s of [-1, 1]) shape(light, () => { ctx.moveTo(s * 11, -9); ctx.bezierCurveTo(s * 22, -7, s * 24, -16, s * 21, -25); ctx.bezierCurveTo(s * 18, -17, s * 14, -17, s * 9, -16); ctx.closePath(); }, 2.6);
     shape(main, () => { ctx.moveTo(-16, 4); ctx.bezierCurveTo(-16, -22, 16, -22, 16, 4); ctx.closePath(); }, 3);
     shape(dark, () => ctx.rect(-2.5, -14, 5, 16), 1.8); shape(dark, () => ctx.roundRect(-18, 0, 36, 6, 2.5), 2.6);
@@ -1228,15 +1330,29 @@ const OUTFITS = {
     shape(dark, () => { ctx.moveTo(5, 0); ctx.quadraticCurveTo(2, 12, 9, 16); ctx.quadraticCurveTo(9, 25, 18, 25); ctx.quadraticCurveTo(24, 34, 31, 26); ctx.quadraticCurveTo(41, 27, 41, 17); ctx.quadraticCurveTo(49, 12, 46, 2); ctx.quadraticCurveTo(38, 12, 29, 9); ctx.quadraticCurveTo(16, 14, 5, 0); ctx.closePath(); }, 2.8);
     shape(null, () => { ctx.moveTo(17, 16); ctx.quadraticCurveTo(19, 20, 23, 20); ctx.moveTo(29, 15); ctx.quadraticCurveTo(31, 19, 35, 18); }, 1.6);
   } },
-  lights: { name: 'fairy lights', only: 'elephant', season: 'christmas', colours: ['#ffd23f', '#e2412e', '#5ad1ff'], tile: [.72, 0, 2], draw(main, dark, light) {
-    const wire = [[-35, -8], [-27, 4], [-18, 12], [-7, 16], [5, 13], [9, 2], [13, -8], [19, -17], [28, -20], [36, -14]];
-    ctx.beginPath(); wire.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.strokeStyle = '#1f6b4a'; ctx.lineWidth = 2.6; ctx.stroke();
-    wire.forEach(([x, y], i) => {
-      const on = Math.sin(G.t * 5 + i * 2.1) > -.3, colour = [main, dark, light, '#8ce06a'][i % 4];
-      if (on) shape(colour + '55', oval(x, y + 3, 7.5, 7.5));
-      shape(colour, oval(x, y + 3, 3.4, 4.6), 2); if (on) shape('#ffffffc0', oval(x - 1, y + 1.5, 1, 1.4));
-    });
-  } },
+  sweater: { name: 'Christmas sweater', only: 'elephant', season: 'christmas', colours: ['#e2412e', '#2f9a57', '#ffffff'], tile: [.56, -4, 3],
+    under(main, dark, light) {                                    // knitted by someone who had never seen an elephant
+      const kick = G.mode === 'play' ? Math.sin(G.t * 10) * 2.5 : 0;
+      for (const x of [-34 - kick, -4 + kick]) { shape(main, () => ctx.roundRect(x, 8, 16, 14, 4), 3); shape(light, () => ctx.roundRect(x - 1, 18, 18, 5.5, 2.5), 2.4); }
+      const wool = () => { ctx.moveTo(-31, 15); ctx.bezierCurveTo(-43, 4, -40, -14, -25, -21); ctx.bezierCurveTo(-10, -29, 10, -27, 22, -12); ctx.lineTo(22, 15); ctx.quadraticCurveTo(-4, 21, -31, 15); ctx.closePath(); };
+      shape(main, wool);
+      ctx.save(); ctx.beginPath(); wool(); ctx.clip();
+      shape(light, () => ctx.rect(-46, -9, 72, 14));
+      shape(dark, () => { ctx.moveTo(-46, 2); for (let x = -46; x < 26; x += 8) { ctx.lineTo(x + 4, -6); ctx.lineTo(x + 8, 2); } ctx.closePath(); });
+      for (let x = -40; x < 24; x += 9) { shape(light, oval(x, -14, 1.7, 1.7)); shape(light, oval(x + 4, 10, 1.7, 1.7)); }
+      ctx.restore();
+      shape(null, wool, 3);
+    },
+    draw(main, dark, light) {                                     // a candy cane in the trunk
+      const y = Math.sin(G.t * 5) * 2;
+      ctx.save(); ctx.translate(53, 2 + y); ctx.rotate(.12); ctx.scale(-1, 1);
+      const cane = () => { ctx.moveTo(0, 17); ctx.lineTo(0, -16); ctx.bezierCurveTo(0, -29, 15, -29, 14, -16); };
+      for (const [c, w] of [[INK, 11.5], [light, 6.5]]) { ctx.beginPath(); cane(); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
+      ctx.save(); ctx.lineCap = 'butt'; ctx.setLineDash([5, 5]); ctx.beginPath(); cane(); ctx.strokeStyle = main; ctx.lineWidth = 6.5; ctx.stroke(); ctx.restore();
+      ctx.restore();
+      shape('#8fa6c4', () => ctx.roundRect(44.5, -1 + y, 17, 9.5, 4.7), 3);
+    }
+  },
   reindeer: { name: 'reindeer antlers', only: 'pig', season: 'christmas', colours: ['#8a5a3b', '#e2412e', '#ff9a86'], tile: [1, -24, 24], draw(main, dark, light) {
     for (const [x, s] of [[17, -1], [29, 1]]) for (const [c, w] of [[INK, 7.5], [main, 3]]) {
       ctx.beginPath(); ctx.moveTo(x, -20); ctx.quadraticCurveTo(x + s * 2, -32, x + s * 9, -44); ctx.moveTo(x + s * 2, -30); ctx.lineTo(x + s * 13, -33); ctx.moveTo(x + s * 5, -37); ctx.lineTo(x - s * 2, -45); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke();
@@ -1326,7 +1442,7 @@ function beast({ skin, shade, light, foot, rate, tail, marks, wing, head }) {
   dress('waist', -15, 0, .96);
   scarf();
   head();
-  dress('eyes', 25, -10.5, .88); dress('hat', 23, -21, .98); dress('head', 26, -5);
+  dress('eyes', 25, -10.5, .88); dress('hat', 23, -21, .98); dress('feelers', 23, -21, .92); dress('head', 26, -5);
   flapper(-9, -4, true);
   dress('own', 0, 0);
 }
@@ -1477,6 +1593,7 @@ const WORLDS = [
       parallax(.08, 310, (x, i) => cloud(x, 90 + i * 52, .7 + (i % 3) * .25));
       parallax(.16, 250, (x, i) => berg(x, SEA, 1 + (i % 3) * .3, '#d9eef0', '#a5d2dd'));
       parallax(.34, 390, (x, i) => berg(x + 90, SEA + 6, .75 + (i % 2) * .45, '#fff', '#7cc3d8'));
+      if (merry) { parallax(.34, 390, (x, i) => { hill(x + 40, SEA + 6, 66, 24, '#ffffff'); fir(x + 34, SEA - 14, .95 + (i % 2) * .25); }); snowfall(); }
       waves(SEA - 8, 3, 26, .5, '#3aa3b1');
     },
     front() { waves(SEA + 6, 4, 34, 1, paint.sea); waves(SEA + 32, 4, 48, 1.25, '#ffffff14'); }
@@ -1492,7 +1609,14 @@ const WORLDS = [
       parallax(.08, 420, (x, i) => cloud(x, 80 + i * 40, .55 + (i % 3) * .2));
       parallax(.14, 330, (x, i) => mesa(x, SEA, 1 + (i % 3) * .35, '#eba561', '#d98a4c'));
       parallax(.24, 230, (x, i) => acacia(x + 60, SEA, .75 + (i % 3) * .15, '#b98a3e', '#a3662f'));
-      parallax(.4, 410, (x, i) => acacia(x + 160, SEA + 6, 1.25 + (i % 2) * .35, '#7d8f38', '#7a4526'));
+      parallax(.4, 410, (x, i) => {
+        const s = 1.25 + (i % 2) * .35, at = x + 160;
+        acacia(at, SEA + 6, s, '#7d8f38', '#7a4526');
+        if (!merry) return;
+        lights(at - 70 * s, SEA + 6 - 96 * s, at + 8 * s, SEA + 6 - 100 * s, 8 * s, 7, 3.4); lights(at - 14 * s, SEA + 6 - 108 * s, at + 76 * s, SEA + 6 - 106 * s, 9 * s, 8, 3.4);
+        [[-56, -78], [-30, -72], [22, -80], [44, -76], [62, -84]].forEach(([a, b], k) => { shape('#7a4526', () => ctx.rect(at + a * s - .6, SEA + 6 + (b - 14) * s, 1.2, 12 * s)); ball(at + a * s, SEA + 6 + b * s, 5.5 * s, ['#e2412e', '#3d9be0', '#ffd23f'][k % 3]); });
+        star(at + 30 * s, SEA + 6 - 127 * s, 11 * s, '#fffbe0');
+      });
       grass(SEA - 2, 14, .6, 15, '#e3ae45');
     },
     front() { grass(SEA + 10, 18, 1, 16, paint.earth); grass(SEA + 44, 26, 1.2, 14, '#6b361a40'); }
@@ -1507,8 +1631,9 @@ const WORLDS = [
       shape('#fffbd6', oval(W * .55, 190, 54, 54));
       parallax(.08, 300, (x, i) => cloud(x, 110 + i * 60, .7 + (i % 3) * .25));
       parallax(.14, 340, (x, i) => hill(x + 170, SEA + 10, 260, 120 + (i % 3) * 30, '#b4d98a'));
-      parallax(.24, 420, (x, i) => { hill(x + 210, SEA + 10, 270, 74 + (i % 2) * 26, '#8cc35c'); if (i % 2) barn(x + 150, SEA - 86, .9); });
-      parallax(.5, 81, x => fence(x, SEA + 4));
+      parallax(.24, 420, (x, i) => { hill(x + 210, SEA + 10, 270, 74 + (i % 2) * 26, '#8cc35c'); if (i % 2) { barn(x + 150, SEA - 86, .9); if (merry) snowyBarn(x + 150, SEA - 86, .9); } else if (merry) { snowman(x + 180, SEA - 58, .95); fir(x + 250, SEA - 56, .85); } });
+      parallax(.5, 81, x => { fence(x, SEA + 4); if (merry) for (let i = 0; i < 3; i++) lights(x + 13 + i * 27, SEA - 32, x + 40 + i * 27, SEA - 32, 7, 3, 2.3); });
+      if (merry) snowfall();
       grass(SEA - 2, 14, .6, 13, '#7cbb45');
     },
     front() { grass(SEA + 10, 18, 1, 16, paint.field); grass(SEA + 44, 26, 1.2, 14, '#1f523040'); }
@@ -1522,6 +1647,11 @@ const WORLDS = [
       parallax(.05, 260, (x, i) => shape('#f4ffc71f', poly([[x + 60, -10], [x + 130 + i * 12, -10], [x - 10, SEA], [x - 150, SEA]])));
       parallax(.14, 170, (x, i) => palm(x + 60, SEA, 1.15 + (i % 3) * .3, '#7ccb9a'));
       parallax(.24, 260, (x, i) => palm(x + 130, SEA, 1.35 + (i % 2) * .4, '#3f9f7c'));
+      if (merry) parallax(.24, 260, (x, i) => {
+        const s = 1.35 + (i % 2) * .4, next = 3.1 - s;                               // palms of two heights take turns
+        for (let k = 0; k < 11; k++) bulb(x + 130 + Math.sin(k * 1.3) * 5 * s, SEA - (30 + k * 10.5) * s, 3, k);
+        lights(x + 130, SEA - 148 * s, x + 390, SEA - 148 * next, 34, 13, 3); star(x + 130, SEA - 156 * s, 13);
+      });
       parallax(.4, 150, (x, i) => hill(x + 75, SEA + 12, 110, 58 + (i % 3) * 20, '#2b8465'));
       grass(SEA - 2, 20, .6, 26, '#3da35d');
     },
@@ -1541,8 +1671,15 @@ const WORLDS = [
       shape('#ffffffd0', () => { ctx.ellipse(x + 6, y - 6, 42, 6, -.15, 0, 7); ctx.moveTo(x - 20, y + 58); ctx.ellipse(x - 46, y + 58, 34, 6, .1, 0, 7); ctx.moveTo(x + 60, y - 62); ctx.ellipse(x + 24, y - 62, 36, 6, .1, 0, 7); });
       shape('#12205a50', () => { ctx.arc(x, y, 84, -.9, 2.3); ctx.quadraticCurveTo(x + 30, y + 22, x + 52, y - 66); });
       ctx.restore();
+      if (merry) {                                                                   // Earth dresses up too
+        ctx.save(); ctx.translate(x - 26, y - 70); ctx.rotate(-.34); ctx.scale(2.5, 2.5);
+        shape('#e2412e', () => { ctx.moveTo(-19, 0); ctx.quadraticCurveTo(-14, -28, 6, -30); ctx.quadraticCurveTo(24, -30, 29, -11); ctx.quadraticCurveTo(20, -20, 14, -17); ctx.quadraticCurveTo(18, -9, 19, 0); ctx.closePath(); });
+        shape('#b52a1a', () => { ctx.moveTo(14, -17); ctx.quadraticCurveTo(18, -9, 19, 0); ctx.lineTo(10, 0); ctx.quadraticCurveTo(12, -12, 6, -22); ctx.closePath(); });
+        shape('#ffffff', () => ctx.roundRect(-23, -5, 46, 10, 5)); shape('#ffffff', oval(29, -9, 6, 6)); ctx.restore();
+        sleigh();
+      }
       parallax(.14, 300, (x, i) => hill(x + 150, SEA + 10, 210, 60 + (i % 3) * 22, '#6f6cab'));
-      parallax(.3, 360, (x, i) => { hill(x + 180, SEA + 10, 230, 44 + (i % 2) * 18, '#a29fc6'); crater(x + 170, SEA - 16, 26); });
+      parallax(.3, 360, (x, i) => { hill(x + 180, SEA + 10, 230, 44 + (i % 2) * 18, '#a29fc6'); crater(x + 170, SEA - 16, 26); if (merry) fir(x + 236, SEA - 24 - (i % 2) * 18, .85, '#3f9f7c', '#2f7f68'); });
       waves(SEA - 4, 3, 60, .6, '#c3bfd6');
     },
     front() {
@@ -1647,8 +1784,9 @@ function border(x, top = -10) {
 function draw() {
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   if (G.shake) ctx.translate(Math.sin(G.t * 70) * 7 * G.shake, Math.cos(G.t * 57) * 5 * G.shake);
+  merry = twist('decor') && inSeason('christmas');
   eachWorld('back');
-  for (const p of G.pillars) WORLDS[p.world].obstacle(p);
+  for (const p of G.pillars) { WORLDS[p.world].obstacle(p); if (merry) trim(p); }
   const seams = G.seams.filter(s => s.x < G.W + 100);
   if (phone.matches) eachWorld('haze');                                            // before the clouds, which cover the line between two skies
   if (G.mode !== 'over') for (const s of seams) border(s.x);
@@ -1907,9 +2045,9 @@ const CHARACTERS = [
   { id: 'human', name: 'office worker', home: 'Space', draw: human },
   { id: 'scientist', name: 'scientist', home: 'Space', draw: scientist, cheer: 'For science!' },
   { id: 'polarbear', name: 'polar bear', home: 'Arctic', draw: polarbear, stamps: 10, cheer: 'Bear-y impressive!' },
-  { id: 'lion', name: 'lion', home: 'Savanna', draw: lion, stamps: 30, cheer: 'The mane event!' },
-  { id: 'cow', name: 'cow', home: 'Farm', draw: cow, stamps: 40, cheer: 'Udderly great!' },
-  { id: 'monkey', name: 'monkey', home: 'Jungle', draw: monkey, stamps: 50, cheer: 'Bananas!' }
+  { id: 'lion', name: 'lion', home: 'Savanna', draw: lion, stamps: 20, cheer: 'The mane event!' },
+  { id: 'cow', name: 'cow', home: 'Farm', draw: cow, stamps: 32, cheer: 'Udderly great!' },
+  { id: 'monkey', name: 'monkey', home: 'Jungle', draw: monkey, stamps: 39, cheer: 'Bananas!' }
 ];
 // Outfits with a `season` need no stamps. Everyone has them from the first day to the last, by the player's own date, every year.
 const SEASONS = { christmas: { name: 'Christmas', first: '12-01', last: '01-06' } };
@@ -2098,7 +2236,7 @@ const nothing = () => shape(null, () => { ctx.arc(0, 0, 15, 0, 7); ctx.moveTo(-1
 function outfitTile(it) {
   const [size, x, y] = it.outfit.tile;
   return tile(itsName(it), isOn(it, shelf), () => choose(it, shelf), () => {
-    ctx.save(); ctx.translate(x, y); ctx.scale(size, size); it.outfit.draw(...(it.gold ? GOLD : it.outfit.colours)); ctx.restore();
+    ctx.save(); ctx.translate(x, y); ctx.scale(size, size); for (const part of [it.outfit.under, it.outfit.draw]) part?.(...(it.gold ? GOLD : it.outfit.colours)); ctx.restore();
     if (it.gold) twinkle(22, -20, 8);
   }, it.gold ? 'gold' : it.outfit.season ? 'festive' : '');
 }
