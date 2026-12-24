@@ -1304,6 +1304,15 @@ test('the wardrobe is out of reach during a run, and picks what to wear', () => 
   assert.equal(elements.hanger.hidden, true);
 });
 
+test('an outfit that can turn gold does not look golden before that', () => {
+  const game = loadGame(), rgb = colour => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16));
+  const gold = rgb(game.run('GOLD[0]'));
+  for (const id of game.run('SETS.flatMap(s => s.outfits)')) {
+    const main = rgb(game.run(`OUTFITS['${id}'].colours[0]`));
+    assert.ok(Math.hypot(...main.map((c, i) => c - gold[i])) > 100, id);
+  }
+});
+
 test('Christmas outfits are free, come and go by date, and leave the usual clothes alone', () => {
   const saved = { [STAMPS]: stampsFrom('2026-12-23', 1), [LOOK]: 'walrus:propeller' };
   const on = day => openDaily(day, { saved }), worn = game => game.run("clothes('walrus').outfit?.id");

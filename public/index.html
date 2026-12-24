@@ -1113,7 +1113,7 @@ function walrus() {
 // 'under' is for the part of such an outfit that goes under the scarf and the ears.
 // So one drawing fits all of them, and a new animal can wear every outfit if it has all the spots.
 const SPOTS = ['back', 'foot', 'waist', 'eyes', 'hat', 'feelers', 'head', 'own'];
-const GOLD = ['#ffd23f', '#d9981c', '#fff3b8'];
+const GOLD = ['#ffd23f', '#d9981c', '#fff3b8'];                   // so a weekday outfit, which can turn gold, is never yellow itself
 let wearing = null;                                               // what the animal being drawn has on: { outfit, gold } or null
 function dress(spot, x, y, size = 1, turn = 0) {
   const outfit = wearing?.outfit, part = spot === 'under' ? outfit?.under : outfit?.spot === spot && outfit.draw;
@@ -1175,7 +1175,7 @@ const OUTFITS = {
     shape(dark, oval(spin / 2, -17, Math.abs(spin / 2) + 1, 3.2), 2.2); shape(light, oval(-spin / 2, -17, Math.abs(spin / 2) + 1, 3.2), 2.2);
     shape(main, oval(0, -17, 3, 3), 2);
   } },
-  boots: { name: 'rubber boots', spot: 'foot', colours: ['#ffc928', '#a8631a', '#fff0a0'], tile: [2.1, -3, 7], draw(main, dark, light) {
+  boots: { name: 'rubber boots', spot: 'foot', colours: ['#4fae5a', '#2c6b3c', '#c4f0b8'], tile: [2.1, -3, 7], draw(main, dark, light) {
     shape(main, () => { ctx.moveTo(-8, -15); ctx.lineTo(6, -15); ctx.lineTo(6, -7); ctx.quadraticCurveTo(14, -7, 14, 1); ctx.lineTo(-8, 1); ctx.closePath(); }, 2.8);
     shape(dark, () => ctx.roundRect(-9, 0, 24, 4.5, 2), 2);
     shape(light, () => ctx.rect(-6.5, -13.5, 11, 3)); shape(light, oval(9, -3.5, 2.6, 1.4, .3));
@@ -1186,7 +1186,7 @@ const OUTFITS = {
     shape(dark, oval(0, -9, 5.5, 2.4), 2);
     [[-12, -6, .6], [-7, -3.5, -.4], [8, -4, .5], [12.5, -7, -.6], [-9, -10.5, -.3], [9, -11, .3], [1, -4, 0]].forEach(([x, y, turn], i) => shape(i % 2 ? '#ffffff' : light, oval(x, y, 2.3, 1.1, turn)));
   } },
-  ring: { name: 'duck swim ring', spot: 'waist', colours: ['#ffd84d', '#f08a24', '#ffffff'], tile: [.7, 1, 5], draw(main, dark, light) {
+  ring: { name: 'duck swim ring', spot: 'waist', colours: ['#ffffff', '#f08a24', '#7cc4f0'], tile: [.7, 1, 5], draw(main, dark, light) {
     const tube = () => { ctx.moveTo(-3, -31); ctx.bezierCurveTo(-17, -20, -17, 20, -3, 31); ctx.quadraticCurveTo(8, 34, 11, 26); ctx.bezierCurveTo(1, 14, 1, -14, 11, -26); ctx.quadraticCurveTo(8, -34, -3, -31); ctx.closePath(); };
     shape(main, tube);
     ctx.save(); ctx.beginPath(); tube(); ctx.clip(); for (const y of [-19, 1, 21]) shape(light, () => ctx.rect(-20, y - 5, 40, 9)); ctx.restore();
