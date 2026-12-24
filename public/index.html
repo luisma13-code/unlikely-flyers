@@ -1741,6 +1741,12 @@ const SNACKS = {
     shape('#e8782a', poly([[-2, -1], [-8, -5], [-7, 4]]));
     shape('#fff', oval(10, -2, 3.4, 3.4)); shape(INK, oval(11, -2, 1.7, 1.7));
   } },
+  clam: { crumbs: '#ffd0b8', draw() {
+    shape('#a86fc4', () => { ctx.moveTo(-18, 3); ctx.quadraticCurveTo(-13, 16, 1, 16); ctx.quadraticCurveTo(15, 16, 18, 3); ctx.closePath(); }, 3);
+    shape('#ffb08f', () => { ctx.moveTo(-15, 4); ctx.quadraticCurveTo(-12, -5, 0, -3); ctx.quadraticCurveTo(13, -5, 15, 4); ctx.quadraticCurveTo(0, 9, -15, 4); ctx.closePath(); }, 2.5);
+    shape('#c994e0', () => { ctx.moveTo(-19, 1); ctx.bezierCurveTo(-21, -9, -12, -18, 0, -18); ctx.bezierCurveTo(12, -18, 21, -9, 19, 1); ctx.quadraticCurveTo(14, -4, 10, 0); ctx.quadraticCurveTo(5, -5, 0, -1); ctx.quadraticCurveTo(-5, -5, -10, 0); ctx.quadraticCurveTo(-14, -4, -19, 1); ctx.closePath(); }, 3);
+    shape(null, () => { for (const [x, y, u] of [[-10, -4, -5], [0, -5, 0], [10, -4, 5]]) { ctx.moveTo(x, y); ctx.lineTo(u, -13); } }, 1.8);
+  } },
   peanut: { crumbs: '#e3b368', draw() {
     const shell = () => { ctx.moveTo(-1, -7); ctx.bezierCurveTo(5, -15, 20, -12, 20, 0); ctx.bezierCurveTo(20, 12, 5, 15, -1, 7); ctx.bezierCurveTo(-7, 13, -20, 11, -20, 0); ctx.bezierCurveTo(-20, -11, -7, -13, -1, -7); ctx.closePath(); };
     ctx.rotate(-.5);
@@ -1754,11 +1760,18 @@ const SNACKS = {
     shape('#e2412e', () => { ctx.moveTo(0, -9); ctx.bezierCurveTo(9, -16, 18, -9, 17, 1); ctx.bezierCurveTo(16, 12, 7, 19, 0, 15); ctx.bezierCurveTo(-7, 19, -16, 12, -17, 1); ctx.bezierCurveTo(-18, -9, -9, -16, 0, -9); ctx.closePath(); }, 3);
     shape('#ff9a86', oval(-9, -3, 3, 5, .4));
   } },
-  banana: { crumbs: '#fff3b0', draw() {
-    ctx.rotate(-.25);
-    shape('#ffd83d', () => { ctx.moveTo(-18, -10); ctx.quadraticCurveTo(-4, 5, 16, -9); ctx.lineTo(20, -5); ctx.quadraticCurveTo(12, 15, -4, 13); ctx.quadraticCurveTo(-17, 10, -22, -7); ctx.closePath(); }, 3);
-    shape(null, () => { ctx.moveTo(-15, -2); ctx.quadraticCurveTo(-2, 10, 14, -2); }, 1.6);
-    shape('#6b4a2a', oval(-20, -9, 3, 2.6)); shape('#6b4a2a', oval(18, -7, 2.6, 3));
+  hibiscus: { crumbs: '#ff5a4d', draw() {
+    ctx.rotate(-.2);
+    for (let i = 0; i < 5; i++) {
+      ctx.save(); ctx.rotate(i * Math.PI * .4);
+      shape('#f0382e', () => { ctx.moveTo(0, 1); ctx.bezierCurveTo(-7, -4, -14, -12, -8, -17); ctx.quadraticCurveTo(-4, -20, 0, -17.5); ctx.quadraticCurveTo(4, -20, 8, -17); ctx.bezierCurveTo(14, -12, 7, -4, 0, 1); ctx.closePath(); }, 3);
+      ctx.restore();
+    }
+    for (let i = 0; i < 5; i++) { ctx.save(); ctx.rotate(i * Math.PI * .4); shape('#ff8d7a', oval(-3, -12, 1.6, 3.4, -.3)); ctx.restore(); }
+    shape('#8f1420', oval(0, 0, 5, 5));
+    shape(null, () => { ctx.moveTo(0, 0); ctx.quadraticCurveTo(6, -3, 12, -11); }, 6.5);
+    ctx.save(); ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(6, -3, 12, -11); ctx.stroke(); ctx.restore();
+    for (const [x, y] of [[9, -13], [14, -8], [14, -14]]) shape('#ffe14d', oval(x, y, 2.4, 2.4), 1.5);
   } },
   donut: { crumbs: '#ff9ecb', draw() {
     shape('#d99a55', oval(0, 0, 18, 18), 3);
@@ -2119,10 +2132,10 @@ const GOLD_GOALS = 4;
 // it from the start. The outfits made for one character have their own `stamps`, in OUTFITS. A `from`, as in SETS, hides either of them
 // until that day. `snack` is what they can't resist, from SNACKS. Everyone flies by the same rules, with the same hit area.
 const CHARACTERS = [
-  { id: 'walrus', name: 'walrus', home: 'Arctic', draw: walrus, snack: 'fish' },
+  { id: 'walrus', name: 'walrus', home: 'Arctic', draw: walrus, snack: 'clam' },
   { id: 'elephant', name: 'elephant', home: 'Savanna', draw: elephant, snack: 'peanut' },
   { id: 'pig', name: 'pig', home: 'Farm', draw: pig, snack: 'apple' },
-  { id: 'sloth', name: 'sloth', home: 'Jungle', draw: sloth, snack: 'banana' },
+  { id: 'sloth', name: 'sloth', home: 'Jungle', draw: sloth, snack: 'hibiscus' },
   { id: 'human', name: 'office worker', home: 'Space', draw: human, snack: 'donut' },
   { id: 'scientist', name: 'scientist', home: 'Space', draw: scientist, snack: 'pie', cheer: 'For science!' },
   { id: 'polarbear', name: 'polar bear', home: 'Arctic', draw: polarbear, snack: 'fish', stamps: 10, cheer: 'Bear-y impressive!' },
