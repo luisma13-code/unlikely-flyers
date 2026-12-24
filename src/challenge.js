@@ -2,7 +2,7 @@
 // Chat apps read only the og: tags and don't run the page's JavaScript, so the score has to be in them from the start.
 const WHO = new Map([
   ['walrus', 'A walrus'], ['elephant', 'An elephant'], ['pig', 'A pig'], ['sloth', 'A sloth'], ['human', 'An office worker'],
-  ['polarbear', 'A polar bear'], ['lion', 'A lion'], ['cow', 'A cow'], ['monkey', 'A monkey'], ['scientist', 'A scientist'], ['ostrich', 'An ostrich']
+  ['polarbear', 'A polar bear'], ['lion', 'A lion'], ['cow', 'A cow'], ['monkey', 'A monkey'], ['scientist', 'A scientist']
 ]);
 
 // Gives null if the address isn't a challenge. The game reads the same address in readChallenge, in public/index.html.

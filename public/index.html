@@ -62,7 +62,7 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #who,#outfits,#places{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#places{grid-template-columns:repeat(5,1fr);flex:none}
 .tile{padding:2px;background:#eef5f9;border:3px solid transparent;border-radius:14px;aspect-ratio:1;display:grid;place-items:center}
 .tile canvas{position:static;width:100%;height:100%}
-.tile.gold{background:#fff3c4}
+.tile.gold{background:#fff3c4}.tile.festive{background:#ffd9d3}#season{font-size:14px;line-height:1.3;color:#b52a1a}#hanger.festive{background:var(--red);color:#fff}
 .tile[aria-pressed=true]{border-color:var(--ink);background:#ffe48a}#places .tile[aria-pressed=false]{opacity:.6}
 #wearing,#next-prize,#how{font-size:14px;line-height:1.3}
 #samples{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:13px}
@@ -112,7 +112,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
   .sheet .card{width:min(460px,100%)}#chonk{height:28px;margin-bottom:calc(-1*var(--b))}}
 @media(max-width:389px){#badge{top:calc(var(--t) + 1.15*clamp(44px,10vh,76px))}}
 /* A small phone held upright. */
-@media(max-height:600px) and (min-height:431px){#day #day-note,#day #day-prize{display:none}#mirror{height:78px}#samples p{display:none}#wardrobe .card{gap:8px;padding:14px 20px}#prize{min-height:32px;margin:4px 0 0}#title div{gap:6px}#title #day,#daily,#title #hint{padding:6px 18px}#title #day{line-height:1.25}
+@media(max-height:600px) and (min-height:431px){#day #day-note,#day #day-prize{display:none}#mirror{height:78px}#samples p{display:none}#samples{gap:4px;font-size:11px;flex-wrap:nowrap}#samples button{padding:2px 5px;white-space:nowrap;flex:none}#wardrobe .card{gap:8px;padding:14px 20px}#wardrobe-title{display:none}#hung{flex:none}#prize{min-height:32px;margin:4px 0 0}#title div{gap:6px}#title #day,#daily,#title #hint{padding:6px 18px}#title #day{line-height:1.25}
   #over .card{padding:12px 22px 14px}dl{margin:6px 0 10px}dd{font-size:36px}h2{font-size:26px}#share{margin-top:10px}#swap{margin:4px 0 -8px}#about{font-size:14px}}
 /* A phone on its side is wide and low, so the buttons sit next to each other. */
 @media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center;align-self:stretch}#title #dare,#title #day{max-width:none;padding:5px 18px}#title #day{max-width:min(290px,38%)}#day:not([hidden])~#daily{margin-left:auto}#day #day-note,#day #day-prize{display:none}#mirror{height:64px}#samples p{display:none}#samples{gap:4px}#samples button{padding:2px 8px}#prize{margin:2px 0 0;min-height:32px;padding:0 12px}#wardrobe .card{display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto auto auto auto 1fr auto;gap:6px 14px;width:min(640px,100%)}#wardrobe-title{display:none}#wardrobe .card>*{grid-column:1}#wardrobe #racks{grid-column:2;grid-row:1/8;height:0;min-height:100%}#hung{grid-row:7}#who,#outfits{grid-template-columns:repeat(5,1fr)}#over .card{width:min(430px,100%);padding:6px 22px 10px}#over dl{margin-bottom:4px}#next{display:flex;gap:12px}#about{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;font-size:14px}#about p{margin:2px 0 0}#about .done{padding:0 8px;border-width:2px}#share{margin:0}#swap{margin:2px 0 -8px}
@@ -171,9 +171,9 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
       <canvas id="mirror" role="img"></canvas>
       <div id="places" role="group" aria-label="World"></div>
       <p id="wearing" role="status"></p>
-      <div id="racks"><p id="how">The goal of a daily challenge earns a stamp. Stamps unlock outfits and characters.</p><h3 id="who-says"></h3><div id="who"></div><h3 id="outfits-say"></h3><div id="outfits"></div></div>
+      <div id="racks"><p id="season" hidden></p><h3 id="who-says"></h3><div id="who"></div><h3 id="outfits-say"></h3><div id="outfits"></div><p id="how">The goal of a daily challenge earns a stamp. Stamps unlock outfits and characters.</p></div>
       <p id="next-prize"></p>
-      <div id="samples" hidden><p>Preview only, nothing is saved</p><button id="add-stamp">+1 stamp</button><button id="add-all">Unlock all</button><button id="add-none">Undo</button></div>
+      <div id="samples" hidden><p>Preview only, nothing is saved</p><button id="add-stamp">+1 stamp</button><button id="add-all">Unlock all</button><button id="try-season"></button><button id="add-none">Undo</button></div>
       <button id="hung" class="close">Close</button>
     </div>
   </section>
@@ -817,7 +817,7 @@ function elephant() {
   eyes([22, 34], -9);
   shape(pink, oval(17, 0, 3.8, 2.6));
   ear(skin, pink, 8, -7);                                                            // near ear
-  dress('hat', 23, -23, 1, .08); dress('head', 25, -6, 1.02); dress('own', 0, 0);
+  dress('eyes', 28, -9, .85); dress('hat', 23, -23, 1, .08); dress('head', 25, -6, 1.02); dress('own', 0, 0);
 }
 // Pigs might fly, given cardboard wings.
 function pig() {
@@ -857,7 +857,7 @@ function pig() {
   eyes([17, 30], -11);
   shape('#ee6f78', oval(15, -1, 3.8, 2.6));
   shape(null, () => { ctx.moveTo(23, 6); ctx.quadraticCurveTo(27, 10, 32, 8); }, 2.5);
-  dress('hat', 23, -20, .95); dress('head', 26, -5, .98);
+  dress('eyes', 23.5, -11, .9); dress('hat', 23, -20, .95); dress('head', 26, -5, .98);
   dress('own', 0, 0);                                                                // the cape goes under the near wing
   wing(card, -8, -4, true);
 }
@@ -896,7 +896,7 @@ function sloth() {
   else { ctx.beginPath(); for (const x of [18, 32]) { ctx.moveTo(x - 3.5, -5); ctx.quadraticCurveTo(x, -2, x + 3.5, -5); } ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke(); }
   shape(INK, oval(27, 1, 4, 2.8));
   shape(null, () => { ctx.moveTo(21, 5); ctx.quadraticCurveTo(27, 10, 33, 5); }, 2.2);
-  dress('hat', 22, -21, 1); dress('head', 23, -5, 1);
+  dress('eyes', 25, -5, .95); dress('hat', 22, -21, 1); dress('head', 23, -5, 1);
   leaf('#5fbd5b', -9, -1, true);
   dress('own', 0, 0);
 }
@@ -950,6 +950,7 @@ function person({ skin, shirt, fold, suit, dark, shoes, blush, hair, holds, coat
   else shape(null, () => { ctx.moveTo(25, 4); ctx.quadraticCurveTo(30, 9, 36, 4); }, 2.6);
   shape(null, () => { const b = panic ? 3 : 0; ctx.moveTo(20.5, -10 - b * .3); ctx.lineTo(27, -11 - b); ctx.moveTo(32.5, -11 - b); ctx.lineTo(38, -10 - b * .3); }, 2.4);
   shape(blush, oval(20, 3, 3, 2));
+  dress('eyes', 29, -5, .8);
   const glass = oval(25, -2, 25, 25.5);
   shape('#bfe9ff30', glass, L);
   ctx.beginPath(); ctx.ellipse(25, -2, 19.5, 20, 0, 3.5, 4.35); ctx.strokeStyle = '#ffffffe0'; ctx.lineWidth = 3.5; ctx.stroke();
@@ -991,13 +992,13 @@ function walrus() {
   for (const [a, b] of [[15, 3], [20, 7], [24, 3], [35, 3], [40, 7], [42, 2]]) shape('#7f3f2b', oval(a, b, 1.2, 1.2));
   eyes([14, 28], -14);
   shape('#f0805f', oval(8.5, -5, 3.6, 2.6));
-  dress('hat', 17, -25, 1, .06); dress('head', 25, -4, 1.08); dress('own', 0, 0);
+  dress('eyes', 21, -14, .95); dress('hat', 17, -25, 1, .06); dress('head', 25, -4, 1.08); dress('own', 0, 0);
 }
 // ---------- Outfits and more characters, most of them unlocked with stamps. They only change how things look. ----------
-// Every animal calls dress() for each spot where it can wear something: 'back', 'foot' (once per foot), 'waist', 'hat', 'head' and
-// 'own', for the outfit made only for it.
+// Every animal calls dress() for each spot where it can wear something: 'back', 'foot' (once per foot), 'waist', 'eyes', 'hat',
+// 'head' and 'own', for the outfit made only for it.
 // So one drawing fits all of them, and a new animal can wear every outfit if it has all the spots.
-const SPOTS = ['back', 'foot', 'waist', 'hat', 'head', 'own'];
+const SPOTS = ['back', 'foot', 'waist', 'eyes', 'hat', 'head', 'own'];
 const GOLD = ['#ffd23f', '#d9981c', '#fff3b8'];
 let wearing = null;                                               // what the animal being drawn has on: { outfit, gold } or null
 function dress(spot, x, y, size = 1, turn = 0) {
@@ -1017,8 +1018,8 @@ function twinkle(x, y, r) {
   shape('#fffbe0', () => { ctx.moveTo(x, y - r); for (let i = 1; i <= 4; i++) { const a = i * Math.PI / 2 - Math.PI / 2; ctx.quadraticCurveTo(x, y, x + Math.cos(a) * r, y + Math.sin(a) * r); } });
 }
 // An outfit: `id` is what the browser remembers, so never change it. `name` fits in "unlocks the …". `spot` is where it goes, and
-// draw() gets its three colours, or shades of gold. 0, 0 is the top of the head for a hat, the middle for a head or a waist, the
-// sole for a foot. `tile` is its size and place in the wardrobe.
+// draw() gets its three colours, or shades of gold. 0, 0 is the top of the head for a hat, between the eyes for glasses, the
+// middle for a head or a waist, the sole for a foot. `tile` is its size and place in the wardrobe.
 const OUTFITS = {
   antennae: { name: 'ant antennae', spot: 'hat', colours: ['#e2412e', '#96210f', '#ff9a86'], tile: [1.35, 0, 12], draw(main, dark, light) {
     const bob = Math.sin(G.t * 9) * 2.5;
@@ -1080,13 +1081,13 @@ const OUTFITS = {
   } },
   // One special outfit for each character. These are only for the character in `only` and drawn around its own middle, so they can sit
   // anywhere on it. `stamps` is how many it takes to unlock.
-  tophat: { name: 'top hat', only: 'walrus', stamps: 13, colours: ['#3b3558', '#e2412e', '#ffd84d'], tile: [1.3, -24, 48], draw(main, dark, light) {
+  tophat: { name: 'top hat', only: 'walrus', stamps: 14, colours: ['#3b3558', '#e2412e', '#ffd84d'], tile: [1.3, -24, 48], draw(main, dark, light) {
     shape(main, () => { ctx.moveTo(8, -29); ctx.lineTo(5, -51); ctx.quadraticCurveTo(16, -55, 28, -51); ctx.lineTo(26, -29); ctx.closePath(); }, 3);
     shape(dark, () => ctx.rect(8, -37, 18.5, 6), 2);
     shape(main, oval(17, -28, 17, 4.5), 3);
     shape('#ffffff50', oval(28, -14, 6.5, 6.5)); ctx.beginPath(); ctx.arc(28, -14, 6.5, 0, 7); ctx.moveTo(34, -12); ctx.quadraticCurveTo(42, -6, 35, 9); ctx.strokeStyle = light; ctx.lineWidth = 2.4; ctx.stroke();
   } },
-  mouse: { name: 'mouse pilot', only: 'elephant', stamps: 19, colours: ['#d9d3dc', '#f0a3a0', '#e2412e'], tile: [1.8, -42, 66], draw(main, dark, light) {
+  mouse: { name: 'mouse pilot', only: 'elephant', stamps: 18, colours: ['#d9d3dc', '#f0a3a0', '#e2412e'], tile: [1.8, -42, 66], draw(main, dark, light) {
     const bob = Math.sin(G.t * 8) * 1.2;
     shape(null, () => { ctx.moveTo(14, -27); ctx.quadraticCurveTo(4, -28, 3, -37 + bob); }, 2.4);
     shape(main, oval(20, -31, 7.5, 7), 2.6);
@@ -1096,7 +1097,7 @@ const OUTFITS = {
     shape(main, oval(25, -48.5 + bob, 4.5, 4.8), 2.4); shape(dark, oval(25, -48.5 + bob, 2, 2.3));
     shape(INK, oval(28, -42 + bob, 1.4, 1.7)); shape(dark, oval(33.5, -40 + bob, 2.1, 1.8), 1.5);
   } },
-  cape: { name: 'hero cape', only: 'pig', stamps: 33, colours: ['#5b4bd1', '#3a2d96', '#ffd84d'], tile: [.95, 12, 14], draw(main, dark, light) {
+  cape: { name: 'hero cape', only: 'pig', stamps: 34, colours: ['#5b4bd1', '#3a2d96', '#ffd84d'], tile: [.95, 12, 14], draw(main, dark, light) {
     const fl = Math.sin(G.t * 9) * 4;
     shape(main, () => { ctx.moveTo(7, -25); ctx.quadraticCurveTo(-18, -36 + fl, -56, -30 - fl); ctx.quadraticCurveTo(-50, -20, -55, -4 - fl); ctx.quadraticCurveTo(-20, -12 + fl, 3, -8); ctx.closePath(); }, 3);
     shape(light, () => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 3 : 7; ctx.lineTo(-30 + Math.cos(a) * r, -21 + fl * .3 + Math.sin(a) * r); } ctx.closePath(); }, 1.6);
@@ -1104,7 +1105,7 @@ const OUTFITS = {
     shape('#ffffff', oval(16.5, -11, 4.2, 4)); shape('#ffffff', oval(30.5, -11, 4.2, 4));
     eyes([17, 30], -11);
   } },
-  nightcap: { name: 'nightcap', only: 'sloth', stamps: 43, colours: ['#4f7fd6', '#ffffff', '#ffd84d'], tile: [1.2, -10, 33], draw(main, dark, light) {
+  nightcap: { name: 'nightcap', only: 'sloth', stamps: 42, colours: ['#4f7fd6', '#ffffff', '#ffd84d'], tile: [1.2, -10, 33], draw(main, dark, light) {
     const sway = Math.sin(G.t * 4) * 3;
     const hat = () => { ctx.moveTo(6, -18); ctx.bezierCurveTo(6, -38, 0, -44, -14, -32 + sway); ctx.bezierCurveTo(-4, -56, 34, -50, 37, -18); ctx.closePath(); };
     shape(main, hat);
@@ -1131,12 +1132,12 @@ const OUTFITS = {
     for (const [x, y] of [[5, -44], [22, -48], [39, -44]]) shape(main, oval(x, y, 2.8, 2.8), 2.2);
     shape(light, oval(22, -30, 3, 3.5), 1.8); shape(dark, oval(13.5, -29, 2.2, 2.4), 1.6); shape(dark, oval(30.5, -29, 2.2, 2.4), 1.6);
   } },
-  cowboy: { name: 'cowboy hat', only: 'cow', stamps: 56, colours: ['#a8683a', '#6f3f1f', '#ffd84d'], tile: [1.15, -25, 37], draw(main, dark, light) {
+  cowboy: { name: 'cowboy hat', only: 'cow', stamps: 59, colours: ['#a8683a', '#6f3f1f', '#ffd84d'], tile: [1.15, -25, 37], draw(main, dark, light) {
     shape(main, () => { ctx.moveTo(10, -24); ctx.bezierCurveTo(9, -46, 16, -46, 22, -41); ctx.bezierCurveTo(29, -47, 37, -44, 35, -24); ctx.closePath(); }, 3);
     shape(dark, () => ctx.rect(11, -30, 23.5, 5)); shape(light, oval(22.5, -27.5, 3, 3), 1.6);
     shape(main, () => { ctx.moveTo(-5, -31); ctx.quadraticCurveTo(6, -23, 23, -25); ctx.quadraticCurveTo(40, -24, 49, -32); ctx.quadraticCurveTo(46, -17, 23, -18); ctx.quadraticCurveTo(0, -16, -5, -31); ctx.closePath(); }, 3);
   } },
-  bananas: { name: 'banana hat', only: 'monkey', stamps: 65, colours: ['#ffd83d', '#6b4a2a', '#fff3a6'], tile: [1.4, -30, 47], draw(main, dark, light) {
+  bananas: { name: 'banana hat', only: 'monkey', stamps: 70, colours: ['#ffd83d', '#6b4a2a', '#fff3a6'], tile: [1.4, -30, 47], draw(main, dark, light) {
     for (const [x, y, turn] of [[10, -26, -1], [34, -26, 1], [17, -31, -.4], [28, -31, .4]]) {
       ctx.save(); ctx.translate(x, y); ctx.scale(Math.sign(turn), 1); ctx.rotate(Math.abs(turn));
       shape(main, () => { ctx.moveTo(-3, 9); ctx.quadraticCurveTo(-11, -3, -1, -15); ctx.lineTo(3, -15); ctx.quadraticCurveTo(-1, -3, 5, 9); ctx.closePath(); }, 2.6);
@@ -1145,64 +1146,164 @@ const OUTFITS = {
     }
     shape(dark, () => ctx.roundRect(9, -25, 27, 6, 3), 2.6); shape(light, oval(22.5, -22, 2.4, 1.8));
   } },
-  idea: { name: 'bright idea', only: 'scientist', stamps: 60, colours: ['#ffe45c', '#8b93a5', '#fffbe0'], tile: [1.15, -29, 48], draw(main, dark, light) {
+  idea: { name: 'bright idea', only: 'scientist', stamps: 66, colours: ['#ffe45c', '#8b93a5', '#fffbe0'], tile: [1.15, -29, 48], draw(main, dark, light) {
     const y = -44 + Math.sin(G.t * 3) * 1.5;
     ctx.globalAlpha = .3 + Math.sin(G.t * 6) * .12; shape(main, oval(25, y, 17, 17)); ctx.globalAlpha = 1;
     shape(main, () => { ctx.moveTo(20, y + 9); ctx.bezierCurveTo(19, y + 4, 15, y + 3, 15, y - 2); ctx.bezierCurveTo(15, y - 15, 35, y - 15, 35, y - 2); ctx.bezierCurveTo(35, y + 3, 31, y + 4, 30, y + 9); ctx.closePath(); }, 2.8);
     shape(dark, () => ctx.roundRect(20, y + 8, 10, 7, 2), 2.4);
     shape(null, () => { ctx.moveTo(22, y + 7); ctx.lineTo(22, y); ctx.lineTo(25, y + 3); ctx.lineTo(28, y); ctx.lineTo(28, y + 7); }, 1.6); shape(light, oval(20, y - 5, 2, 3, .5));
   } },
-  runner: { name: 'race number', only: 'ostrich', stamps: 70, colours: ['#ffffff', '#e2412e', '#3d9be0'], tile: [.84, -8, 7], draw(main, dark, light) {
-    shape(dark, () => { ctx.moveTo(20, -26); ctx.quadraticCurveTo(31, -33, 42, -26); ctx.lineTo(42, -21.5); ctx.quadraticCurveTo(31, -28.5, 20, -21.5); ctx.closePath(); }, 2.4);
-    ctx.save(); ctx.translate(-10, 5); ctx.rotate(-.08);
-    shape(main, () => ctx.roundRect(-13, -10, 26, 19, 3), 2.6); shape(light, () => ctx.rect(-11.5, -8.5, 23, 4));
-    ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.font = '13px "Titan One", "Arial Rounded MT Bold", sans-serif'; ctx.fillText('1', 0, 7);
+  // Outfits for anyone, which come after a number of stamps.
+  shades: { name: 'sunglasses', spot: 'eyes', stamps: 8, colours: ['#2b2940', '#e2412e', '#7f8bd8'], tile: [1.7, 0, 0], draw(main, dark, light) {
+    ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(-20, -5); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+    for (const x of [-7, 8]) {
+      shape(main, () => { ctx.moveTo(x - 7, -5); ctx.lineTo(x + 7, -5); ctx.quadraticCurveTo(x + 7, 7, x, 7); ctx.quadraticCurveTo(x - 7, 7, x - 7, -5); ctx.closePath(); }, 2.4);
+      shape(light, poly([[x - 4, -3], [x, -3], [x - 3, 3], [x - 5, 0]]));
+    }
+    shape(dark, () => ctx.roundRect(-14.5, -7, 30, 3.6, 1.8), 1.6);
+  } },
+  skates: { name: 'roller skates', spot: 'foot', stamps: 12, colours: ['#ff7fa8', '#5ad1ff', '#ffffff'], tile: [2, -3, 5], draw(main, dark, light) {
+    shape(main, () => { ctx.moveTo(-8, -15); ctx.lineTo(5, -15); ctx.lineTo(6, -8); ctx.quadraticCurveTo(14, -8, 14, -1); ctx.lineTo(-8, -1); ctx.closePath(); }, 2.8);
+    shape(light, () => ctx.rect(-6.5, -13.5, 10, 3)); shape(null, () => { ctx.moveTo(3, -9); ctx.lineTo(7, -6); ctx.moveTo(0, -7); ctx.lineTo(4, -4); }, 1.6);
+    for (const x of [-4, 10]) { shape(dark, oval(x, 3, 4.4, 4.4), 2.4); shape(light, oval(x + Math.cos(G.t * 9) * 1.5, 3 + Math.sin(G.t * 9) * 1.5, 1.3, 1.3)); }
+  } },
+  pirate: { name: 'pirate hat', spot: 'hat', stamps: 16, colours: ['#34314a', '#e2412e', '#ffffff'], tile: [1.25, 0, 11], draw(main, dark, light) {
+    shape(main, () => { ctx.moveTo(-23, 2); ctx.quadraticCurveTo(-22, -10, -12, -13); ctx.quadraticCurveTo(-6, -25, 1, -25); ctx.quadraticCurveTo(8, -25, 13, -13); ctx.quadraticCurveTo(23, -10, 24, 2); ctx.quadraticCurveTo(0, -7, -23, 2); ctx.closePath(); }, 3);
+    shape(null, () => { ctx.moveTo(-18, -4); ctx.quadraticCurveTo(0, -12, 19, -4); }, 1.4);
+    shape(light, () => { ctx.ellipse(1, -16, 5, 4.6, 0, 0, 7); ctx.rect(-1.5, -13, 5, 3.6); }); shape(INK, () => { ctx.ellipse(-1, -16, 1.3, 1.5, 0, 0, 7); ctx.moveTo(4.5, -16); ctx.ellipse(3, -16, 1.3, 1.5, 0, 0, 7); });
+    shape(dark, () => { ctx.moveTo(-22, 1); ctx.quadraticCurveTo(-33, 0, -34, 8); ctx.quadraticCurveTo(-27, 9, -20, 4); ctx.closePath(); }, 2.2);
+  } },
+  balloons: { name: 'bunch of balloons', spot: 'back', stamps: 20, colours: ['#e2412e', '#3d9be0', '#ffd23f'], tile: [.95, 15, 25], draw(main, dark, light) {
+    ctx.rotate(-.35 + Math.sin(G.t * 3) * .07);
+    for (const [x, y, colour] of [[-11, -32, dark], [12, -34, light], [0, -45, main]]) {
+      ctx.beginPath(); ctx.moveTo(0, 6); ctx.quadraticCurveTo(x * .2, y * .4, x, y + 9); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+      shape(colour, poly([[x - 3, y + 13], [x + 3, y + 13], [x, y + 8]]), 2); shape(colour, oval(x, y, 9.5, 11), 2.8); shape('#ffffffa0', oval(x - 3.5, y - 4.5, 2, 3.2, .5));
+    }
+  } },
+  wizard: { name: 'wizard hat', spot: 'hat', stamps: 32, colours: ['#6a4fc9', '#ffd84d', '#ffffff'], tile: [1.2, 1, 17], draw(main, dark, light) {
+    shape(main, () => { ctx.moveTo(-13, 0); ctx.quadraticCurveTo(-7, -20, -9, -33); ctx.quadraticCurveTo(-14, -38, -20, -34); ctx.quadraticCurveTo(-14, -45, -3, -40); ctx.quadraticCurveTo(8, -24, 14, 0); ctx.closePath(); }, 3);
+    shape(dark, poly([[-13, -1], [-11, -7], [12, -7], [14, -1]]), 2);
+    shape(main, oval(0, 1, 22, 4.8), 3);
+    for (const [x, y, r] of [[-2, -15, 4.5], [1, -29, 3.5]]) shape(dark, () => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } ctx.closePath(); });
+    shape(light, oval(6, -12, 1.2, 1.2)); shape(light, oval(-5, -24, 1.2, 1.2));
+  } },
+  disguise: { name: 'clever disguise', spot: 'eyes', stamps: 38, colours: ['#4a2f27', '#f0a88c', '#ffffff'], tile: [1.6, -1, -4], draw(main, dark, light) {
+    for (const x of [-7, 8]) { shape(light + '59', oval(x, 0, 7, 6.8)); shape(null, oval(x, 0, 7, 6.8), 2.6); shape(main, () => ctx.roundRect(x - 6, -13, 12, 4.5, 2), 1.8); }
+    shape(null, () => { ctx.moveTo(-14, -1); ctx.lineTo(-20, -4); }, 2.6);
+    shape(main, () => { ctx.moveTo(1, 12); ctx.bezierCurveTo(-4, 7, -12, 11, -15, 17); ctx.quadraticCurveTo(-6, 20, 1, 15.5); ctx.quadraticCurveTo(8, 20, 17, 17); ctx.bezierCurveTo(14, 11, 6, 7, 1, 12); ctx.closePath(); }, 2.2);
+    shape(dark, () => { ctx.moveTo(-1, 0); ctx.bezierCurveTo(-6, 9, -3, 13, 2, 12); ctx.bezierCurveTo(8, 12, 8, 6, 3, 0); ctx.closePath(); }, 2.4);
+  } },
+  tutu: { name: 'pink tutu', spot: 'waist', stamps: 44, colours: ['#ff9ecb', '#e0669e', '#ffe3f0'], tile: [.78, 3, 0], draw(main, dark, light) {
+    const sway = Math.sin(G.t * 8) * 1.5;
+    for (const [fill, x, long, n] of [[light, -14, 33, 5], [main, -5, 30, 4]]) shape(fill, () => {
+      const at = k => [x - Math.sin(k * Math.PI) * 3 + sway * (1 - k), -long + k * 2 * long];
+      ctx.moveTo(9, -25); ctx.lineTo(...at(0));
+      for (let i = 0; i < n; i++) { const [mx, my] = at((i + .5) / n); ctx.quadraticCurveTo(mx - 11, my, ...at((i + 1) / n)); }
+      ctx.lineTo(9, 25); ctx.quadraticCurveTo(3, 0, 9, -25); ctx.closePath();
+    }, 2.6);
+    shape(dark, () => ctx.roundRect(4, -26, 6, 52, 3), 2.4);
+  } },
+  flowers: { name: 'flower crown', spot: 'hat', stamps: 48, colours: ['#ff7fa8', '#5fbd5b', '#ffd84d'], tile: [1.55, 0, 3], draw(main, dark, light) {
+    ctx.beginPath(); ctx.moveTo(-17, 5); ctx.quadraticCurveTo(0, -8, 17, 5); ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = dark; ctx.lineWidth = 3; ctx.stroke();
+    [[-15, 3], [15, 3], [-8, -2.5], [8, -2.5], [0, -5]].forEach(([x, y], i) => {
+      const r = i === 4 ? 5 : 4; shape(i % 2 ? main : i === 4 ? main : '#ffffff', () => { for (let k = 0; k < 5; k++) { const a = k * 1.2566 - 1.57, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; ctx.moveTo(px + r * .75, py); ctx.arc(px, py, r * .75, 0, 7); } }, 2);
+      shape(i % 2 ? main : i === 4 ? main : '#ffffff', oval(x, y, r, r)); shape(light, oval(x, y, r * .55, r * .55), 1.2);
+    });
+  } },
+  butterfly: { name: 'butterfly wings', spot: 'back', stamps: 56, colours: ['#f58a2c', '#ffd23f', '#ffffff'], tile: [.95, 20, 21], draw(main, dark, light) {
+    ctx.rotate(.25 - lift() * .5);
+    shape(main, () => { ctx.moveTo(8, 6); ctx.bezierCurveTo(6, -22, -8, -45, -25, -42); ctx.bezierCurveTo(-40, -38, -34, -14, -14, -6); ctx.closePath(); }, 3);
+    shape(main, () => { ctx.moveTo(8, 6); ctx.bezierCurveTo(-10, -10, -38, -14, -42, -2); ctx.bezierCurveTo(-42, 12, -16, 16, 8, 6); ctx.closePath(); }, 3);
+    shape(dark, oval(-19, -28, 8, 10, -.5)); shape(dark, oval(-27, 0, 8, 5, .1)); shape(light, oval(-20, -30, 3, 4, -.5)); shape(light, oval(-29, 0, 3, 2));
+  } },
+  viking: { name: 'viking helmet', spot: 'hat', stamps: 62, colours: ['#b9c2d3', '#a8683a', '#fff3d6'], tile: [1.35, 0, 9], draw(main, dark, light) {
+    for (const s of [-1, 1]) shape(light, () => { ctx.moveTo(s * 11, -9); ctx.bezierCurveTo(s * 22, -7, s * 24, -16, s * 21, -25); ctx.bezierCurveTo(s * 18, -17, s * 14, -17, s * 9, -16); ctx.closePath(); }, 2.6);
+    shape(main, () => { ctx.moveTo(-16, 4); ctx.bezierCurveTo(-16, -22, 16, -22, 16, 4); ctx.closePath(); }, 3);
+    shape(dark, () => ctx.rect(-2.5, -14, 5, 16), 1.8); shape(dark, () => ctx.roundRect(-18, 0, 36, 6, 2.5), 2.6);
+    for (const x of [-12, 0, 12]) shape(light, oval(x, 3, 1.4, 1.4));
+  } },
+  // Christmas outfits: one for each character, free for everyone while the season lasts. SEASONS says when that is.
+  santa: { name: 'Santa hat and beard', only: 'walrus', season: 'christmas', colours: ['#e2412e', '#ffffff', '#b52a1a'], tile: [.95, -18, 12], draw(main, dark, light) {
+    santaHat(17, -25, main, dark, light);
+    shape(dark, () => { ctx.moveTo(5, 0); ctx.quadraticCurveTo(2, 12, 9, 16); ctx.quadraticCurveTo(9, 25, 18, 25); ctx.quadraticCurveTo(24, 34, 31, 26); ctx.quadraticCurveTo(41, 27, 41, 17); ctx.quadraticCurveTo(49, 12, 46, 2); ctx.quadraticCurveTo(38, 12, 29, 9); ctx.quadraticCurveTo(16, 14, 5, 0); ctx.closePath(); }, 2.8);
+    shape(null, () => { ctx.moveTo(17, 16); ctx.quadraticCurveTo(19, 20, 23, 20); ctx.moveTo(29, 15); ctx.quadraticCurveTo(31, 19, 35, 18); }, 1.6);
+  } },
+  lights: { name: 'fairy lights', only: 'elephant', season: 'christmas', colours: ['#ffd23f', '#e2412e', '#5ad1ff'], tile: [.72, 0, 2], draw(main, dark, light) {
+    const wire = [[-35, -8], [-27, 4], [-18, 12], [-7, 16], [5, 13], [9, 2], [13, -8], [19, -17], [28, -20], [36, -14]];
+    ctx.beginPath(); wire.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.strokeStyle = '#1f6b4a'; ctx.lineWidth = 2.6; ctx.stroke();
+    wire.forEach(([x, y], i) => {
+      const on = Math.sin(G.t * 5 + i * 2.1) > -.3, colour = [main, dark, light, '#8ce06a'][i % 4];
+      if (on) shape(colour + '55', oval(x, y + 3, 7.5, 7.5));
+      shape(colour, oval(x, y + 3, 3.4, 4.6), 2); if (on) shape('#ffffffc0', oval(x - 1, y + 1.5, 1, 1.4));
+    });
+  } },
+  reindeer: { name: 'reindeer antlers', only: 'pig', season: 'christmas', colours: ['#8a5a3b', '#e2412e', '#ff9a86'], tile: [1, -24, 24], draw(main, dark, light) {
+    for (const [x, s] of [[17, -1], [29, 1]]) for (const [c, w] of [[INK, 7.5], [main, 3]]) {
+      ctx.beginPath(); ctx.moveTo(x, -20); ctx.quadraticCurveTo(x + s * 2, -32, x + s * 9, -44); ctx.moveTo(x + s * 2, -30); ctx.lineTo(x + s * 13, -33); ctx.moveTo(x + s * 5, -37); ctx.lineTo(x - s * 2, -45); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke();
+    }
+    shape(dark + '55', oval(38, -2, 14, 13)); shape(dark, oval(38, -2, 9, 8.5), 3); shape(light, oval(35, -5, 2.6, 2, -.5));
+  } },
+  tree: { name: 'Christmas tree hat', only: 'sloth', season: 'christmas', colours: ['#2f9a57', '#e2412e', '#ffd23f'], tile: [1.2, -27, 48], draw(main, dark, light) {
+    for (const [y, w] of [[-20, 19], [-30, 15], [-40, 10.5]]) shape(main, () => { ctx.moveTo(22, y - 17); ctx.lineTo(22 + w, y); ctx.quadraticCurveTo(22 + w / 2, y + 4, 22, y + 1); ctx.quadraticCurveTo(22 - w / 2, y + 4, 22 - w, y); ctx.closePath(); }, 2.8);
+    [[12, -22, dark], [30, -23, light], [21, -27, '#5ad1ff'], [16, -33, light], [28, -34, dark], [21, -43, '#ff9ecb']].forEach(([x, y, c]) => shape(c, oval(x, y, 2.7, 2.7), 1.6));
+    shape(light, () => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? 3 : 7; ctx.lineTo(22 + Math.cos(a) * d, -57 + Math.sin(a) * d); } ctx.closePath(); }, 2.2);
+  } },
+  globe: { name: 'snow globe', only: 'human', season: 'christmas', colours: ['#e2412e', '#2f9a57', '#ffffff'], tile: [1, -25, 0], draw(main, dark, light) {
+    ctx.save(); ctx.beginPath(); ctx.arc(25, -2, 23.5, 0, 7); ctx.clip();
+    shape(light, () => { ctx.moveTo(-2, 14); ctx.quadraticCurveTo(12, 8, 25, 13); ctx.quadraticCurveTo(38, 9, 52, 14); ctx.lineTo(52, 30); ctx.lineTo(-2, 30); });
+    for (let i = 0; i < 16; i++) { const x = mod(i * 37.7 + Math.sin(G.t + i) * 4, 48) + 1, y = mod(i * 23.3 + G.t * (9 + i % 5 * 2), 48) - 26; shape(light, oval(x, y, 1.3 + i % 3 * .4, 1.3 + i % 3 * .4)); }
     ctx.restore();
+    shape(main, () => { ctx.moveTo(8, 17); ctx.lineTo(42, 17); ctx.lineTo(46, 28); ctx.lineTo(4, 28); ctx.closePath(); }, 3); shape(dark, () => ctx.rect(9, 20.5, 32, 4)); shape(light, oval(25, 22.5, 2.6, 2.6), 1.4);
+  } },
+  wreath: { name: 'holly wreath', only: 'scientist', season: 'christmas', colours: ['#2f9a57', '#e2412e', '#8ce06a'], tile: [.9, -25, 1], draw(main, dark, light) {
+    for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10 + .1; shape(i % 3 ? main : '#1f7a45', oval(25 + Math.cos(a) * 26, -2 + Math.sin(a) * 26, 7, 4.2, a + (i % 2 ? .9 : 2.2)), 1.8); }
+    for (let i = 0; i < 7; i++) { const a = i * .9 + .5; shape(i % 2 ? dark : '#ffd23f', oval(25 + Math.cos(a) * 26, -2 + Math.sin(a) * 26, 2.8, 2.8), 1.5); }
+    for (const s of [-1, 1]) shape(dark, () => { ctx.moveTo(25, 23); ctx.quadraticCurveTo(25 + s * 7, 13, 25 + s * 14, 17); ctx.quadraticCurveTo(25 + s * 15, 27, 25, 23); ctx.closePath(); ctx.moveTo(25, 23); ctx.lineTo(25 + s * 9, 34); ctx.lineTo(25 + s * 3, 34); ctx.closePath(); }, 2.2);
+    shape(dark, oval(25, 23, 3.6, 3.6), 2);
+  } },
+  elf: { name: 'elf hat', only: 'polarbear', season: 'christmas', colours: ['#2f9a57', '#e2412e', '#ffd23f'], tile: [1.15, -18, 34], draw(main, dark, light) {
+    const sway = Math.sin(G.t * 5) * 3;
+    const hat = () => { ctx.moveTo(7, -17); ctx.quadraticCurveTo(12, -46, 0, -45); ctx.quadraticCurveTo(-8, -44, -11, -33 + sway); ctx.quadraticCurveTo(-10, -58, 10, -55); ctx.quadraticCurveTo(32, -50, 39, -18); ctx.closePath(); };
+    shape(main, hat);
+    ctx.save(); ctx.beginPath(); hat(); ctx.clip(); for (const y of [-31, -44]) shape(dark, () => ctx.rect(-14, y, 60, 5)); ctx.restore();
+    shape(null, hat, 3);
+    shape(dark, () => { ctx.moveTo(4, -23); for (let i = 0; i < 5; i++) { const x = 4 + i * 7.4; ctx.lineTo(x + 3.7, -11); ctx.lineTo(x + 7.4, -23); } ctx.closePath(); }, 2.6);
+    shape(light, oval(-11, -29 + sway, 4.6, 4.6), 2.4); shape(INK, () => ctx.rect(-12, -28 + sway, 2, 3));
+  } },
+  baubles: { name: 'bauble mane', only: 'lion', season: 'christmas', colours: ['#e2412e', '#3d9be0', '#ffd23f'], tile: [.82, -22, 9], draw(main, dark, light) {
+    for (let i = 0; i < 11; i++) {
+      const a = i * Math.PI * 2 / 11 - 1.29, x = 22 + Math.cos(a) * 21.5, y = -6 + Math.sin(a) * 21.5, swing = Math.sin(G.t * 6 + i) * .8;
+      shape(light, () => ctx.rect(x - 1.5 + swing, y - 6.5, 3, 3), 1.2); shape([main, dark, '#2f9a57'][i % 3], oval(x + swing, y, 4.6, 4.6), 2); shape('#ffffffb0', oval(x - 1.5 + swing, y - 1.6, 1.2, 1.5, .5));
+    }
+    shape(light, () => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? 4.5 : 10; ctx.lineTo(22 + Math.cos(a) * d, -33 + Math.sin(a) * d); } ctx.closePath(); }, 2.6);
+  } },
+  jingle: { name: 'jingle bell', only: 'cow', season: 'christmas', colours: ['#ffd23f', '#e2412e', '#fff3b8'], tile: [1.5, -13, -26], draw(main, dark, light) {
+    ctx.save(); ctx.translate(9, 11); ctx.rotate(Math.sin(G.t * 9) * .22);
+    shape(main, () => { ctx.moveTo(-10, 14); ctx.quadraticCurveTo(-7, 11, -7, 6); ctx.bezierCurveTo(-7, -4, 7, -4, 7, 6); ctx.quadraticCurveTo(7, 11, 10, 14); ctx.closePath(); }, 2.8);
+    shape(light, oval(-3, 5, 1.6, 4, .1)); shape(INK, oval(0, 16, 3, 2.6));
+    for (const s of [-1, 1]) shape(dark, () => { ctx.moveTo(0, -2); ctx.quadraticCurveTo(s * 6, -11, s * 13, -7); ctx.quadraticCurveTo(s * 13, 3, 0, -2); ctx.closePath(); }, 2.4);
+    shape(dark, oval(0, -2, 3, 3), 2);
+    ctx.restore();
+    for (const s of [-1, 1]) shape('#2f9a57', oval(22 + s * 6.5, -23, 7, 3.6, s * .35), 2.2);
+    for (const [x, y] of [[20, -24], [24.5, -24.5], [22, -28]]) shape(dark, oval(x, y, 2.7, 2.7), 1.6);
+  } },
+  present: { name: 'present hat', only: 'monkey', season: 'christmas', colours: ['#e2412e', '#ffd23f', '#ffffff'], tile: [1.4, -23, 51], draw(main, dark, light) {
+    shape(main, () => ctx.rect(10, -42, 26, 20), 3);
+    for (const [x, y] of [[14, -38], [31, -35], [14, -27], [32, -26]]) shape(light, oval(x, y, 1.7, 1.7));
+    shape(dark, () => ctx.rect(20, -42, 6, 20), 1.6); shape(main, () => ctx.roundRect(7, -47, 32, 7.5, 2), 3); shape(dark, () => ctx.rect(20, -47, 6, 7.5), 1.6);
+    for (const s of [-1, 1]) shape(dark, () => { ctx.moveTo(23, -47); ctx.bezierCurveTo(23 + s * 3, -59, 23 + s * 16, -58, 23 + s * 12, -50); ctx.quadraticCurveTo(23 + s * 8, -46, 23, -47); ctx.closePath(); }, 2.4);
+    shape(dark, oval(23, -48, 3, 3), 2);
   } }
 };
-for (const [id, outfit] of Object.entries(OUTFITS)) { outfit.id = id; if (outfit.only) outfit.spot = 'own'; }
-// The world's fastest runner, and no use at all in the air. Its little wings do their best.
-function ostrich() {
-  const L = 3, plume = '#565c7e', shade = '#3d4260', light = '#8088ad', skin = '#f0b9a4', pale = '#fff6ea';
-  const up = lift(), flying = G.mode === 'play';
-  dress('back', -20, -12);
-  const run = Math.sin(G.t * (flying ? 14 : 4)) * (flying ? .55 : .15);              // still running
-  const leg = (x, fill, turn) => {
-    ctx.save(); ctx.translate(x, 14); ctx.rotate(turn);
-    for (const [c, w] of [[INK, 9], [fill, 4]]) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-7, 9); ctx.lineTo(-1, 19); ctx.lineTo(7, 19); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
-    dress('foot', 0, 21, .85);
-    ctx.restore();
-  };
-  leg(-4, '#d8937f', -run);
-  const wag = Math.sin(G.t * 9) * 3;                                                 // tail feathers
-  for (const [x, y] of [[-46, -14], [-49, -3], [-44, 8]]) shape(pale, () => { ctx.moveTo(-26, -8); ctx.quadraticCurveTo(x + 6, y - 9 + wag, x, y + wag); ctx.quadraticCurveTo(x + 8, y + 9 + wag, -26, 8); ctx.closePath(); }, 2.5);
-  const neck = () => { ctx.moveTo(8, 6); ctx.bezierCurveTo(30, 10, 20, -10, 29, -17); };
-  for (const [c, w] of [[INK, 14], [skin, 8.5]]) { ctx.beginPath(); neck(); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
-  const body = () => { ctx.moveTo(-34, -2); ctx.bezierCurveTo(-30, -24, 4, -26, 15, -6); ctx.bezierCurveTo(20, 10, 2, 22, -12, 21); ctx.bezierCurveTo(-26, 20, -35, 10, -34, -2); };
-  shape(plume, body);
-  ctx.save(); ctx.beginPath(); body(); ctx.clip();
-  shape(shade, () => { ctx.moveTo(-40, 7); ctx.quadraticCurveTo(-8, 20, 24, 6); ctx.lineTo(24, 30); ctx.lineTo(-40, 30); });
-  shape(light, oval(-10, -18, 15, 4, -.05));
+function santaHat(x, y, main, dark, light) {
+  const sway = Math.sin(G.t * 5) * 3;
+  ctx.save(); ctx.translate(x, y);
+  shape(main, () => { ctx.moveTo(-15, 0); ctx.quadraticCurveTo(-13, -24, -25, -13 + sway); ctx.quadraticCurveTo(-18, -36, 3, -35); ctx.quadraticCurveTo(17, -30, 18, 1); ctx.closePath(); }, 3);
+  shape(light, () => { ctx.moveTo(14, -3); ctx.quadraticCurveTo(13, -20, 4, -29); ctx.quadraticCurveTo(16, -24, 16.5, -3); ctx.closePath(); });
+  shape(dark, () => ctx.roundRect(-19, -4, 39, 8.5, 4), 3); shape(dark, oval(-26, -10 + sway, 5.5, 5.5), 2.6);
   ctx.restore();
-  shape(null, body, L);
-  leg(-13, skin, run);
-  dress('waist', -15, 0, .8);
-  const fl = Math.sin(G.t * 12) * 3;                                                 // a scarf for a very long neck
-  shape('#e2412e', () => { ctx.moveTo(18, 1); ctx.quadraticCurveTo(6, -13 + fl, -7, -9 - fl); ctx.lineTo(-6, 0 - fl); ctx.quadraticCurveTo(6, -3 + fl, 17, 9); ctx.closePath(); }, L);
-  shape('#e2412e', () => ctx.roundRect(13, -1, 18, 9, 4), L);
-  shape(skin, oval(31, -20, 11, 10), L);                                             // head
-  shape(null, () => { for (const [x, y] of [[23, -36], [28, -38], [33, -37]]) { ctx.moveTo(29, -29); ctx.quadraticCurveTo(28, -33, x, y); } }, 2.2);
-  shape('#f2a03d', () => { ctx.moveTo(38, -23); ctx.quadraticCurveTo(52, -21, 53, -16); ctx.quadraticCurveTo(45, -12, 37, -14); ctx.closePath(); }, 2.5);
-  shape(null, () => { ctx.moveTo(40, -17.5); ctx.lineTo(49, -17); }, 1.8);
-  eyes([26, 35], -23);
-  shape('#ee8a72', oval(26, -15.5, 3, 2));
-  dress('hat', 31, -28, .78); dress('head', 34, -20, .8);
-  ctx.save(); ctx.translate(-6, -4); ctx.rotate(.8 - up * 2);                        // a very small wing
-  shape(light, () => { ctx.moveTo(6, -5); ctx.bezierCurveTo(-8, -13, -22, -9, -30, -5); ctx.lineTo(-24, 0); ctx.lineTo(-30, 5); ctx.lineTo(-20, 6); ctx.lineTo(-20, 11); ctx.bezierCurveTo(-8, 11, 2, 9, 6, 5); ctx.closePath(); }, L);
-  shape(pale, poly([[-30, -5], [-24, 0], [-30, 5], [-20, 6], [-20, 11], [-14, 9], [-17, -8]]), 2);
-  ctx.restore();
-  dress('own', 0, 0);
 }
+for (const [id, outfit] of Object.entries(OUTFITS)) { outfit.id = id; if (outfit.only) outfit.spot = 'own'; }
 // The second animal of each world. The four-legged ones share a body, and each brings its own head, tail, marks and whatever it
 // hopes to fly with.
 function beast({ skin, shade, light, foot, rate, tail, marks, wing, head }) {
@@ -1225,7 +1326,7 @@ function beast({ skin, shade, light, foot, rate, tail, marks, wing, head }) {
   dress('waist', -15, 0, .96);
   scarf();
   head();
-  dress('hat', 23, -21, .98); dress('head', 26, -5);
+  dress('eyes', 25, -10.5, .88); dress('hat', 23, -21, .98); dress('head', 26, -5);
   flapper(-9, -4, true);
   dress('own', 0, 0);
 }
@@ -1794,8 +1895,8 @@ const SETS = [
   { from: '2026-12-23', outfits: ['antennae', 'helmet', 'umbrella', 'propeller', 'boots', 'donut', 'ring'] }
 ];
 const GOLD_GOALS = 4;
-// Who can fly. `home` is the world they belong to; without one, they can fly in every world. The first of each world is its own
-// animal, which flies there until the player picks another. `stamps` is how many it takes to unlock one, and without it everyone has
+// Who can fly. `home` is the world they fly in. The first of each world is its own animal, which flies there until the player picks
+// another. `stamps` is how many it takes to unlock one, and without it everyone has
 // it from the start. The outfits made for one character have their own `stamps`, in OUTFITS. A `from`, as in SETS, hides either of them
 // until that day. Everyone flies by the same rules, with the same hit area.
 const CHARACTERS = [
@@ -1805,16 +1906,24 @@ const CHARACTERS = [
   { id: 'sloth', name: 'sloth', home: 'Jungle', draw: sloth },
   { id: 'human', name: 'office worker', home: 'Space', draw: human },
   { id: 'scientist', name: 'scientist', home: 'Space', draw: scientist, cheer: 'For science!' },
-  { id: 'polarbear', name: 'polar bear', home: 'Arctic', draw: polarbear, stamps: 16, cheer: 'Bear-y impressive!' },
+  { id: 'polarbear', name: 'polar bear', home: 'Arctic', draw: polarbear, stamps: 10, cheer: 'Bear-y impressive!' },
   { id: 'lion', name: 'lion', home: 'Savanna', draw: lion, stamps: 30, cheer: 'The mane event!' },
   { id: 'cow', name: 'cow', home: 'Farm', draw: cow, stamps: 40, cheer: 'Udderly great!' },
-  { id: 'monkey', name: 'monkey', home: 'Jungle', draw: monkey, stamps: 50, cheer: 'Bananas!' },
-  { id: 'ostrich', name: 'ostrich', draw: ostrich, stamps: 10, secret: true, cheer: 'Egg-cellent!' }
+  { id: 'monkey', name: 'monkey', home: 'Jungle', draw: monkey, stamps: 50, cheer: 'Bananas!' }
 ];
+// Outfits with a `season` need no stamps. Everyone has them from the first day to the last, by the player's own date, every year.
+const SEASONS = { christmas: { name: 'Christmas', first: '12-01', last: '01-06' } };
+let tryingSeason = null;                                          // on a preview, a season switched on or off by hand
+function inSeason(season) {
+  if (tryingSeason !== null) return tryingSeason;
+  const { first, last } = SEASONS[season], now = today().slice(5);
+  return first <= last ? first <= now && now <= last : now >= first || now <= last;       // this one goes past New Year
+}
+const inAnySeason = () => Object.keys(SEASONS).find(inSeason);
 const byId = id => CHARACTERS.find(c => c.id === id);
 // The browser remembers two short texts: every stamp as its day and the kind of goal, such as "2026-12-23:gaps 2026-12-25:eat", and
-// the looks the player chose, such as "Arctic=polarbear walrus:donut pig:boots.gold": who flies in a world, and who wears what. All
-// the rest follows from them, so copying these two copies all progress, and two lists of stamps can simply be put together.
+// the looks the player chose, such as "Arctic=polarbear walrus:donut pig:boots.gold": who flies in a world, and who wears what. A
+// season's outfit comes on top of the usual one, which is back when the season ends. All the rest follows from them, so copying these two copies all progress, and two lists of stamps can simply be put together.
 const STAMPS = 'unlikely-flyers-stamps', LOOK = 'unlikely-flyers-look';
 let pretend = null;                                               // on a preview, made-up stamps, forgotten when the page closes
 const closet = () => pretend ?? store;
@@ -1877,58 +1986,70 @@ const itsName = ({ outfit, gold, character }) => character ? `the ${character.na
 function nextText(next = nextPrize()) {
   if (!next) return 'You have everything there is to unlock!';
   const { left, character, outfit } = next;
-  if (character || outfit.only) return `${left} more stamp${left === 1 ? ' unlocks' : 's unlock'} ${character?.secret ? 'a secret character' : character ? itsName(next) : `the ${itsName(next)}`}`;
+  if (character || outfit.only) return `${left} more stamp${left === 1 ? ' unlocks' : 's unlock'} ${character ? itsName(next) : `the ${itsName(next)}`}`;
 const when = ['Today’s goal', 'Tomorrow’s goal'][next.ahead] ?? `The goal on ${next.ahead < 7 ? DAYS[weekday(next.day)].name : dayName(next.day)}`;
   return next.gold ? `${when} turns your ${next.outfit.name} gold` : `${when} unlocks the ${next.outfit.name}`;
 }
 // Who flies in which world and who wears what. Anything that isn't unlocked, or no longer exists, is left out.
-let chosen = { cast: {}, clothes: {} };
+// `festive` is what they wear in its season, over their usual clothes.
+let chosen = { cast: {}, clothes: {}, festive: {} };
 const NOTHING = {};
-const clothes = id => twist('rewards') && chosen.clothes[id] || NOTHING;
+function clothes(id) {
+  if (!twist('rewards')) return NOTHING;
+  const festive = chosen.festive[id];
+  return festive && inSeason(festive.outfit.season) ? festive : chosen.clothes[id] ?? NOTHING;
+}
 // Who flies in a world: during a dare the friend's character, then the player's choice, then the world's own animal.
 function flying(world = G.world) {
   const { name } = WORLDS[world], own = CHARACTERS.find(c => c.home === name);
   if (!twist('rewards')) return own;
   const lent = dared()?.who;
-  return lent && (lent.home ?? name) === name ? lent : chosen.cast[name] ?? own;
+  return lent?.home === name ? lent : chosen.cast[name] ?? own;
 }
 function readLook() {
   const items = unlocked(readStamps()), text = closet().get(LOOK) ?? '';
-  chosen = { cast: {}, clothes: {} };
+  chosen = { cast: {}, clothes: {}, festive: {} };
   for (const [, name, id] of text.matchAll(/(\w+)=(\w+)/g)) {
     const who = byId(id);
-    if (WORLDS.some(w => w.name === name) && who && (who.home ?? name) === name && (!who.stamps || items.some(it => it.character === who))) chosen.cast[name] = who;
+    if (who?.home === name && (!who.stamps || items.some(it => it.character === who))) chosen.cast[name] = who;
   }
   for (const [, id, what, gold] of text.matchAll(/(\w+):(\w+)(\.gold)?/g)) {
-    const it = items.find(it => it.outfit && it.key === what + (gold ? ' gold' : ''));
-    if (byId(id) && it && (it.outfit.only ?? id) === id) chosen.clothes[id] = { outfit: it.outfit, gold: it.gold };
+    const season = Object.hasOwn(OUTFITS, what) && OUTFITS[what].season;
+    const it = season ? { outfit: OUTFITS[what], gold: false } : items.find(it => it.outfit && it.key === what + (gold ? ' gold' : ''));
+    if (byId(id) && it && (it.outfit.only ?? id) === id) chosen[season ? 'festive' : 'clothes'][id] = { outfit: it.outfit, gold: it.gold };
   }
 }
 function saveLook() {
+  const worn = [...Object.entries(chosen.clothes), ...Object.entries(chosen.festive)];
   closet().set(LOOK, [...Object.entries(chosen.cast).map(([name, { id }]) => `${name}=${id}`),
-    ...Object.entries(chosen.clothes).filter(([, { outfit }]) => outfit).map(([id, { outfit, gold }]) => `${id}:${outfit.id}${gold ? '.gold' : ''}`)].join(' '));
+    ...worn.map(([id, { outfit, gold }]) => `${id}:${outfit.id}${gold ? '.gold' : ''}`)].join(' '));
   readLook(); ui();
 }
-// Who gets an unlocked thing: an outfit made for one character goes there, any other goes to whoever flies in `world`. A new
-// character takes its place in its own world, or in `world` if it has none.
-const homeOf = ({ character }, world) => character.home ? WORLDS.findIndex(w => w.name === character.home) : world;
+// An outfit made for one character goes there, any other goes to whoever flies in `world`.
+const homeOf = ({ home }) => WORLDS.findIndex(w => w.name === home);
 const wearer = ({ outfit }, world) => byId(outfit.only) ?? flying(world);
 function isOn(it, world = G.world) {
-  if (it.character) return flying(homeOf(it, world)) === it.character;
+  if (it.character) return flying(homeOf(it.character)) === it.character;
   const has = clothes(wearer(it, world).id);
   return has.outfit === it.outfit && has.gold === it.gold;
 }
 function choose(it, world = G.world) {
   if (it.character) {
     if (challenge) challenge.who = null;                          // the player wants someone else than the friend's
-    chosen.cast[WORLDS[homeOf(it, world)].name] = it.character;
-  } else chosen.clothes[wearer(it, world).id] = { outfit: it.outfit, gold: it.gold };
+    chosen.cast[it.character.home] = it.character;
+  } else {
+    const { id } = wearer(it, world);
+    if (!it.outfit.season) delete chosen.festive[id];
+    chosen[it.outfit.season ? 'festive' : 'clothes'][id] = { outfit: it.outfit, gold: it.gold };
+  }
   saveLook();
 }
+function undress(id) { delete chosen.clothes[id]; delete chosen.festive[id]; saveLook(); }
 
 function rewardsUi() {
   const on = twist('rewards'), resting = G.mode === 'ready' || G.mode === 'over';
   $('hanger').hidden = !on || !resting;
+  $('hanger').className = inAnySeason() ? 'festive' : '';
   $('day-prize').hidden = !on || !G.daily;
   const prize = on && (G.won.find(it => !isOn(it)) ?? G.won[0]);
   $('prize').hidden = !prize;
@@ -1957,9 +2078,9 @@ function mirror() {
     dressed(flying(shelf));
   });
 }
-function tile(label, on, pick, paint, gold) {
+function tile(label, on, pick, paint, kind = '') {
   const button = document.createElement('button'), picture = document.createElement('canvas');
-  button.className = gold ? 'tile gold' : 'tile';
+  button.className = `tile ${kind}`;
   button.setAttribute('aria-label', label); button.setAttribute('aria-pressed', on);
   onCanvas(picture, 64, 64, () => { ctx.translate(32, 32); paint(); });
   button.append(picture);
@@ -1972,13 +2093,14 @@ function outfitTile(it) {
   return tile(itsName(it), isOn(it, shelf), () => choose(it, shelf), () => {
     ctx.save(); ctx.translate(x, y); ctx.scale(size, size); it.outfit.draw(...(it.gold ? GOLD : it.outfit.colours)); ctx.restore();
     if (it.gold) twinkle(22, -20, 8);
-  }, it.gold);
+  }, it.gold ? 'gold' : it.outfit.season ? 'festive' : '');
 }
 const portrait = (who, worn) => () => { ctx.translate(-1, 5); ctx.scale(.56, .56); dressed(who, worn); };
 function showWardrobe() {
   const stamps = readStamps(), items = unlocked(stamps), who = flying(shelf), { name } = WORLDS[shelf], { outfit, gold } = clothes(who.id);
-  const people = CHARACTERS.filter(c => (c.home ?? name) === name && (!c.stamps || items.some(it => it.character === c)));
-  const wearable = items.filter(it => it.outfit && (it.outfit.only ?? who.id) === who.id);
+  const people = CHARACTERS.filter(c => c.home === name && (!c.stamps || items.some(it => it.character === c)));
+  const season = inAnySeason(), festive = Object.values(OUTFITS).filter(o => o.season && o.season === season).map(outfit => ({ key: outfit.id, outfit, gold: false }));
+  const wearable = [...festive, ...items].filter(it => it.outfit && (it.outfit.only ?? who.id) === who.id).sort((a, b) => !!b.outfit.only - !!a.outfit.only);
   $('places').replaceChildren(...WORLDS.map((w, i) => {
     const button = tile(w.place, i === shelf, () => { shelf = i; }, portrait(flying(i)));
     button.style.background = w.edges[0]; return button;
@@ -1986,10 +2108,14 @@ function showWardrobe() {
   $('who').replaceChildren(...people.map(c => tile(`the ${c.name}`, c === who, () => choose({ character: c }, shelf), portrait(c, NOTHING))));
   $('who-says').textContent = `Who flies in ${WORLDS[shelf].place}?`;
   $('outfits-say').textContent = `What does the ${who.name} wear?`;
+  $('who-says').hidden = $('who').hidden = people.length < 2;
   $('outfits-say').hidden = $('outfits').hidden = !wearable.length;
-  $('outfits').replaceChildren(tile('nothing', !outfit, () => { delete chosen.clothes[who.id]; saveLook(); }, nothing), ...wearable.map(outfitTile));
+  $('outfits').replaceChildren(tile('nothing', !outfit, () => undress(who.id), nothing), ...wearable.map(outfitTile));
   $('wearing').textContent = `${stamps.length} stamp${stamps.length === 1 ? '' : 's'}${outfit ? `, ${gold ? 'gold ' : ''}${outfit.name}` : ''}`;
   $('how').hidden = !!stamps.length;
+  $('season').hidden = !season;
+  if (season) $('season').textContent = `${SEASONS[season].name} outfits until ${dayName(`2000-${SEASONS[season].last}`)}!`;
+  $('try-season').textContent = season ? 'No Xmas' : 'Xmas';
   $('mirror').setAttribute('aria-label', `The ${who.name}${outfit ? `, wearing: ${outfit.name}` : ''}`);
   $('samples').hidden = !isPreview();
   ui(); mirror();
@@ -2006,7 +2132,8 @@ const waiting = () => [...SETS, ...CHARACTERS, ...Object.values(OUTFITS)].some(i
 for (const [id, change] of [
   ['add-stamp', addStamp],
   ['add-all', () => { for (let i = 0; i < 1000 && (nextPrize() || waiting()); i++) addStamp(); }],
-  ['add-none', () => { pretend = null; }]
+  ['add-none', () => { pretend = tryingSeason = null; }],
+  ['try-season', () => { pretend ??= pretendStore(); tryingSeason = !inAnySeason(); }]
 ]) $(id).addEventListener('click', () => { if (!isPreview()) return; change(); G.won = []; readLook(); showWardrobe(); });
 // A goal done today before there were stamps still gets one.
 {
@@ -2025,7 +2152,6 @@ const BRAGS = {                                                   // what each a
   cow: n => `My cow scored ${n} on chicken wings.`,
   monkey: n => `My monkey slipped through for ${n}.`,
   scientist: n => `My scientist calculated a score of ${n}.`,
-  ostrich: n => `My ostrich finally left the ground and scored ${n}.`,
   elephant: n => `I got an elephant off the ground and scored ${n}.`,
   pig: n => `My pig scored ${n} on cardboard wings.`,
   sloth: n => `My sloth scored ${n} without fully waking up.`,
@@ -2038,7 +2164,7 @@ function readChallenge(path) {
   const who = byId(animal);
   if (!original && !Object.values(TWISTS).includes(true)) return null;       // every twist is flagged off, so there is no such game
   if (!who) return null;
-  const world = who.home ? WORLDS.findIndex(w => w.name === who.home) : randomWorld();       // the ostrich is at home everywhere
+  const world = homeOf(who);
   return { score: Number(score), world, who, twists: !original, cheered: false };
 }
 // Only counts in the game it was scored in, since the original, the twists and the daily challenge don't compare.

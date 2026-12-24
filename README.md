@@ -56,18 +56,21 @@ Doing the goal of the day earns a stamp, at most one a day. Rewards only change 
 | --- | --- |
 | The outfit of a weekday | 1 stamp on that weekday |
 | Its gold version | 4 different goals on that weekday |
-| More characters: ostrich, polar bear, lion, cow and monkey | 10, 16, 30, 40 and 50 stamps |
-| An outfit made for one character, such as the lion's crown | 13 to 70 stamps, one at a time |
+| More characters: polar bear, lion, cow and monkey | 10, 30, 40 and 50 stamps |
+| Outfits for everyone, such as the wizard hat | 8 to 62 stamps, one at a time |
+| An outfit made for one character, such as the lion's crown | 14 to 70 stamps, one at a time |
+| A Christmas outfit for each character | Free from December 1 to January 6 |
 
 The scientist in space is there from the start. Missing a day costs nothing. The game shows only the next thing to unlock.
 
 - **Add outfits:** draw them in `OUTFITS`, then add a set of seven to the end of `SETS`, from Sunday to Saturday. `from` is the first day they can be won, and until then the game doesn't show them. A stamp unlocks the outfit from the oldest set that the player is still missing for that weekday, so newcomers miss nothing.
-- **Add a character:** add an entry to `CHARACTERS` with a drawing, a home world and a number of stamps. `from` can hide it until a first day. It also needs one outfit of its own.
-- **Add an outfit for one character:** put it in `OUTFITS` with the character in `only` and a number of `stamps`.
-- **One drawing fits everyone:** each character calls `dress()` for its back, feet, waist, hat, head and own outfit, and whatever it wears is drawn at that spot. A test puts every outfit on every character.
+- **Add a character:** add an entry to `CHARACTERS` with a drawing, a home world and a number of stamps. `from` can hide it until a first day. It also needs one outfit of its own and one for Christmas.
+- **Add a single outfit:** put it in `OUTFITS` with a number of `stamps`. With a character in `only`, just that one can wear it.
+- **Seasons:** an outfit with a `season` needs no stamps. `SEASONS` has the first and last day, which go by the player's own date and return every year. When a season ends, everyone is back in what they wore before.
+- **One drawing fits everyone:** each character calls `dress()` for its back, feet, waist, eyes, hat, head and own outfit, and whatever it wears is drawn at that spot. A test puts every outfit on every character.
 - **Change the pace:** the numbers are `GOLD_GOALS` and the `stamps` of each character and outfit. Raising a number after it is live takes the reward away from players who had it.
 - **Saved as two short texts:** the browser keeps the list of stamps, and who flies where in which outfit. What is unlocked is worked out from the stamps every time, so never reorder sets or rename an outfit's id once they are live.
-- **Trying it out:** on a preview (or `localhost`) the wardrobe has buttons that add made-up stamps or unlock everything. They are forgotten when the page closes, and the live game doesn't have them.
+- **Trying it out:** on a preview (or `localhost`) the wardrobe has buttons that add made-up stamps, unlock everything, or switch Christmas on and off. They are forgotten when the page closes, and the live game doesn't have them.
 
 ## Challenges
 
