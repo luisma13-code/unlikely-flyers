@@ -116,7 +116,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
   #over .card{padding:12px 22px 14px}dl{margin:6px 0 10px}dd{font-size:36px}h2{font-size:26px}#share{margin-top:10px}#swap{margin:4px 0 -8px}#about{font-size:14px}}
 /* A phone on its side is wide and low, so the buttons sit next to each other. */
 @media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center;align-self:stretch}#title #dare,#title #day{max-width:none;padding:5px 18px}#title #day{max-width:min(290px,38%)}#day:not([hidden])~#daily{margin-left:auto}#day #day-note,#day #day-prize{display:none}#mirror{height:64px}#samples p{display:none}#samples{gap:4px}#samples button{padding:2px 8px}#prize{margin:2px 0 0;min-height:32px;padding:0 12px}#wardrobe .card{display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto auto auto auto 1fr auto;gap:6px 14px;width:min(640px,100%)}#wardrobe-title{display:none}#wardrobe .card>*{grid-column:1}#wardrobe #racks{grid-column:2;grid-row:1/8;height:0;min-height:100%}#hung{grid-row:7}#who,#outfits{grid-template-columns:repeat(5,1fr)}#over .card{width:min(430px,100%);padding:6px 22px 10px}#over dl{margin-bottom:4px}#next{display:flex;gap:12px}#about{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;font-size:14px}#about p{margin:2px 0 0}#about .done{padding:0 8px;border-width:2px}#share{margin:0}#swap{margin:2px 0 -8px}
-  .trying #over{padding-bottom:var(--b)}#over:not([hidden])~#tryout{right:auto;width:104px;font-size:12px}#over:not([hidden])~#tryout button{padding:4px 8px}}
+  @media(max-height:380px){#mirror{height:44px}}.trying #over{padding-bottom:var(--b)}#over:not([hidden])~#tryout{right:auto;width:104px;font-size:12px}#over:not([hidden])~#tryout button{padding:4px 8px}}
 </style>
 </head>
 <body>
@@ -385,7 +385,7 @@ function burst(n, y, up, colour) {
 }
 function land() {
   const w = WORLDS[G.world];
-  G.mode = 'over'; G.gust = null; G.y = SEA - 12; G.overAt = G.t; G.intro = 1;
+  G.mode = 'over'; G.flew = flying(); G.gust = null; G.y = SEA - 12; G.overAt = G.t; G.intro = 1;
   sound[w.landing](); burst(26, SEA, -470, w.spray);
   G.record = G.score > G.best;
   if (G.record) { G.best = G.score; G.bestGaps = G.gaps; saveBest(); }
@@ -1951,7 +1951,7 @@ function unlocked(stamps, now = latest(stamps)) {
       if (!goals || goals.size >= GOLD_GOALS) continue;
       if (goals.add(kind).size === GOLD_GOALS) items.push({ key: outfit.id + ' gold', outfit, gold: true });
     }
-    const ready = it => it.stamps && it.stamps <= i + 1 && !(it.from > now) && !items.some(have => have.key === it.id);
+    const ready = it => it.stamps === i + 1 && !(it.from > now);
     for (const c of CHARACTERS) if (ready(c)) items.push({ key: c.id, character: c });
     for (const o of Object.values(OUTFITS)) if (ready(o)) items.push({ key: o.id, outfit: o, gold: false });
   });
@@ -1971,7 +1971,14 @@ function keepStamp(day) {
   return newIn(unlocked(after, now), unlocked(before, now));
 }
 // The next thing to unlock, if the player does every goal from now on, and the day that happens. Null if there is nothing left.
+// Working that out takes a while for someone with years of stamps, so the answer is kept until the stamps or the day change.
+let prizeFor = null, prize = null;
 function nextPrize() {
+  const now = `${rewardDay()} ${closet().get(STAMPS)}`;
+  if (prizeFor !== now) { prize = findPrize(); prizeFor = now; }
+  return prize;
+}
+function findPrize() {
   const stamps = readStamps(), now = latest(stamps), have = unlocked(stamps, now), more = [...stamps];
   for (let ahead = 0; ahead < 70; ahead++) {
     const day = dayAfter(rewardDay(), ahead);
@@ -1986,8 +1993,8 @@ const itsName = ({ outfit, gold, character }) => character ? `the ${character.na
 function nextText(next = nextPrize()) {
   if (!next) return 'You have everything there is to unlock!';
   const { left, character, outfit } = next;
-  if (character || outfit.only) return `${left} more stamp${left === 1 ? ' unlocks' : 's unlock'} ${character ? itsName(next) : `the ${itsName(next)}`}`;
-const when = ['Today’s goal', 'Tomorrow’s goal'][next.ahead] ?? `The goal on ${next.ahead < 7 ? DAYS[weekday(next.day)].name : dayName(next.day)}`;
+  if (character || outfit.stamps) return `${left} more stamp${left === 1 ? ' unlocks' : 's unlock'} ${character ? itsName(next) : `the ${itsName(next)}`}`;
+  const when = ['Today’s goal', 'Tomorrow’s goal'][next.ahead] ?? `The goal on ${next.ahead < 7 ? DAYS[weekday(next.day)].name : dayName(next.day)}`;
   return next.gold ? `${when} turns your ${next.outfit.name} gold` : `${when} unlocks the ${next.outfit.name}`;
 }
 // Who flies in which world and who wears what. Anything that isn't unlocked, or no longer exists, is left out.
@@ -2035,7 +2042,7 @@ function isOn(it, world = G.world) {
 }
 function choose(it, world = G.world) {
   if (it.character) {
-    if (challenge) challenge.who = null;                          // the player wants someone else than the friend's
+    if (challenge?.who?.home === it.character.home) challenge.who = null;             // the player wants someone else than the friend's
     chosen.cast[it.character.home] = it.character;
   } else {
     const { id } = wearer(it, world);
@@ -2204,13 +2211,13 @@ function dayText() {
 }
 function dareText() {
   if (G.daily) return dayText();
-  const brag = beaten() ? `You scored ${challenge.score}, I scored ${G.score}.` : BRAGS[flying().id](G.score);
+  const brag = beaten() ? `You scored ${challenge.score}, I scored ${G.score}.` : BRAGS[(G.flew ?? flying()).id](G.score);
   return `${brag} Can you beat my score?${G.twists ? '' : ' (Original game, no twists.)'}`;
 }
 function dareLink() {
   const home = location.protocol.startsWith('http') ? location.origin : 'https://play.unlikely-flyers.workers.dev';       // a copy opened as a file
   if (G.daily) return home + '/daily';
-  return `${home}/beat/${Math.min(G.score, 9999)}/${flying().id}${G.twists ? '' : '/original'}`;
+  return `${home}/beat/${Math.min(G.score, 9999)}/${(G.flew ?? flying()).id}${G.twists ? '' : '/original'}`;
 }
 // Phones open their share sheet. Computers copy the message, ready to paste.
 async function share() {

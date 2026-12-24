@@ -14,7 +14,7 @@ Each world has a twist: gusts in the Arctic, a heavy elephant, mud on the screen
 
 The daily challenge gives everyone the same run for one day, with a leaderboard that starts empty every morning. Each day of the week has its own silly rule, such as low gravity everywhere on Moon Day, and a goal that earns a stamp. Come back every day to build a streak. Try as often as you like: your best score counts.
 
-Stamps unlock things to wear, from ant antennae to an inside-out umbrella, and more characters: a second animal for every world and a secret one. Pick who flies where, and dress each of them, in the wardrobe behind the shirt button. It never changes how the game plays.
+Stamps unlock things to wear, from ant antennae to an inside-out umbrella, and more characters: a second one for every world. Pick who flies where, and dress each of them, in the wardrobe behind the shirt button. It never changes how the game plays.
 
 To play from your own copy, open `public/index.html` in any modern browser. The leaderboard and the two recorded sounds need a server, so they are missing there.
 
@@ -27,7 +27,7 @@ Two sounds are recordings from Freesound, trimmed to fit and free for anyone to 
 - **Tuning:** gravity, speed and gap size are constants at the top of the script.
 - **Worlds:** each entry in the `WORLDS` list has its own scenery, obstacle, snack and twist. Add an entry to add a world, and an animal with that `home` in `CHARACTERS`.
 - **Twists:** a world's `twist` lists only what is different there, such as `gravity: 900`. The game asks `rule('gravity')` as it runs and uses the usual number when there is no answer, which is always the case with twists off.
-- **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules, `snacks` for snacks and the chonk meter, `ghosts` for the flags where your best run and others' ended, `daily` for the daily challenge, and `rewards` for stamps, outfits and secret characters. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
+- **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules, `snacks` for snacks and the chonk meter, `ghosts` for the flags where your best run and others' ended, `daily` for the daily challenge, and `rewards` for stamps, outfits and more characters. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
 - **Snacks:** a snack appears between some obstacles, always off the direct line, so it's a choice. Eating raises `G.chonk`, and size, hit area and weight all follow from that one number.
 - **Ghosts:** the leaderboard's reply says how many gaps each player's best run cleared, and `flag` draws a flag at the obstacle after that. Up to 12 players are in a reply: the top 10, you, and whoever is just ahead of you. Your own flag comes from your browser, so it works without the leaderboard too. The daily challenge has its own flags, from that day's runs.
 - **Leaderboard:** the only part that needs a server. See below.

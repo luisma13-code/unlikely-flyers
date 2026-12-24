@@ -1085,7 +1085,7 @@ test('characters and special outfits come after a number of stamps, and missed d
   assert.equal(game.elements.prize.textContent, 'Flying the polar bear ✓');
   const again = openDaily('2027-02-21', { saved });
   assert.equal(again.run('flying(0).id'), 'polarbear', 'remembered');
-  assert.match(game.run('G.daily = null; G.world = 0; dareText()'), /polar bear/);
+  assert.match(game.run('G.daily = null; G.flew = null; G.world = 0; dareText()'), /polar bear/);
 });
 
 test('an outfit made for one character goes to that character, whoever is flying', () => {
@@ -1108,6 +1108,12 @@ test('a dare lends the friend the character it was scored with, unless they pick
   const beaten = openLink('/beat/5/polarbear', {});
   beaten.run('press(); G.score = 6'); beaten.run(crashNow); wait(beaten, 1); beaten.run('press()');
   assert.equal(beaten.run('flying(0).id'), 'walrus', 'given back once beaten');
+  const other = openLink('/beat/5/lion', {});
+  other.run("choose({ character: byId('scientist') }, 4)");
+  assert.deepEqual([other.run('flying(1).id'), other.run('flying(4).id')], ['lion', 'scientist'], 'a pick for another world leaves the dare alone');
+  const shared = loadGame({}); shared.run('G.world = 4; press(); G.score = 9'); shared.run(crashNow);
+  shared.run("choose({ character: byId('scientist') }, 4)");
+  assert.match(shared.run('dareLink()'), /beat\/9\/human$/, 'the one who flew'); assert.doesNotMatch(shared.run('dareText()'), /[Ss]cien/);
   assert.equal(openLink('/beat/5/polarbear', {}, { rewards: false }).run('flying().id'), 'walrus');
 });
 
@@ -1127,7 +1133,7 @@ test('a new set stays hidden until its first day, and then nobody has missed any
     const game = openDaily(day, { saved });
     game.run(`for (let i = 0; i < 7; i++) OUTFITS['new' + i] = { ...OUTFITS.boots, id: 'new' + i, name: 'new ' + i };
       SETS.push({ from: '${start}', outfits: [0, 1, 2, 3, 4, 5, 6].map(i => 'new' + i) });
-      CHARACTERS.push({ ...CHARACTERS[0], id: 'hippo', name: 'hippo', from: '${start}', stamps: 31 })`);
+      prizeFor = null; CHARACTERS.push({ ...CHARACTERS[0], id: 'hippo', name: 'hippo', from: '${start}', stamps: 31 })`);
     return game;
   };
   const got = game => [...game.run('unlocked(readStamps()).map(it => it.key)')].filter(k => /new|hippo/.test(k));
@@ -1147,7 +1153,7 @@ test('the game names only the next unlock', () => {
   const next = (day, stamps = '') => openDaily(day, { saved: { [STAMPS]: stamps } }).run('nextText()');
   assert.equal(next('2026-12-23'), 'Today’s goal unlocks the propeller hat');
   assert.equal(next('2026-12-23', stampsFrom('2026-12-23', 1)), 'Tomorrow’s goal unlocks the rubber boots');
-  assert.equal(next('2026-12-30', stampsFrom('2026-12-23', 7)), 'Today’s goal unlocks the sunglasses');
+  assert.equal(next('2026-12-30', stampsFrom('2026-12-23', 7)), '1 more stamp unlocks the sunglasses');
   assert.equal(next('2026-12-31', stampsFrom('2026-12-23', 8)), '2 more stamps unlock the polar bear');
   assert.equal(next('2027-01-13', stampsFrom('2026-12-23', 21)), 'Today’s goal turns your propeller hat gold');
   assert.equal(next('2027-03-20', stampsFrom('2026-12-23', 70)), 'You have everything there is to unlock!');
