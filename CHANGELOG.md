@@ -6,6 +6,9 @@ What has changed in [Unlikely Flyers](https://play.unlikely-flyers.workers.dev/)
 
 ### Added
 
+- **Rewards:** each daily challenge stamp unlocks something new, such as an outfit, a trail that follows your character or a gold version. Dress everyone and pick who flies where in the wardrobe ([#15](https://github.com/luisma13-code/unlikely-flyers/pull/15))
+- **Five more characters:** a scientist who is there from the start, and a polar bear, a lion, a cow and a monkey to unlock ([#15](https://github.com/luisma13-code/unlikely-flyers/pull/15))
+- **Christmas:** a free outfit for every character and decorations in every world, from December 1 to January 6 ([#15](https://github.com/luisma13-code/unlikely-flyers/pull/15))
 - **Daily challenge:** the same run for everyone for one day, with its own leaderboard, a silly rule for each day of the week, a goal that earns a stamp, a streak and a button to share your day ([#12](https://github.com/luisma13-code/unlikely-flyers/pull/12))
 - Every world has its own sound: a breeze in the Arctic, a deep, slow flap for the elephant, a splat at the farm, rustling leaves in the jungle and a floaty flap in space ([#13](https://github.com/luisma13-code/unlikely-flyers/pull/13))
 
