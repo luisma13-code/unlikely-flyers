@@ -2110,7 +2110,7 @@ const inAnySeason = () => Object.keys(SEASONS).find(inSeason);
 const byId = id => CHARACTERS.find(c => c.id === id);
 // The browser remembers two short texts: every stamp as its day and the kind of goal, such as "2026-12-23:gaps 2026-12-25:eat", and
 // the looks the player chose, such as "Arctic=polarbear walrus:donut pig:boots.gold": who flies in a world, and who wears what. A
-// season's outfit comes on top of the usual one, which is back when the season ends. All the rest follows from them, so copying these two copies all progress, and two lists of stamps can simply be put together.
+// season's outfit comes on top of the usual one, which is back when the season ends, and "pig:none" took it off. All the rest follows from them, so copying these two copies all progress, and two lists of stamps can simply be put together.
 const STAMPS = 'unlikely-flyers-stamps', LOOK = 'unlikely-flyers-look';
 let pretend = null;                                               // on a preview, made-up stamps, forgotten when the page closes
 const closet = () => pretend ?? store;
@@ -2201,14 +2201,16 @@ function nextText(next = nextPrize()) {
   return next.gold ? `${when} turns your ${next.outfit.name} gold` : `${when} unlocks ${name}`;
 }
 // Who flies in which world and who wears what. Anything that isn't unlocked, or no longer exists, is left out.
-// `festive` is what they wear in its season, over their usual clothes.
+// `festive` is what the player picked for the season, over the usual clothes, or NOTHING if they took the season's outfit off.
 // `trails` is what follows them.
 let chosen = { cast: {}, clothes: {}, festive: {}, trails: {} };
 const NOTHING = {};
+// Someone without clothes of the player's choice wears the season's outfit by itself. That is never saved, so it ends with the season.
+const seasonal = id => Object.values(OUTFITS).find(o => o.season && o.only === id && inSeason(o.season));
 function clothes(id) {
   if (!twist('rewards')) return NOTHING;
-  const festive = chosen.festive[id];
-  return festive && inSeason(festive.outfit.season) ? festive : chosen.clothes[id] ?? NOTHING;
+  const outfit = seasonal(id), usual = chosen.clothes[id];
+  return outfit ? chosen.festive[id] ?? usual ?? { outfit, gold: false } : usual ?? NOTHING;
 }
 // Who flies in a world: during a dare the friend's character, then the player's choice, then the world's own animal.
 function flying(world = G.world) {
@@ -2229,6 +2231,7 @@ function readLook() {
     if (byId(id) && it) chosen.trails[id] = it.trail;
   }
   for (const [, id, what, gold] of text.matchAll(/(\w+):(\w+)(\.gold)?/g)) {
+    if (byId(id) && what === 'none') chosen.festive[id] = NOTHING;
     const season = Object.hasOwn(OUTFITS, what) && OUTFITS[what].season;
     const it = season ? { outfit: OUTFITS[what], gold: false } : items.find(it => it.outfit && it.key === what + (gold ? ' gold' : ''));
     if (byId(id) && it && (it.outfit.only ?? id) === id) chosen[season ? 'festive' : 'clothes'][id] = { outfit: it.outfit, gold: it.gold };
@@ -2237,7 +2240,7 @@ function readLook() {
 function saveLook() {
   const worn = [...Object.entries(chosen.clothes), ...Object.entries(chosen.festive)];
   closet().set(LOOK, [...Object.entries(chosen.cast).map(([name, { id }]) => `${name}=${id}`),
-    ...worn.map(([id, { outfit, gold }]) => `${id}:${outfit.id}${gold ? '.gold' : ''}`), ...Object.entries(chosen.trails).map(([id, trail]) => `${id}~${trail.id}`)].join(' '));
+    ...worn.map(([id, { outfit, gold }]) => `${id}:${outfit?.id ?? 'none'}${gold ? '.gold' : ''}`), ...Object.entries(chosen.trails).map(([id, trail]) => `${id}~${trail.id}`)].join(' '));
   readLook(); ui();
 }
 // An outfit made for one character goes there, any other goes to whoever flies in `world`.
@@ -2262,7 +2265,11 @@ function choose(it, world = G.world) {
   }
   saveLook();
 }
-function undress(id) { delete chosen.clothes[id]; delete chosen.festive[id]; saveLook(); }
+function undress(id) {
+  delete chosen.clothes[id]; delete chosen.festive[id];
+  if (seasonal(id)) chosen.festive[id] = NOTHING;
+  saveLook();
+}
 
 function rewardsUi() {
   const on = twist('rewards'), resting = G.mode === 'ready' || G.mode === 'over';
