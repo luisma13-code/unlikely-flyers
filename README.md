@@ -14,6 +14,8 @@ Each world has a twist: gusts in the Arctic, a heavy elephant, mud on the screen
 
 The daily challenge gives everyone the same run for one day, with a leaderboard that starts empty every morning. Each day of the week has its own silly rule, such as low gravity everywhere on Moon Day, and a goal that earns a stamp. Come back every day to build a streak. Try as often as you like: your best score counts.
 
+Stamps unlock things to wear, from ant antennae to an inside-out umbrella, and more characters: a second one for every world. Pick who flies where, and dress each of them, in the wardrobe behind the shirt button. It never changes how the game plays.
+
 To play from your own copy, open `public/index.html` in any modern browser. The leaderboard and the two recorded sounds need a server, so they are missing there.
 
 ## How it is built
@@ -23,9 +25,9 @@ The game is `public/index.html`: HTML and CSS for the page, and plain JavaScript
 Two sounds are recordings from Freesound, trimmed to fit and free for anyone to use ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): the munch is [crunch_munch.wav by konstati](https://freesound.org/people/konstati/sounds/646849/) and the mud is [Cartoon Splat by Breviceps](https://freesound.org/people/Breviceps/sounds/445117/). They are in `public/sounds`.
 
 - **Tuning:** gravity, speed and gap size are constants at the top of the script.
-- **Worlds:** each entry in the `WORLDS` list has its own scenery, obstacle, animal, snack and twist. Add an entry to add a world.
+- **Worlds:** each entry in the `WORLDS` list has its own scenery, obstacle, snack and twist. Add an entry to add a world, and an animal with that `home` in `CHARACTERS`.
 - **Twists:** a world's `twist` lists only what is different there, such as `gravity: 900`. The game asks `rule('gravity')` as it runs and uses the usual number when there is no answer, which is always the case with twists off.
-- **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules, `snacks` for snacks and the chonk meter, `ghosts` for the flags where your best run and others' ended, and `daily` for the daily challenge. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
+- **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules, `snacks` for snacks and the chonk meter, `ghosts` for the flags where your best run and others' ended, `daily` for the daily challenge, `rewards` for stamps, outfits and more characters, and `decor` for Christmas in the worlds. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
 - **Snacks:** a snack appears between some obstacles, always off the direct line, so it's a choice. Eating raises `G.chonk`, and size, hit area and weight all follow from that one number.
 - **Ghosts:** the leaderboard's reply says how many gaps each player's best run cleared, and `flag` draws a flag at the obstacle after that. Up to 12 players are in a reply: the top 10, you, and whoever is just ahead of you. Your own flag comes from your browser, so it works without the leaderboard too. The daily challenge has its own flags, from that day's runs.
 - **Leaderboard:** the only part that needs a server. See below.
@@ -46,13 +48,39 @@ The day is the player's own calendar date, so a new challenge starts at midnight
 
 Changing the tuning, the worlds or the order in which numbers are taken from `luck` also changes that day's run, so scores from before and after such an update don't compare.
 
+## Rewards
+
+Doing the goal of the day earns a stamp, at most one a day. Rewards only change how things look, so scores stay fair.
+
+| Reward | How to get it |
+| --- | --- |
+| The outfit of a weekday | 1 stamp on that weekday |
+| Its gold version | 4 different goals on that weekday |
+| More characters: polar bear, lion, cow and monkey | 10, 20, 32 and 39 stamps |
+| Outfits for everyone, such as the wizard hat | 8 to 43 stamps, one at a time |
+| An outfit made for one character, such as the lion's crown | 13 to 45 stamps, one at a time |
+| Seven trails that follow a character, such as hearts or a rainbow | A stamp that brings nothing else |
+| A Christmas outfit for each character | Free from December 1 to January 6 |
+
+The scientist in space is there from the start. Every stamp brings something new until there is nothing left, after 45 stamps at most. If its weekday, goal and number bring nothing, it gives the next thing in line: a weekday outfit the player missed, a trail, the next prize with a number, and last a gold version. So missing a day costs nothing. The game shows only the next thing to unlock.
+
+- **Add outfits:** draw them in `OUTFITS`, then add a set of seven to the end of `SETS`, from Sunday to Saturday. `from` is the first day they can be won, and until then the game doesn't show them. A stamp unlocks the outfit from the oldest set that the player is still missing for that weekday, so newcomers miss nothing.
+- **Add a character:** add an entry to `CHARACTERS` with a drawing, a home world and a number of stamps. `from` can hide it until a first day. It also needs one outfit of its own and one for Christmas.
+- **Add a single outfit:** put it in `OUTFITS` with a number of `stamps`. With a character in `only`, just that one can wear it.
+- **Seasons:** an outfit with a `season` needs no stamps. `SEASONS` has the first and last day, which go by the player's own date and return every year. When a season ends, everyone is back in what they wore before. The worlds are decorated on the same days, for looks only: whatever is far away has no dark outline, so it can't pass for a snack or an obstacle, and what hangs on an obstacle stays inside it (`TRIMS`).
+- **Add a trail:** draw one of its shapes in `TRAILS` and give it a `from`, the first day it can be won. Do the same for any new outfit or character with a number, so that what older stamps gave doesn't change.
+- **One drawing fits everyone:** each character calls `dress()` for its back, feet, waist, eyes, hat, feelers, head and own outfit, and whatever it wears is drawn at that spot. A test puts every outfit on every character.
+- **Change the pace:** the numbers are `GOLD_GOALS` and the `stamps` of each character and outfit. Raising a number after it is live takes the reward away from players who had it.
+- **Saved as two short texts:** the browser keeps the list of stamps, and who flies where in which outfit. What is unlocked is worked out from the stamps every time, so never reorder sets or rename an outfit's id once they are live.
+- **Trying it out:** on a preview (or `localhost`) the wardrobe has buttons that add made-up stamps, unlock everything, or switch Christmas on and off. They are forgotten when the page closes, and the live game doesn't have them.
+
 ## Challenges
 
 "Dare a friend" on the score card shares a link such as `/beat/14/walrus`, or `/beat/14/walrus/original` for a score from the game without twists. Opening it starts the same game with that animal and shows the score to beat. The score is in the link itself, so nothing is stored, and anyone can edit the number. It never counts for the leaderboard.
 
 Chat apps read a page's `og:` tags to draw a link's preview, and they don't run its JavaScript. So `src/challenge.js` sends the usual page for these links with the score already written into the tags.
 
-A new animal needs a line in `BRAGS` in `public/index.html` and in `WHO` in `src/challenge.js`. The tests say so if one is missing.
+The friend flies the same character for that dare, even if they haven't unlocked it. A new character needs a line in `BRAGS` in `public/index.html` and in `WHO` in `src/challenge.js`. The tests say so if one is missing.
 
 ## Leaderboard
 
