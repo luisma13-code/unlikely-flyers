@@ -139,7 +139,6 @@ test('every world is complete and draws in every mode', () => {
   for (const [i, world] of game.WORLDS.entries()) {
     for (const part of ['obstacle', 'back', 'front']) assert.equal(typeof world[part], 'function', `${world.name} needs ${part}`);
     assert.ok(game.run('CHARACTERS').some(c => c.home === world.name && !c.stamps), `${world.name} needs an animal that everyone has`);
-    assert.equal(typeof game.run('SNACKS')[world.snack]?.draw, 'function', `${world.name} needs a snack`);
     assert.ok(world.twist.says && Object.keys(world.twist).length > 1, `${world.name} needs a twist`);
     assert.equal(typeof game.run('sound')[world.landing], 'function', `${world.name} needs a landing sound`);
     game.run(`G.mode = 'over'; start(true); G.world = ${i}; G.pillars = []; G.made = 0; addPillar(200)`);
@@ -342,6 +341,21 @@ test('the steepest drop and climb can be flown at any moment of a gust, up or do
       G.y = ${first}; G.vy = 0; G.gust = { age: ${age}, way: ${way} }`);
     playUntil(game, 2);
     assert.equal(game.G.score, 2, `from ${first} to ${second}, wind ${way} at ${age.toFixed(2)}`);
+  }
+});
+
+test('everyone finds their own snack, and it plays the same as any other', () => {
+  const { CHARACTERS, SNACKS } = loadGame().run('({ CHARACTERS, SNACKS })');
+  assert.deepEqual(Object.keys(SNACKS).filter(name => !CHARACTERS.some(c => c.snack === name)), [], 'a snack nobody eats');
+  for (const { id, home, snack } of CHARACTERS) {
+    assert.equal(typeof SNACKS[snack]?.draw, 'function', `the ${id} needs a snack`);
+    const game = loadGame();
+    game.run(`G.world = WORLDS.findIndex(w => w.name === '${home}'); chosen.cast['${home}'] = byId('${id}'); press()`);
+    game.run(`var drawn = []; for (const [name, it] of Object.entries(SNACKS)) it.draw = () => drawn.push(name)`);
+    game.run('G.snacks = [{ x: 300, y: 300, world: G.world }]; draw()');
+    assert.deepEqual([...game.run('drawn')], [snack], id);
+    feed(game);
+    assert.deepEqual([game.G.score, game.G.chonk, game.G.bits[0].colour], [2, 1, SNACKS[snack].crumbs], id);
   }
 });
 

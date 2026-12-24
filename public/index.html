@@ -369,7 +369,7 @@ function eat(s) {
   G.score += SNACK_POINTS; G.fasting = 0; G.eaten++; G.row++;
   if (G.chonk < CHONK_MAX && ++G.chonk === CHONK_MAX) { say('Maximum chonk!'); ui(); }
   G.pops.push({ x: s.x, y: s.y - 24, age: 0 });
-  sound.munch(); burst(7, s.y, -200, SNACKS[WORLDS[s.world].snack].crumbs); tally();
+  sound.munch(); burst(7, s.y, -200, SNACKS[flying(s.world).snack].crumbs); tally();
 }
 // Every few gaps without a snack, the animal loses one level.
 function digest() {
@@ -1625,10 +1625,9 @@ function scientist() {
 // `twist` holds what is different when the fun twists are on. `says` tells the player. The rest are rules the game looks up
 // as it runs: gravity, flap and maxFall replace the usual numbers, wind is the strength of the gusts, sway is how far the
 // gaps move up and down, mud throws some at the screen, and flapSound names another sound for the flap.
-// `snack` names what this animal can't resist, from SNACKS below.
 const WORLDS = [
   {
-    name: 'Arctic', place: 'the Arctic', edges: ['#2f8fc4', '#1e5874'], snack: 'fish', obstacle: icePillar, landing: 'splash', spray: '#e8fbff', bob: 1, flop: 'Splash!', cheer: 'Tusk-tastic!',
+    name: 'Arctic', place: 'the Arctic', edges: ['#2f8fc4', '#1e5874'], obstacle: icePillar, landing: 'splash', spray: '#e8fbff', bob: 1, flop: 'Splash!', cheer: 'Tusk-tastic!',
     twist: { says: 'Watch out for gusts!', wind: 480 },
     back() {
       const W = G.W;
@@ -1644,7 +1643,7 @@ const WORLDS = [
     front() { waves(SEA + 6, 4, 34, 1, paint.sea); waves(SEA + 32, 4, 48, 1.25, '#ffffff14'); }
   },
   {
-    name: 'Savanna', place: 'the savanna', edges: ['#f0803c', '#82451f'], snack: 'peanut', obstacle: baobabPair, landing: 'thud', spray: '#e0a862', bob: 0, flop: 'Thud!', cheer: 'Ear-resistible!',
+    name: 'Savanna', place: 'the savanna', edges: ['#f0803c', '#82451f'], obstacle: baobabPair, landing: 'thud', spray: '#e0a862', bob: 0, flop: 'Thud!', cheer: 'Ear-resistible!',
     twist: { says: 'Everyone is heavy here!', gravity: 1750, maxFall: 700, flapSound: 'heavyFlap' },
     back() {
       const W = G.W;
@@ -1667,7 +1666,7 @@ const WORLDS = [
     front() { grass(SEA + 10, 18, 1, 16, paint.earth); grass(SEA + 44, 26, 1.2, 14, '#6b361a40'); }
   },
   {
-    name: 'Farm', place: 'the farm', edges: ['#4fb0ea', '#296133'], snack: 'apple', obstacle: siloPair, landing: 'splat', spray: '#7a5230', bob: 0, flop: 'Splat!', cheer: 'Hog wild!',
+    name: 'Farm', place: 'the farm', edges: ['#4fb0ea', '#296133'], obstacle: siloPair, landing: 'splat', spray: '#7a5230', bob: 0, flop: 'Splat!', cheer: 'Hog wild!',
     twist: { says: 'Mind the mud!', mud: 1 },
     back() {
       const W = G.W;
@@ -1684,7 +1683,7 @@ const WORLDS = [
     front() { grass(SEA + 10, 18, 1, 16, paint.field); grass(SEA + 44, 26, 1.2, 14, '#1f523040'); }
   },
   {
-    name: 'Jungle', place: 'the jungle', edges: ['#12766b', '#0a3632'], snack: 'banana', obstacle: vinePair, landing: 'rustle', spray: '#8fd05c', bob: 0, flop: 'Nap time!', cheer: 'Slow and steady!',
+    name: 'Jungle', place: 'the jungle', edges: ['#12766b', '#0a3632'], obstacle: vinePair, landing: 'rustle', spray: '#8fd05c', bob: 0, flop: 'Nap time!', cheer: 'Slow and steady!',
     twist: { says: 'The vines are moving!', sway: 28 },
     back() {
       const W = G.W;
@@ -1703,7 +1702,7 @@ const WORLDS = [
     front() { grass(SEA + 10, 22, 1, 24, paint.undergrowth); grass(SEA + 44, 30, 1.2, 18, '#07302c50'); }
   },
   {
-    name: 'Space', place: 'space', edges: ['#14173f', '#8f8ba8'], snack: 'donut', obstacle: stationPair, landing: 'boing', spray: '#d9d5e3', bob: 0, flop: 'One small flop!', cheer: 'Out of this world!',
+    name: 'Space', place: 'space', edges: ['#14173f', '#8f8ba8'], obstacle: stationPair, landing: 'boing', spray: '#d9d5e3', bob: 0, flop: 'One small flop!', cheer: 'Out of this world!',
     twist: { says: 'Low gravity!', gravity: 900, flap: -340, maxFall: 420, flapSound: 'floatyFlap' },
     back() {
       const W = G.W;
@@ -1733,7 +1732,7 @@ const WORLDS = [
     }
   }
 ];
-// Each snack is drawn around 0, 0 and is about as wide as its reach, SNACK_R. Crumbs fly when it is eaten.
+// What the CHARACTERS eat. Each snack is drawn around 0, 0 and is about as wide as its reach, SNACK_R. Crumbs fly when it is eaten.
 const SNACKS = {
   fish: { crumbs: '#ffb14a', draw() {
     shape('#e8782a', poly([[-8, 0], [-21, -10], [-18, 0], [-21, 10]]), 3);
@@ -1741,6 +1740,12 @@ const SNACKS = {
     shape('#ffd08a', oval(3, 4, 10, 3));
     shape('#e8782a', poly([[-2, -1], [-8, -5], [-7, 4]]));
     shape('#fff', oval(10, -2, 3.4, 3.4)); shape(INK, oval(11, -2, 1.7, 1.7));
+  } },
+  clam: { crumbs: '#ffd0b8', draw() {
+    shape('#a86fc4', () => { ctx.moveTo(-18, 3); ctx.quadraticCurveTo(-13, 16, 1, 16); ctx.quadraticCurveTo(15, 16, 18, 3); ctx.closePath(); }, 3);
+    shape('#ffb08f', () => { ctx.moveTo(-15, 4); ctx.quadraticCurveTo(-12, -5, 0, -3); ctx.quadraticCurveTo(13, -5, 15, 4); ctx.quadraticCurveTo(0, 9, -15, 4); ctx.closePath(); }, 2.5);
+    shape('#c994e0', () => { ctx.moveTo(-19, 1); ctx.bezierCurveTo(-21, -9, -12, -18, 0, -18); ctx.bezierCurveTo(12, -18, 21, -9, 19, 1); ctx.quadraticCurveTo(14, -4, 10, 0); ctx.quadraticCurveTo(5, -5, 0, -1); ctx.quadraticCurveTo(-5, -5, -10, 0); ctx.quadraticCurveTo(-14, -4, -19, 1); ctx.closePath(); }, 3);
+    shape(null, () => { for (const [x, y, u] of [[-10, -4, -5], [0, -5, 0], [10, -4, 5]]) { ctx.moveTo(x, y); ctx.lineTo(u, -13); } }, 1.8);
   } },
   peanut: { crumbs: '#e3b368', draw() {
     const shell = () => { ctx.moveTo(-1, -7); ctx.bezierCurveTo(5, -15, 20, -12, 20, 0); ctx.bezierCurveTo(20, 12, 5, 15, -1, 7); ctx.bezierCurveTo(-7, 13, -20, 11, -20, 0); ctx.bezierCurveTo(-20, -11, -7, -13, -1, -7); ctx.closePath(); };
@@ -1755,24 +1760,64 @@ const SNACKS = {
     shape('#e2412e', () => { ctx.moveTo(0, -9); ctx.bezierCurveTo(9, -16, 18, -9, 17, 1); ctx.bezierCurveTo(16, 12, 7, 19, 0, 15); ctx.bezierCurveTo(-7, 19, -16, 12, -17, 1); ctx.bezierCurveTo(-18, -9, -9, -16, 0, -9); ctx.closePath(); }, 3);
     shape('#ff9a86', oval(-9, -3, 3, 5, .4));
   } },
-  banana: { crumbs: '#fff3b0', draw() {
-    ctx.rotate(-.25);
-    shape('#ffd83d', () => { ctx.moveTo(-18, -10); ctx.quadraticCurveTo(-4, 5, 16, -9); ctx.lineTo(20, -5); ctx.quadraticCurveTo(12, 15, -4, 13); ctx.quadraticCurveTo(-17, 10, -22, -7); ctx.closePath(); }, 3);
-    shape(null, () => { ctx.moveTo(-15, -2); ctx.quadraticCurveTo(-2, 10, 14, -2); }, 1.6);
-    shape('#6b4a2a', oval(-20, -9, 3, 2.6)); shape('#6b4a2a', oval(18, -7, 2.6, 3));
+  hibiscus: { crumbs: '#ff5a4d', draw() {
+    ctx.rotate(-.2);
+    for (let i = 0; i < 5; i++) {
+      ctx.save(); ctx.rotate(i * Math.PI * .4);
+      shape('#f0382e', () => { ctx.moveTo(0, 1); ctx.bezierCurveTo(-7, -4, -14, -12, -8, -17); ctx.quadraticCurveTo(-4, -20, 0, -17.5); ctx.quadraticCurveTo(4, -20, 8, -17); ctx.bezierCurveTo(14, -12, 7, -4, 0, 1); ctx.closePath(); }, 3);
+      ctx.restore();
+    }
+    for (let i = 0; i < 5; i++) { ctx.save(); ctx.rotate(i * Math.PI * .4); shape('#ff8d7a', oval(-3, -12, 1.6, 3.4, -.3)); ctx.restore(); }
+    shape('#8f1420', oval(0, 0, 5, 5));
+    shape(null, () => { ctx.moveTo(0, 0); ctx.quadraticCurveTo(6, -3, 12, -11); }, 6.5);
+    ctx.save(); ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(6, -3, 12, -11); ctx.stroke(); ctx.restore();
+    for (const [x, y] of [[9, -13], [14, -8], [14, -14]]) shape('#ffe14d', oval(x, y, 2.4, 2.4), 1.5);
   } },
   donut: { crumbs: '#ff9ecb', draw() {
     shape('#d99a55', oval(0, 0, 18, 18), 3);
     shape('#ff9ecb', () => { for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, d = 14 + Math.sin(a * 6) * 1.5; ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d); } ctx.closePath(); });
     ['#fff', '#ffe14d', '#5ad1ff', '#fff', '#8ce06a', '#ffe14d', '#5ad1ff'].forEach((c, i) => { const a = i * .9; shape(c, oval(Math.cos(a) * 10, Math.sin(a) * 10, 2.6, 1.2, a * 2.3)); });
     shape('#33408c', oval(0, 0, 5, 5), 3);
+  } },
+  steak: { crumbs: '#d9483b', draw() {
+    ctx.rotate(-.15);
+    shape('#ffe9cf', () => { ctx.moveTo(-19, -3); ctx.bezierCurveTo(-20, -15, -5, -16, 3, -13); ctx.bezierCurveTo(14, -12, 21, -5, 19, 4); ctx.bezierCurveTo(17, 13, 8, 10, 3, 12); ctx.bezierCurveTo(-6, 17, -18, 11, -19, -3); ctx.closePath(); }, 3);
+    shape('#d9483b', () => { ctx.moveTo(-15, -3); ctx.bezierCurveTo(-15, -12, -4, -12, 3, -9.5); ctx.bezierCurveTo(11, -9, 17, -4, 15.5, 2.5); ctx.bezierCurveTo(14, 9, 7, 6.5, 2, 8.5); ctx.bezierCurveTo(-6, 12.5, -14, 8, -15, -3); ctx.closePath(); });
+    shape('#ff8d7a', oval(8, -4, 4.5, 1.6, .4)); shape('#ff8d7a', oval(-3, 7, 4, 1.4, -.3));
+    shape('#fff', oval(-6, -2, 4.6, 4), 2.5);
+  } },
+  clover: { crumbs: '#8ce06a', draw() {
+    shape(null, () => { ctx.moveTo(0, 2); ctx.quadraticCurveTo(1, 12, 7, 18); }, 4);
+    for (const turn of [-2.1, 2.1, 0]) {
+      ctx.save(); ctx.translate(0, 1); ctx.rotate(turn);
+      shape('#6fce4a', () => { ctx.moveTo(0, 0); ctx.bezierCurveTo(-6, -4, -13, -9, -10, -16); ctx.bezierCurveTo(-7, -21, -1, -19, 0, -15); ctx.bezierCurveTo(1, -19, 7, -21, 10, -16); ctx.bezierCurveTo(13, -9, 6, -4, 0, 0); ctx.closePath(); }, 3);
+      shape('#d6f7a8', () => { ctx.moveTo(-7, -11); ctx.quadraticCurveTo(0, -5, 7, -11); ctx.quadraticCurveTo(0, -9, -7, -11); ctx.closePath(); });
+      ctx.restore();
+    }
+  } },
+  // A whole bunch in its skins, not to be mistaken for the peels the monkey flies with.
+  bananas: { crumbs: '#fff3b0', draw() {
+    for (const [turn, fill] of [[.75, '#f2b92c'], [.2, '#ffcb35'], [-.35, '#ffe05a']]) {
+      ctx.save(); ctx.translate(7, -13); ctx.rotate(turn);
+      shape(fill, () => { ctx.moveTo(-3, 0); ctx.bezierCurveTo(-4, 9, -9, 17, -17, 21); ctx.quadraticCurveTo(-17, 25, -13, 26); ctx.bezierCurveTo(-1, 25, 7, 13, 4, 0); ctx.closePath(); }, 2.8);
+      shape('#6b4a2a', oval(-15, 23.4, 2.2, 2.2)); ctx.restore();
+    }
+    shape('#6b4a2a', () => ctx.roundRect(3, -20, 8, 9, 2.5), 2.5);
+  } },
+  pie: { crumbs: '#e2412e', draw() {
+    shape('#d99a55', poly([[-20, 3], [17, 0], [17, 13], [-17, 13]]), 3);
+    shape('#e2412e', poly([[-18, 4], [16, 1], [16, 9], [-17, 9]]));
+    for (const x of [-9, 0, 9]) shape('#ff8d7a', oval(x, 5.5, 2, 1.6));
+    shape('#f6c677', poly([[-20, 3], [10, -11], [17, 0]]), 3);
+    shape('#e0a04e', () => { ctx.moveTo(8, -14); ctx.quadraticCurveTo(15, -16, 18, -9); ctx.quadraticCurveTo(23, -4, 20, 3); ctx.quadraticCurveTo(15, 5, 14, -1); ctx.quadraticCurveTo(12, -7, 8, -8); ctx.quadraticCurveTo(5, -11, 8, -14); ctx.closePath(); }, 3);
+    shape('#fff', () => { ctx.moveTo(-6, -3); ctx.bezierCurveTo(-10, -9, -4, -11, -3, -12); ctx.quadraticCurveTo(-1, -17, 3, -17); ctx.quadraticCurveTo(3, -13, 6, -11); ctx.bezierCurveTo(10, -7, 7, -2, 2, -2); ctx.closePath(); }, 2.5);
   } }
 };
 function drawSnack({ x, y, world }) {
   ctx.save(); ctx.translate(x, y + Math.sin(G.t * 3 + x * .01) * 3);
   shape('#ffffff59', oval(0, 0, 27, 27));                                           // a glow, so it stands out in every world
   ctx.lineJoin = ctx.lineCap = 'round';
-  SNACKS[WORLDS[world].snack].draw();
+  SNACKS[flying(world).snack].draw();
   ctx.restore();
 }
 // Whose best run ended at this obstacle? The leaderboard comes with how far each player on it got.
@@ -2085,18 +2130,18 @@ const GOLD_GOALS = 4;
 // Who can fly. `home` is the world they fly in. The first of each world is its own animal, which flies there until the player picks
 // another. `stamps` is how many it takes to unlock one, and without it everyone has
 // it from the start. The outfits made for one character have their own `stamps`, in OUTFITS. A `from`, as in SETS, hides either of them
-// until that day. Everyone flies by the same rules, with the same hit area.
+// until that day. `snack` is what they can't resist, from SNACKS. Everyone flies by the same rules, with the same hit area.
 const CHARACTERS = [
-  { id: 'walrus', name: 'walrus', home: 'Arctic', draw: walrus },
-  { id: 'elephant', name: 'elephant', home: 'Savanna', draw: elephant },
-  { id: 'pig', name: 'pig', home: 'Farm', draw: pig },
-  { id: 'sloth', name: 'sloth', home: 'Jungle', draw: sloth },
-  { id: 'human', name: 'office worker', home: 'Space', draw: human },
-  { id: 'scientist', name: 'scientist', home: 'Space', draw: scientist, cheer: 'For science!' },
-  { id: 'polarbear', name: 'polar bear', home: 'Arctic', draw: polarbear, stamps: 10, cheer: 'Bear-y impressive!' },
-  { id: 'lion', name: 'lion', home: 'Savanna', draw: lion, stamps: 20, cheer: 'The mane event!' },
-  { id: 'cow', name: 'cow', home: 'Farm', draw: cow, stamps: 32, cheer: 'Udderly great!' },
-  { id: 'monkey', name: 'monkey', home: 'Jungle', draw: monkey, stamps: 39, cheer: 'Bananas!' }
+  { id: 'walrus', name: 'walrus', home: 'Arctic', draw: walrus, snack: 'clam' },
+  { id: 'elephant', name: 'elephant', home: 'Savanna', draw: elephant, snack: 'peanut' },
+  { id: 'pig', name: 'pig', home: 'Farm', draw: pig, snack: 'apple' },
+  { id: 'sloth', name: 'sloth', home: 'Jungle', draw: sloth, snack: 'hibiscus' },
+  { id: 'human', name: 'office worker', home: 'Space', draw: human, snack: 'donut' },
+  { id: 'scientist', name: 'scientist', home: 'Space', draw: scientist, snack: 'pie', cheer: 'For science!' },
+  { id: 'polarbear', name: 'polar bear', home: 'Arctic', draw: polarbear, snack: 'fish', stamps: 10, cheer: 'Bear-y impressive!' },
+  { id: 'lion', name: 'lion', home: 'Savanna', draw: lion, snack: 'steak', stamps: 20, cheer: 'The mane event!' },
+  { id: 'cow', name: 'cow', home: 'Farm', draw: cow, snack: 'clover', stamps: 32, cheer: 'Udderly great!' },
+  { id: 'monkey', name: 'monkey', home: 'Jungle', draw: monkey, snack: 'bananas', stamps: 39, cheer: 'Bananas!' }
 ];
 // Outfits with a `season` need no stamps. Everyone has them from the first day to the last, by the player's own date, every year.
 // The saved look has room for one season: before a second one is added, clothes() has to check which season a saved choice was for.
