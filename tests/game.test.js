@@ -1075,15 +1075,14 @@ test('characters and special outfits come after a number of stamps, and missed d
   assert.equal(due.at(-1)[0], 45, 'everything in 45 days, for who does every goal');
   const news = Array.from({ length: 45 }, (_, i) => keys(stampsFrom('2026-12-23', i + 1)).length);
   assert.equal(news[44], keys(stampsFrom('2026-12-23', 200)).length);
-  for (let i = 2; i < 45; i++) assert.ok(news[i] > news[i - 2], `nothing new on days ${i} and ${i + 1}`);
-  for (let i = 1; i < 45; i++) assert.ok(news[i] - news[i - 1] < 2, `two at once on day ${i + 1}`);
+  assert.deepEqual(news, news.map((_, i) => i + 1), 'one new thing every day');
   const every = stampsFrom('2026-12-23', 70, 3).split(' ');
   for (const [n, id] of due) {
     assert.ok(!keys(every.slice(0, n - 1).join(' ')).includes(id), id);
     assert.ok(keys(every.slice(0, n).join(' ')).includes(id), id);
   }
   const saved = { [STAMPS]: every.slice(0, 9).join(' ') }, game = openDaily('2027-02-20', { saved });
-  assert.equal(game.elements['day-prize'].textContent, '1 more stamp unlocks the polar bear');
+  assert.equal(game.elements['day-prize'].textContent, 'Today’s goal unlocks the polar bear');
   doGoal(game); game.run(crashNow);
   assert.equal(game.elements.prize.textContent, 'New: the polar bear! Fly it');
   click(game, 'prize');
@@ -1095,12 +1094,56 @@ test('characters and special outfits come after a number of stamps, and missed d
 
 test('an outfit made for one character goes to that character, whoever is flying', () => {
   const saved = { [STAMPS]: stampsFrom('2026-12-23', 12) }, game = openDaily('2027-01-04', { saved });
-  assert.equal(game.elements['day-prize'].textContent, '1 more stamp unlocks the top hat for the walrus');
+  assert.equal(game.elements['day-prize'].textContent, 'Today’s goal unlocks the top hat for the walrus');
   doGoal(game); game.run(`G.world = 2; ${crashNow}`);
   assert.equal(game.elements.prize.textContent, 'New: top hat for the walrus! Put on');
   click(game, 'prize');
   assert.equal(game.elements.prize.textContent, 'The walrus is wearing it ✓');
   assert.equal(saved[LOOK], 'walrus:tophat');
+});
+
+test('every stamp unlocks something new until there is nothing left, whichever days a player skips', () => {
+  const game = loadGame({}); game.run("today = () => '2028-12-31'");
+  const kind = day => `${day}:${game.run(`goal('${day}').kind`)}`, all = 45;
+  for (const week of [[0, 1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5], [0, 2, 4, 6], [1, 3, 5], [0, 6], [6]]) {
+    const days = []; for (let i = 0; days.length < all; i++) { const day = later('2026-12-23', i); if (week.includes(game.run(`weekday('${day}')`))) days.push(kind(day)); }
+    let before = [];
+    days.forEach((_, i) => {
+      const now = [...game.run(`unlocked(readStamps({ get: () => '${days.slice(0, i + 1).join(' ')}' })).map(it => it.key)`)];
+      assert.deepEqual(now.slice(0, before.length), before, `${week}: nothing is taken back`);
+      assert.equal(new Set(now).size, now.length, 'nothing comes twice');
+      assert.ok(now.length > before.length || before.length === all, `${week}: stamp ${i + 1} brings nothing`);
+      if (i === 8) for (const id of game.run('SETS[0].outfits')) assert.ok(now.includes(id), `${week}: ${id} within nine stamps, though its day was missed`);
+      before = now;
+    });
+    assert.equal(before.length, all, `${week}: everything within ${all} stamps`);
+  }
+  // A trail added later, with its first day, doesn't change what older stamps gave.
+  const long = stampsFrom('2026-12-23', 60, 2), had = keys(long);
+  game.run("TRAILS.late = { id: 'late', name: 'late trail', from: '2027-04-10', draw() {} }");
+  const then = [...game.run(`unlocked(readStamps({ get: () => '${long}' })).map(it => it.key)`)];
+  assert.deepEqual(then.filter(key => key !== 'late'), had); assert.ok(then.includes('late'));
+});
+
+test('a trail follows one character, beside its outfit, and never touches the run', () => {
+  const saved = { [STAMPS]: stampsFrom('2026-12-23', 45) }, game = openDaily('2027-02-20', { saved }), { elements } = game;
+  elements.hanger.react.click(); elements.places.children[0].react.click();
+  assert.equal(elements['trails-say'].textContent, 'What follows the walrus?');
+  assert.equal(elements.trails.children.length, 8);
+  elements.outfits.children[2].react.click(); elements.trails.children[1].react.click();
+  assert.match(saved[LOOK], /^walrus:\w+ walrus~bubbles$/);
+  assert.equal(elements.trails.children[1].attributes['aria-pressed'], true);
+  assert.equal(loadGame({ ...saved }).run("trailOf('walrus').id"), 'bubbles', 'remembered');
+  assert.equal(loadGame({ [LOOK]: saved[LOOK] }).run("trailOf('walrus')"), undefined, 'not without the stamps');
+  const day = '2026-12-23', bare = openDaily(day), id = bare.run('flying().id');
+  const full = openDaily(day, { saved: { [STAMPS]: saved[STAMPS], [LOOK]: ['walrus', 'elephant', 'pig', 'sloth', 'human'].map(who => `${who}~rainbow`).join(' ') } });
+  assert.equal(full.run(`trailOf('${id}').id`), 'rainbow');
+  full.run('const step_ = step; var most = 0; step = dt => { step_(dt); most = Math.max(most, G.puffs.length); }');
+  assert.deepEqual(diary(full), diary(bare));
+  const most = full.run('most'); assert.ok(most > 3 && most < 20, `${most} shapes at a time`);
+  full.run('for (const trail of Object.values(TRAILS)) for (let n = 0; n < 9; n++) puff(trail, { x: 0, y: 0, age: n / 9, n }, 1)');
+  elements.trails.children[0].react.click();
+  assert.doesNotMatch(saved[LOOK], /~/);
 });
 
 test('a dare lends the friend the character it was scored with, unless they pick another', () => {
@@ -1123,11 +1166,12 @@ test('a dare lends the friend the character it was scored with, unless they pick
 });
 
 test('an outfit turns gold after four different goals on its weekday', () => {
-  assert.deepEqual(keys(stampsFrom('2026-12-23', 3, 7)), ['propeller']);
-  assert.deepEqual(keys(stampsFrom('2026-12-23', 4, 7)), ['propeller', 'propeller gold']);
+  const golds = stamps => keys(stamps).filter(key => key.includes(' gold'));
+  assert.deepEqual(golds(stampsFrom('2026-12-23', 3, 7)), []);
+  assert.deepEqual(golds(stampsFrom('2026-12-23', 4, 7)), ['propeller gold']);
   const fourTimesTheSame = stampsFrom('2026-12-23', 4, 28);
-  assert.deepEqual(keys(fourTimesTheSame), ['propeller'], 'the same goal four times is not enough');
-  const weekly = n => keys(stampsFrom('2026-12-23', n)).filter(key => key.includes(' gold')).length;
+  assert.deepEqual(golds(fourTimesTheSame), [], 'the same goal four times is not enough');
+  const weekly = n => golds(stampsFrom('2026-12-23', n)).length;
   assert.deepEqual([weekly(21), weekly(27), weekly(28)], [0, 6, 7], 'all seven in gold take four weeks');
   for (const { goals } of loadGame().run('DAYS')) assert.equal(new Set(goals.map(([kind]) => kind)).size, 4, 'gold needs four kinds of goal on every weekday');
 });
@@ -1151,15 +1195,15 @@ test('a new set stays hidden until its first day, and then nobody has missed any
   assert.equal(veteran.run('nextText()'), 'Today’s goal unlocks the new 1');
   // Someone new gets the first set first, one outfit a stamp.
   const mondays = stampsFrom(start, 6, 7), started = withSet({ [STAMPS]: mondays }, '2027-04-12');
-  assert.deepEqual([...started.run('unlocked(readStamps()).map(it => it.key)')], ['helmet', 'new1', 'helmet gold', 'new1 gold']);
+  assert.deepEqual([...started.run('unlocked(readStamps()).map(it => it.key)')], ['helmet', 'new1', 'antennae', 'helmet gold', 'new1 gold', 'umbrella'], 'and then the ones of other days');
 });
 
 test('the game names only the next unlock', () => {
   const next = (day, stamps = '') => openDaily(day, { saved: { [STAMPS]: stamps } }).run('nextText()');
   assert.equal(next('2026-12-23'), 'Today’s goal unlocks the propeller hat');
   assert.equal(next('2026-12-23', stampsFrom('2026-12-23', 1)), 'Tomorrow’s goal unlocks the rubber boots');
-  assert.equal(next('2026-12-30', stampsFrom('2026-12-23', 7)), '1 more stamp unlocks the sunglasses');
-  assert.equal(next('2026-12-31', stampsFrom('2026-12-23', 8)), '2 more stamps unlock the polar bear');
+  assert.equal(next('2026-12-30', stampsFrom('2026-12-23', 7)), 'Today’s goal unlocks the sunglasses');
+  assert.equal(next('2026-12-31', stampsFrom('2026-12-23', 8)), 'Today’s goal unlocks the bubble trail');
   assert.equal(next('2027-01-13', stampsFrom('2026-12-23', 21)), 'Today’s goal turns your propeller hat gold');
   assert.equal(next('2027-03-20', stampsFrom('2026-12-23', 70)), 'You have everything there is to unlock!');
 });

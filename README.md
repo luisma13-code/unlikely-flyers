@@ -59,14 +59,16 @@ Doing the goal of the day earns a stamp, at most one a day. Rewards only change 
 | More characters: polar bear, lion, cow and monkey | 10, 20, 32 and 39 stamps |
 | Outfits for everyone, such as the wizard hat | 8 to 43 stamps, one at a time |
 | An outfit made for one character, such as the lion's crown | 13 to 45 stamps, one at a time |
+| Seven trails that follow a character, such as hearts or a rainbow | A stamp that brings nothing else |
 | A Christmas outfit for each character | Free from December 1 to January 6 |
 
-The scientist in space is there from the start. Missing a day costs nothing. The game shows only the next thing to unlock.
+The scientist in space is there from the start. Every stamp brings something new until there is nothing left, after 45 stamps at most. If its weekday, goal and number bring nothing, it gives the next thing in line: a weekday outfit the player missed, a trail, the next prize with a number, and last a gold version. So missing a day costs nothing. The game shows only the next thing to unlock.
 
 - **Add outfits:** draw them in `OUTFITS`, then add a set of seven to the end of `SETS`, from Sunday to Saturday. `from` is the first day they can be won, and until then the game doesn't show them. A stamp unlocks the outfit from the oldest set that the player is still missing for that weekday, so newcomers miss nothing.
 - **Add a character:** add an entry to `CHARACTERS` with a drawing, a home world and a number of stamps. `from` can hide it until a first day. It also needs one outfit of its own and one for Christmas.
 - **Add a single outfit:** put it in `OUTFITS` with a number of `stamps`. With a character in `only`, just that one can wear it.
 - **Seasons:** an outfit with a `season` needs no stamps. `SEASONS` has the first and last day, which go by the player's own date and return every year. When a season ends, everyone is back in what they wore before. The worlds are decorated on the same days, for looks only: whatever is far away has no dark outline, so it can't pass for a snack or an obstacle, and what hangs on an obstacle stays inside it (`TRIMS`).
+- **Add a trail:** draw one of its shapes in `TRAILS` and give it a `from`, the first day it can be won. Do the same for any new outfit or character with a number, so that what older stamps gave doesn't change.
 - **One drawing fits everyone:** each character calls `dress()` for its back, feet, waist, eyes, hat, feelers, head and own outfit, and whatever it wears is drawn at that spot. A test puts every outfit on every character.
 - **Change the pace:** the numbers are `GOLD_GOALS` and the `stamps` of each character and outfit. Raising a number after it is live takes the reward away from players who had it.
 - **Saved as two short texts:** the browser keeps the list of stamps, and who flies where in which outfit. What is unlocked is worked out from the stamps every time, so never reorder sets or rename an outfit's id once they are live.

@@ -59,7 +59,7 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #mirror{position:static;width:100%;height:116px;flex:none;border-radius:16px;border:3px solid var(--ink)}
 #racks{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;min-height:72px}
 #racks h3{margin:0;font:inherit;text-align:left}
-#who,#outfits,#places{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#places{grid-template-columns:repeat(5,1fr);flex:none}
+#who,#outfits,#trails,#places{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#places{grid-template-columns:repeat(5,1fr);flex:none}
 .tile{padding:2px;background:#eef5f9;border:3px solid transparent;border-radius:14px;aspect-ratio:1;display:grid;place-items:center}
 .tile canvas{position:static;width:100%;height:100%}
 .tile.gold{background:#fff3c4}.tile.festive{background:#ffd9d3}#season{font-size:14px;line-height:1.3;color:#b52a1a}#hanger.festive{background:var(--red);color:#fff}
@@ -115,7 +115,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 @media(max-height:600px) and (min-height:431px){#day #day-note,#day #day-prize{display:none}#mirror{height:78px}#samples p{display:none}#samples{gap:4px;font-size:11px;flex-wrap:nowrap}#samples button{padding:2px 5px;white-space:nowrap;flex:none}#wardrobe .card{gap:8px;padding:14px 20px}#wardrobe-title{display:none}#hung{flex:none}#prize{min-height:32px;margin:4px 0 0}#title div{gap:6px}#title #day,#daily,#title #hint{padding:6px 18px}#title #day{line-height:1.25}
   #over .card{padding:12px 22px 14px}dl{margin:6px 0 10px}dd{font-size:36px}h2{font-size:26px}#share{margin-top:10px}#swap{margin:4px 0 -8px}#about{font-size:14px}}
 /* A phone on its side is wide and low, so the buttons sit next to each other. */
-@media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center;align-self:stretch}#title #dare,#title #day{max-width:none;padding:5px 18px}#title #day{max-width:min(290px,38%)}#day:not([hidden])~#daily{margin-left:auto}#day #day-note,#day #day-prize{display:none}#mirror{height:64px}#samples p{display:none}#samples{gap:4px}#samples button{padding:2px 8px}#prize{margin:2px 0 0;min-height:32px;padding:0 12px}#wardrobe .card{display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto auto auto auto 1fr auto;gap:6px 14px;width:min(640px,100%)}#wardrobe-title{display:none}#wardrobe .card>*{grid-column:1}#wardrobe #racks{grid-column:2;grid-row:1/8;height:0;min-height:100%}#hung{grid-row:7}#who,#outfits{grid-template-columns:repeat(5,1fr)}#over .card{width:min(430px,100%);padding:6px 22px 10px}#over dl{margin-bottom:4px}#next{display:flex;gap:12px}#about{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;font-size:14px}#about p{margin:2px 0 0}#about .done{padding:0 8px;border-width:2px}#share{margin:0}#swap{margin:2px 0 -8px}
+@media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center;align-self:stretch}#title #dare,#title #day{max-width:none;padding:5px 18px}#title #day{max-width:min(290px,38%)}#day:not([hidden])~#daily{margin-left:auto}#day #day-note,#day #day-prize{display:none}#mirror{height:64px}#samples p{display:none}#samples{gap:4px}#samples button{padding:2px 8px}#prize{margin:2px 0 0;min-height:32px;padding:0 12px}#wardrobe .card{display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto auto auto auto 1fr auto;gap:6px 14px;width:min(640px,100%)}#wardrobe-title{display:none}#wardrobe .card>*{grid-column:1}#wardrobe #racks{grid-column:2;grid-row:1/8;height:0;min-height:100%}#hung{grid-row:7}#who,#outfits,#trails{grid-template-columns:repeat(5,1fr)}#over .card{width:min(430px,100%);padding:6px 22px 10px}#over dl{margin-bottom:4px}#next{display:flex;gap:12px}#about{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;font-size:14px}#about p{margin:2px 0 0}#about .done{padding:0 8px;border-width:2px}#share{margin:0}#swap{margin:2px 0 -8px}
   @media(max-height:380px){#mirror{height:44px}}.trying #over{padding-bottom:var(--b)}#over:not([hidden])~#tryout{right:auto;width:104px;font-size:12px}#over:not([hidden])~#tryout button{padding:4px 8px}}
 </style>
 </head>
@@ -171,7 +171,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
       <canvas id="mirror" role="img"></canvas>
       <div id="places" role="group" aria-label="World"></div>
       <p id="wearing" role="status"></p>
-      <div id="racks"><p id="season" hidden></p><h3 id="who-says"></h3><div id="who"></div><h3 id="outfits-say"></h3><div id="outfits"></div><p id="how">The goal of a daily challenge earns a stamp. Stamps unlock outfits and characters.</p></div>
+      <div id="racks"><p id="season" hidden></p><h3 id="who-says"></h3><div id="who"></div><h3 id="outfits-say"></h3><div id="outfits"></div><h3 id="trails-say"></h3><div id="trails"></div><p id="how">The goal of a daily challenge earns a stamp. Every stamp unlocks something new.</p></div>
       <p id="next-prize"></p>
       <div id="samples" hidden><p>Preview only, nothing is saved</p><button id="add-stamp">+1 stamp</button><button id="add-all">Unlock all</button><button id="try-season"></button><button id="add-none">Undo</button></div>
       <button id="hung" class="close">Close</button>
@@ -239,6 +239,7 @@ const G = {
   gaps: 0,                                                        // how far this run got; with snacks, that is less than the score
   eaten: 0, row: 0, round: 0, near: 0,                             // for the goal of the day: snacks eaten, how many without missing one, gaps in a row at maximum chonk, and how close you got
   won: [],                                                        // what this run unlocked
+  puffs: [], puffIn: 0, puffed: 0,                                // the trail behind the animal
   trial: null,                                                    // on a preview, another day being tried out, or null for the real one
   made: 0, pillars: [], seams: [], bits: [],
   began: 0, visits: 0,                                            // when the run started, and how many worlds it has been in
@@ -322,7 +323,7 @@ const slim = () => ({ chonk: rule('chonk') ?? 0, girth: rule('chonk') ?? 0, fast
 function start(again) {
   if (G.daily) newDay();
   else if (again) G.world = dared()?.world ?? randomWorld();         // a dare keeps its animal until it is beaten
-  Object.assign(G, { mode: 'play', paused: false, score: 0, gaps: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], began: G.t, visits: 0, eaten: 0, row: 0, round: 0, near: 0, won: [], ...slim() });
+  Object.assign(G, { mode: 'play', paused: false, score: 0, gaps: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], began: G.t, visits: 0, eaten: 0, row: 0, round: 0, near: 0, won: [], puffs: [], ...slim() });
   luck.course = dice('course');
   G.y = G.daily ? 300 : Math.min(G.y, 300);
   // Wide screens don't wait long for the first obstacle. In the daily challenge it takes the same time on every screen, and so
@@ -400,9 +401,21 @@ function hits(p) {
   const inside = ny => ((nx - x) / hitX()) ** 2 + ((ny - G.y) / hitY()) ** 2 < 1;
   return inside(Math.min(G.y, p.top - 5)) || inside(Math.max(G.y, p.bottom + 3));
 }
+// Little shapes that stay behind in the air. They only change how things look: nothing in a run depends on them.
+// They drift away slower than the world goes by, because on a phone there is little room behind the animal.
+const DRIFT = 100, PUFF_EVERY = .12;
+function leaveTrail(dt) {
+  for (const p of G.puffs) { p.age += dt / .9; p.x -= DRIFT * dt; }
+  G.puffs = G.puffs.filter(p => p.age < 1);
+  if (G.mode !== 'ready' && G.mode !== 'play' || (G.puffIn -= dt) > 0) return;
+  const trail = trailOf(flying().id), { x, y, size } = stance();
+  G.puffIn = PUFF_EVERY;
+  if (trail) G.puffs.push({ trail, x: x - 24 * size, y, age: 0, n: G.puffed++, size: G.mode === 'play' ? 1.25 : 2 });
+}
 function step(dt) {
   G.t += dt;
   G.wing = Math.max(0, G.wing - dt * 3.4);
+  leaveTrail(dt);
   G.shake = Math.max(0, G.shake - dt * 3);
   for (const b of G.bits) { b.vy += 900 * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
   G.bits = G.bits.filter(b => b.y < SEA + 20);
@@ -1420,6 +1433,38 @@ function santaHat(x, y, main, dark, light) {
   ctx.restore();
 }
 for (const [id, outfit] of Object.entries(OUTFITS)) { outfit.id = id; if (outfit.only) outfit.spot = 'own'; }
+// Trails follow a character and go with any outfit. draw() gets a number that is different for each shape. Like everything that is
+// no danger, they have no dark outline. A trail added later needs a `from`, the first day it can be won.
+const RAINBOW = ['#ff5a47', '#ffa23c', '#ffe066', '#6fd06a', '#5ab8ff', '#a17be8'];
+const TRAILS = {
+  bubbles: { name: 'bubble trail', draw(n) {
+    const r = 4 + mod(n * 3, 4), y = Math.sin(n * 2.4) * 9;
+    shape('#ffffff40', oval(0, y, r, r)); ctx.beginPath(); ctx.arc(0, y, r, 0, 7); ctx.strokeStyle = '#ffffffd0'; ctx.lineWidth = 1.5; ctx.stroke(); shape('#ffffff', oval(-r * .35, y - r * .35, 1.3, 1.3));
+  } },
+  hearts: { name: 'heart trail', draw(n) {
+    ctx.translate(0, Math.sin(n * 1.9) * 7); ctx.rotate(Math.sin(n * 2.7) * .35);
+    shape(n % 2 ? '#ff7fa8' : '#ff4f6d', () => { ctx.moveTo(0, 7); ctx.bezierCurveTo(-13, -2, -6, -11, 0, -4); ctx.bezierCurveTo(6, -11, 13, -2, 0, 7); });
+  } },
+  confetti: { name: 'confetti trail', draw(n) {
+    for (let k = 0; k < 3; k++) { ctx.save(); ctx.translate(Math.sin(n * 5.1 + k * 2) * 6, (k - 1) * 9 + Math.sin(n * 3.3 + k) * 4); ctx.rotate(n * 1.7 + k + G.t * 3); shape(RAINBOW[mod(n * 5 + k * 2, 6)], () => ctx.rect(-3.5, -2, 7, 4)); ctx.restore(); }
+  } },
+  notes: { name: 'music trail', draw(n) {
+    ctx.translate(0, Math.sin(n * 1.1) * 8); ctx.rotate(Math.sin(n) * .2);
+    shape(['#ffffff', '#ffe066', '#ffb3d1'][mod(n, 3)], () => { ctx.ellipse(-2, 6, 4.4, 3.3, -.4, 0, 7); ctx.rect(.6, -9, 2, 15); ctx.moveTo(.6, -9); ctx.quadraticCurveTo(9, -7, 8, 1); ctx.quadraticCurveTo(7, -4, 2.6, -4); ctx.closePath(); });
+  } },
+  paws: { name: 'paw print trail', draw(n) {
+    ctx.translate(0, n % 2 ? 6 : -6); ctx.rotate(Math.PI / 2);
+    shape('#fff3d6', () => { ctx.ellipse(0, 3, 4.6, 3.8, 0, 0, 7); for (const [x, y] of [[-5.5, -1.5], [-2, -4.8], [2, -4.8], [5.5, -1.5]]) { ctx.moveTo(x + 1.7, y); ctx.ellipse(x, y, 1.7, 2.1, 0, 0, 7); } });
+  } },
+  stars: { name: 'star trail', draw(n) { star(0, Math.sin(n * 2.1) * 9, 5 + mod(n * 2, 3) * 1.6, n % 3 ? '#ffe066' : '#ffffff'); } },
+  rainbow: { name: 'rainbow trail', draw() { RAINBOW.forEach((colour, k) => shape(colour, () => ctx.rect(-8.6, -12 + k * 4, 17.2, 4.3))); } }
+};
+for (const [id, trail] of Object.entries(TRAILS)) trail.id = id;
+// One shape of a trail. It fades while its age goes from 0 to 1.
+function puff(trail, { x, y, age, n }, size) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(size, size); ctx.globalAlpha = clamp((1 - age) * 1.3, 0, 1) * .9;
+  trail.draw(n); ctx.restore();
+}
 // The second animal of each world. The four-legged ones share a body, and each brings its own head, tail, marks and whatever it
 // hopes to fly with.
 function beast({ skin, shade, light, foot, rate, tail, marks, wing, head }) {
@@ -1786,6 +1831,7 @@ function draw() {
   if (G.shake) ctx.translate(Math.sin(G.t * 70) * 7 * G.shake, Math.cos(G.t * 57) * 5 * G.shake);
   merry = twist('decor') && inSeason('christmas');
   eachWorld('back');
+  for (const p of G.puffs) puff(p.trail, p, p.size);                              // behind the obstacles, so it never hides one
   for (const p of G.pillars) { WORLDS[p.world].obstacle(p); if (merry) trim(p); }
   const seams = G.seams.filter(s => s.x < G.W + 100);
   if (phone.matches) eachWorld('haze');                                            // before the clouds, which cover the line between two skies
@@ -1830,11 +1876,14 @@ function splat({ x, y, age, turn }) {
   shape('#5f3e24', oval(12, 14, 13, 8, -.4));
   ctx.restore();
 }
+function stance() {
+  const e = 1 - (1 - G.intro) ** 3, big = Math.min(3, G.W / 150);
+  return { x: G.W / 2 + (flyerX() - G.W / 2) * e, y: G.y + (1 - e) * 10, size: big + (1.1 - big) * e };
+}
 // On the title screen the animal is large and centred, then eases into its flying spot.
 function flyer() {
-  const e = 1 - (1 - G.intro) ** 3, big = Math.min(3, G.W / 150);
-  const x = G.W / 2 + (flyerX() - G.W / 2) * e, size = big + (1.1 - big) * e;
-  ctx.save(); ctx.translate(x, G.y + (1 - e) * 10); ctx.rotate(G.rot); ctx.scale(size * wideness(), size * tallness());
+  const { x, y, size } = stance();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(G.rot); ctx.scale(size * wideness(), size * tallness());
   ctx.lineJoin = ctx.lineCap = 'round';
   dressed(flying());
   ctx.restore();
@@ -2078,20 +2127,32 @@ const weekday = day => (dayNumber(day) + 4) % 7;                  // Sunday is 0
 // Which day it is for the rewards. Made-up stamps on a preview can be ahead of the calendar.
 const rewardDay = () => G.daily ?? today();
 const latest = stamps => [rewardDay(), stamps.at(-1)?.day ?? ''].sort().at(-1);
-// Everything these stamps unlock, oldest first: { key, outfit, gold } or { key, character }.
+// Everything these stamps unlock, oldest first: { key, outfit, gold }, { key, character } or { key, trail }.
+// Every stamp brings something new until there is nothing left. If its weekday, its goal and its number bring nothing, it gives the
+// next thing in line: a weekday outfit the player missed, a trail, the next prize with a number, and last a gold version.
 function unlocked(stamps, now = latest(stamps)) {
-  const items = [], sets = SETS.filter(s => s.from <= now), since = new Map();       // for each outfit, the goals done since it was unlocked
+  const items = [], had = new Set(), sets = SETS.filter(s => s.from <= now), since = new Map();       // for each outfit, the goals done since it was unlocked
+  const give = item => { had.add(item.key); items.push(item); };
+  const outfitOf = o => { since.set(o, new Set()); give({ key: o.id, outfit: o, gold: false }); };
+  const goldOf = o => give({ key: o.id + ' gold', outfit: o, gold: true });
+  const numbered = [...CHARACTERS.map(character => ({ key: character.id, character })), ...Object.values(OUTFITS).map(outfit => ({ key: outfit.id, outfit, gold: false }))]
+    .map(item => ({ item, ...(item.character ?? item.outfit) })).filter(it => it.stamps && !(it.from > now)).sort((a, b) => a.stamps - b.stamps);
   stamps.forEach(({ day, kind }, i) => {
-    const mine = sets.filter(s => s.from <= day).map(s => OUTFITS[s.outfits[weekday(day)]]), fresh = mine.find(o => !since.has(o));
-    if (fresh) { since.set(fresh, new Set()); items.push({ key: fresh.id, outfit: fresh, gold: false }); }
-    for (const outfit of mine) {
-      const goals = since.get(outfit);
-      if (!goals || goals.size >= GOLD_GOALS) continue;
-      if (goals.add(kind).size === GOLD_GOALS) items.push({ key: outfit.id + ' gold', outfit, gold: true });
-    }
-    const ready = it => it.stamps === i + 1 && !(it.from > now);
-    for (const c of CHARACTERS) if (ready(c)) items.push({ key: c.id, character: c });
-    for (const o of Object.values(OUTFITS)) if (ready(o)) items.push({ key: o.id, outfit: o, gold: false });
+    const before = items.length, open = sets.filter(s => s.from <= day);
+    const mine = open.map(s => OUTFITS[s.outfits[weekday(day)]]), fresh = mine.find(o => !since.has(o));
+    if (fresh) outfitOf(fresh);
+    for (const outfit of mine) if (since.get(outfit)?.add(kind).size >= GOLD_GOALS && !had.has(outfit.id + ' gold')) goldOf(outfit);
+    for (const { item, stamps: n } of numbered) if (n === i + 1 && !had.has(item.key)) give(item);
+    if (items.length > before) return;
+    const weekly = open.flatMap(s => s.outfits.map(id => OUTFITS[id])), missed = weekly.find(o => !since.has(o));
+    if (missed) return outfitOf(missed);
+    const early = it => !(it.from > day);                         // so what is added later never changes what an older stamp gave
+    const trail = Object.values(TRAILS).find(t => early(t) && !had.has(t.id));
+    if (trail) return give({ key: trail.id, trail });
+    const next = numbered.find(it => early(it) && !had.has(it.item.key));
+    if (next) return give(next.item);
+    const plain = weekly.find(o => !had.has(o.id + ' gold'));
+    if (plain) goldOf(plain);
   });
   return items;
 }
@@ -2127,17 +2188,18 @@ function findPrize() {
   }
   return null;
 }
-const itsName = ({ outfit, gold, character }) => character ? `the ${character.name}` : `${gold ? 'gold ' : ''}${outfit.name}${outfit.only ? ` for the ${byId(outfit.only).name}` : ''}`;
+const itsName = ({ outfit, gold, character, trail }) => trail ? trail.name : character ? `the ${character.name}` : `${gold ? 'gold ' : ''}${outfit.name}${outfit.only ? ` for the ${byId(outfit.only).name}` : ''}`;
 function nextText(next = nextPrize()) {
   if (!next) return 'You have everything there is to unlock!';
-  const { left, character, outfit } = next;
-  if (character || outfit.stamps) return `${left} more stamp${left === 1 ? ' unlocks' : 's unlock'} ${character ? itsName(next) : `the ${itsName(next)}`}`;
+  const name = next.character ? itsName(next) : `the ${itsName(next)}`;
+  if (next.left > 1 && (next.character ?? next.outfit)?.stamps) return `${next.left} more stamps unlock ${name}`;
   const when = ['Today’s goal', 'Tomorrow’s goal'][next.ahead] ?? `The goal on ${next.ahead < 7 ? DAYS[weekday(next.day)].name : dayName(next.day)}`;
-  return next.gold ? `${when} turns your ${next.outfit.name} gold` : `${when} unlocks the ${next.outfit.name}`;
+  return next.gold ? `${when} turns your ${next.outfit.name} gold` : `${when} unlocks ${name}`;
 }
 // Who flies in which world and who wears what. Anything that isn't unlocked, or no longer exists, is left out.
 // `festive` is what they wear in its season, over their usual clothes.
-let chosen = { cast: {}, clothes: {}, festive: {} };
+// `trails` is what follows them.
+let chosen = { cast: {}, clothes: {}, festive: {}, trails: {} };
 const NOTHING = {};
 function clothes(id) {
   if (!twist('rewards')) return NOTHING;
@@ -2153,10 +2215,14 @@ function flying(world = G.world) {
 }
 function readLook() {
   const items = unlocked(readStamps()), text = closet().get(LOOK) ?? '';
-  chosen = { cast: {}, clothes: {}, festive: {} };
+  chosen = { cast: {}, clothes: {}, festive: {}, trails: {} };
   for (const [, name, id] of text.matchAll(/(\w+)=(\w+)/g)) {
     const who = byId(id);
     if (who?.home === name && (!who.stamps || items.some(it => it.character === who))) chosen.cast[name] = who;
+  }
+  for (const [, id, what] of text.matchAll(/(\w+)~(\w+)/g)) {
+    const it = items.find(it => it.trail && it.key === what);
+    if (byId(id) && it) chosen.trails[id] = it.trail;
   }
   for (const [, id, what, gold] of text.matchAll(/(\w+):(\w+)(\.gold)?/g)) {
     const season = Object.hasOwn(OUTFITS, what) && OUTFITS[what].season;
@@ -2167,14 +2233,16 @@ function readLook() {
 function saveLook() {
   const worn = [...Object.entries(chosen.clothes), ...Object.entries(chosen.festive)];
   closet().set(LOOK, [...Object.entries(chosen.cast).map(([name, { id }]) => `${name}=${id}`),
-    ...worn.map(([id, { outfit, gold }]) => `${id}:${outfit.id}${gold ? '.gold' : ''}`)].join(' '));
+    ...worn.map(([id, { outfit, gold }]) => `${id}:${outfit.id}${gold ? '.gold' : ''}`), ...Object.entries(chosen.trails).map(([id, trail]) => `${id}~${trail.id}`)].join(' '));
   readLook(); ui();
 }
 // An outfit made for one character goes there, any other goes to whoever flies in `world`.
 const homeOf = ({ home }) => WORLDS.findIndex(w => w.name === home);
-const wearer = ({ outfit }, world) => byId(outfit.only) ?? flying(world);
+const wearer = ({ outfit }, world) => byId(outfit?.only) ?? flying(world);
+const trailOf = id => twist('rewards') ? chosen.trails[id] : undefined;
 function isOn(it, world = G.world) {
   if (it.character) return flying(homeOf(it.character)) === it.character;
+  if (it.trail) return trailOf(flying(world).id) === it.trail;
   const has = clothes(wearer(it, world).id);
   return has.outfit === it.outfit && has.gold === it.gold;
 }
@@ -2182,7 +2250,8 @@ function choose(it, world = G.world) {
   if (it.character) {
     if (challenge?.who?.home === it.character.home) challenge.who = null;             // the player wants someone else than the friend's
     chosen.cast[it.character.home] = it.character;
-  } else {
+  } else if (it.trail) chosen.trails[flying(world).id] = it.trail;
+  else {
     const { id } = wearer(it, world);
     if (!it.outfit.season) delete chosen.festive[id];
     chosen[it.outfit.season ? 'festive' : 'clothes'][id] = { outfit: it.outfit, gold: it.gold };
@@ -2199,7 +2268,7 @@ function rewardsUi() {
   const prize = on && (G.won.find(it => !isOn(it)) ?? G.won[0]);
   $('prize').hidden = !prize;
   if (!resting) return;                                           // the rest is only on screen between runs
-  if (prize) $('prize').textContent = isOn(prize) ? `${prize.character ? `Flying ${itsName(prize)}` : `The ${wearer(prize).name} is wearing it`} ✓` : `New: ${itsName(prize)}! ${prize.character ? 'Fly it' : 'Put on'}`;
+  if (prize) $('prize').textContent = isOn(prize) ? `${prize.character ? `Flying ${itsName(prize)}` : prize.trail ? `It follows the ${flying().name}` : `The ${wearer(prize).name} is wearing it`} ✓` : `New: ${itsName(prize)}! ${prize.character ? 'Fly it' : prize.trail ? 'Try it' : 'Put on'}`;
   if (on) $('day-prize').textContent = $('next-prize').textContent = nextText();
   $('next-prize').hidden = !TWISTS.daily;
 }
@@ -2220,6 +2289,8 @@ function mirror() {
   onCanvas(el, wide, high, () => {
     ctx.fillStyle = WORLDS[shelf].edges[0]; ctx.fillRect(0, 0, wide, high);
     ctx.translate(wide / 2 - 3, high * .62); ctx.scale(high / 126, high / 126);
+    const trail = trailOf(flying(shelf).id), move = G.t * 60 / 16;
+    if (trail) for (let k = 0; k < 7; k++) puff(trail, { x: -30 - (k + move % 1) * 16, y: 0, age: (k + move % 1) / 7, n: Math.floor(move) - k }, 1);
     dressed(flying(shelf));
   });
 }
@@ -2256,6 +2327,13 @@ function showWardrobe() {
   $('who-says').hidden = $('who').hidden = people.length < 2;
   $('outfits-say').hidden = $('outfits').hidden = !wearable.length;
   $('outfits').replaceChildren(tile('nothing', !outfit, () => undress(who.id), nothing), ...wearable.map(outfitTile));
+  const trails = items.filter(it => it.trail);
+  $('trails-say').hidden = $('trails').hidden = !trails.length;
+  $('trails-say').textContent = `What follows the ${who.name}?`;
+  $('trails').replaceChildren(tile('nothing', !trailOf(who.id), () => { delete chosen.trails[who.id]; saveLook(); }, nothing), ...trails.map(it => {
+    const button = tile(itsName(it), isOn(it, shelf), () => choose(it, shelf), () => { for (let k = 0; k < 3; k++) puff(it.trail, { x: 17 - k * 17, y: [-4, 5, -2][k], age: 0, n: k }, 1.25); });
+    button.style.background = '#5fa9d3'; return button;           // many are white
+  }));
   $('wearing').textContent = `${stamps.length} stamp${stamps.length === 1 ? '' : 's'}${outfit ? `, ${gold ? 'gold ' : ''}${outfit.name}` : ''}`;
   $('how').hidden = !!stamps.length;
   $('season').hidden = !season;
