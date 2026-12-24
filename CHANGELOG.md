@@ -2,6 +2,12 @@
 
 What has changed in [Unlikely Flyers](https://play.unlikely-flyers.workers.dev/) so far, newest first. Numbers such as #13 link to the pull request with the details.
 
+## 2026-12-24
+
+### Changed
+
+- The rubber boots are green and the duck swim ring is white, so nobody takes them for the gold versions ([#18](https://github.com/luisma13-code/unlikely-flyers/pull/18))
+
 ## 2026-12-23
 
 ### Added
