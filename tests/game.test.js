@@ -1228,7 +1228,7 @@ test('the game names only the next unlock', () => {
 });
 
 test('a look that is not unlocked is not worn, and broken saved text does no harm', () => {
-  const worn = (stamps, look) => loadGame({ [STAMPS]: stamps, [LOOK]: look }).run('[...WORLDS.map((w, i) => flying(i).id), ...CHARACTERS.map(c => clothes(c.id)).map(({ outfit, gold }) => outfit ? outfit.id + (gold ? " gold" : "") : "-")].join()');
+  const worn = (stamps, look) => loadGame({ [STAMPS]: stamps, [LOOK]: look }).run('tryingSeason = false; [...WORLDS.map((w, i) => flying(i).id), ...CHARACTERS.map(c => clothes(c.id)).map(({ outfit, gold }) => outfit ? outfit.id + (gold ? " gold" : "") : "-")].join()');
   const own = 'walrus,elephant,pig,sloth,human', nothing = ',-'.repeat(10), one = stampsFrom('2026-12-23', 1), all = stampsFrom('2026-12-23', 70);
   assert.equal(worn(one, 'pig:propeller'), own + ',-,-,propeller' + ',-'.repeat(7));
   assert.equal(worn(one, 'Arctic=polarbear Farm=cow pig:propeller.gold sloth:boots'), own + nothing);
@@ -1327,6 +1327,38 @@ test('Christmas outfits are free, come and go by date, and leave the usual cloth
   assert.equal(newcomer.elements.outfits.children.length, 2, 'no stamps needed');
 });
 
+test('characters wear their Christmas outfit by themselves, unless the player chose something else', () => {
+  const stamps = stampsFrom('2026-12-23', 1), on = (day, saved) => openDaily(day, { saved });
+  const worn = (game, id = 'walrus') => game.run(`clothes('${id}').outfit?.id`), tap = (game, world, n) => {
+    game.elements.hanger.react.click(); game.elements.places.children[world].react.click(); game.elements.outfits.children[n].react.click();
+  };
+  for (const { id } of loadGame().run('CHARACTERS')) {
+    assert.deepEqual(['2026-11-30', '2026-12-01', '2027-01-06', '2027-01-07'].map(day => on(day, {}).run(`clothes('${id}').outfit?.season`)), [undefined, 'christmas', 'christmas', undefined], id);
+  }
+  const untouched = {}; on('2026-12-24', untouched).run('draw(); ui()');
+  assert.equal(untouched[LOOK], undefined, 'nothing is saved for the player');
+
+  const picky = { [STAMPS]: stamps, [LOOK]: 'walrus:propeller' }, game = on('2026-12-24', picky);
+  assert.deepEqual([worn(game), worn(game, 'pig') !== undefined, picky[LOOK]], ['propeller', true, 'walrus:propeller'], 'their own choice stays');
+
+  const bare = {}, first = on('2026-12-24', bare);
+  tap(first, 0, 0);
+  assert.deepEqual([worn(first), bare[LOOK], first.elements.outfits.children.map(c => String(c.attributes['aria-pressed']))], [undefined, 'walrus:none', ['true', 'false']]);
+  assert.deepEqual(['2026-12-25', '2027-01-07'].map(day => worn(on(day, bare))), [undefined, undefined], 'taken off stays off');
+  assert.ok(worn(on('2026-12-25', bare), 'pig'), 'only for that character');
+  const again = on('2026-12-25', bare); tap(again, 0, 1);
+  assert.deepEqual([worn(again), bare[LOOK]], ['santa', 'walrus:santa']);
+
+  const both = { [STAMPS]: stamps, [LOOK]: 'walrus:propeller walrus:santa' }, over = on('2026-12-24', both);
+  tap(over, 0, 0); tap(over, 0, 0);
+  assert.deepEqual([worn(over), worn(on('2027-01-07', both))], [undefined, 'propeller'], 'the usual clothes are back afterwards');
+  tap(over, 0, 2); tap(over, 0, 0);
+  assert.deepEqual([worn(over), worn(on('2027-01-07', both))], [undefined, undefined], 'unless they were taken off themselves');
+
+  const july = { [STAMPS]: stamps, [LOOK]: 'walrus:propeller' }; tap(on('2027-07-01', july), 0, 0);
+  assert.deepEqual([july[LOOK], worn(on('2027-12-24', july))], ['', 'santa'], 'taking off a hat in July says nothing about Christmas');
+});
+
 test('the worlds are decorated at Christmas, for looks only', () => {
   const merry = game => game.run('draw(); merry');
   for (const [day, on] of [['2026-11-30', false], ['2026-12-01', true], ['2027-01-06', true], ['2027-01-07', false]]) assert.equal(merry(openDaily(day)), on, day);
@@ -1359,7 +1391,7 @@ test('a preview shows every reward with made-up stamps, and saves none of it', (
   elements['try-season'].react.click();
   assert.equal(elements.outfits.children.length, 27);
   elements['add-none'].react.click();
-  assert.deepEqual([game.run('readStamps().length'), game.run("clothes('human').outfit")], [0, undefined]);
+  assert.deepEqual([game.run('readStamps().length'), game.run("clothes('human').outfit.season")], [0, 'christmas']);
   elements.hung.react.click();
   click(game, 'next-day'); doGoal(game); game.run(crashNow);
   assert.equal(elements.prize.textContent, 'New: rubber boots! Put on', 'a goal on a day that is tried out counts as made-up');
