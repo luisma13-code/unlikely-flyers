@@ -6,6 +6,7 @@ What has changed in [Unlikely Flyers](https://play.unlikely-flyers.workers.dev/)
 
 ### Added
 
+- **Daily challenge:** the same run for everyone for one day, with its own leaderboard, a silly rule for each day of the week, a goal that earns a stamp, a streak and a button to share your day ([#12](https://github.com/luisma13-code/unlikely-flyers/pull/12))
 - Every world has its own sound: a breeze in the Arctic, a deep, slow flap for the elephant, a splat at the farm, rustling leaves in the jungle and a floaty flap in space ([#13](https://github.com/luisma13-code/unlikely-flyers/pull/13))
 
 ### Changed
