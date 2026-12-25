@@ -43,10 +43,13 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #chonk i{width:var(--d);height:var(--d);border-radius:50%;border:2px solid var(--ink);background:linear-gradient(to top,#f08a24 var(--full,0%),#dfe8ed 0)}
 #title{justify-content:space-between}
 #title div{display:flex;flex-direction:column;align-items:center;gap:10px}
-#title #dare,#title #day{max-width:340px;border-radius:22px;background:#ffd23f}
-#day b,#daily b{display:block;font:400 21px/1.2 "Titan One","Arial Rounded MT Bold",sans-serif}
+#title #dare,#title #day,#title #mode{max-width:340px;border-radius:22px;background:#ffd23f}
+#title #merry{background:#b52a1a}#mode span{display:block}
+.pick{background:#ffd9d3;border-radius:18px;padding:10px 16px;line-height:1.3}.pick span{display:block}.pick small{display:block;font-size:14px;color:#8a1f12}
+.pick.hard{background:#1b2450;color:#fff}.pick.hard small{color:#ffb3a6}.pick[aria-pressed=true]{outline:4px solid #ffd23f}#leave{background:none;text-decoration:underline;text-underline-offset:3px}
+#day b,#daily b,#merry b,#mode b,.pick b{display:block;font:400 21px/1.2 "Titan One","Arial Rounded MT Bold",sans-serif}
 #day span{display:block}#day-note,#day-prize{font-size:14px}#day-note{margin-top:4px}
-#daily{pointer-events:auto;background:var(--ink);color:#fff;border-radius:22px;padding:9px 22px;max-width:340px}
+#daily,#merry{pointer-events:auto;background:var(--ink);color:#fff;border-radius:22px;padding:9px 22px;max-width:340px}
 /* Level with the score and a little see-through, to keep clear of the gaps and snacks below. */
 #target,#badge{position:absolute;top:var(--t);left:var(--l);margin:0;background:var(--snow);border-radius:99px;padding:2px 12px;font-size:16px;opacity:.85;pointer-events:none}
 #target.beaten,#verdict.beaten,#badge.done{background:#ffd23f}
@@ -82,8 +85,8 @@ dt{grid-row:1}dd{font-size:46px}
 #record{margin:6px 0 0;color:#b52a1a}
 button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px}
 button:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
-#standing,#swap{background:none;width:100%;text-decoration:underline;text-underline-offset:3px}
-#standing{margin:-10px 0 8px}#swap{margin:8px 0 -12px}
+#standing,#swap,#swap-merry{background:none;width:100%;text-decoration:underline;text-underline-offset:3px}
+#standing{margin:-10px 0 8px}#swap,#swap-merry{margin:8px 0 -12px}#swap:not([hidden])+#swap-merry{margin-top:4px}
 #quirk{margin:0 auto;background:var(--snow);border-radius:99px;padding:7px 16px;text-align:center}
 .sheet{justify-content:center;background:rgb(18 50 74/.45);pointer-events:auto}
 .sheet .card{display:flex;flex-direction:column;gap:12px;max-height:100%;outline:0}
@@ -112,7 +115,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
   .sheet .card{width:min(460px,100%)}#chonk{height:28px;margin-bottom:calc(-1*var(--b))}}
 @media(max-width:389px){#badge{top:calc(var(--t) + 1.15*clamp(44px,10vh,76px))}}
 /* A small phone held upright. */
-@media(max-height:600px) and (min-height:431px){#day #day-note,#day #day-prize{display:none}#mirror{height:78px}#samples p{display:none}#samples{gap:4px;font-size:11px;flex-wrap:nowrap}#samples button{padding:2px 5px;white-space:nowrap;flex:none}#wardrobe .card{gap:8px;padding:14px 20px}#wardrobe-title{display:none}#hung{flex:none}#prize{min-height:32px;margin:4px 0 0}#title div{gap:6px}#title #day,#daily,#title #hint{padding:6px 18px}#title #day{line-height:1.25}
+@media(max-height:600px) and (min-height:431px){#day #day-note,#day #day-prize{display:none}#mirror{height:78px}#samples p{display:none}#samples{gap:4px;font-size:11px;flex-wrap:nowrap}#samples button{padding:2px 5px;white-space:nowrap;flex:none}#wardrobe .card{gap:8px;padding:14px 20px}#wardrobe-title{display:none}#hung{flex:none}#prize{min-height:32px;margin:4px 0 0}#title div{gap:6px}#merry span{display:none}#title #day,#title #mode,#daily,#merry,#title #hint{padding:6px 18px}#title #day{line-height:1.25}
   #over .card{padding:12px 22px 14px}dl{margin:6px 0 10px}dd{font-size:36px}h2{font-size:26px}#share{margin-top:10px}#swap{margin:4px 0 -8px}#about{font-size:14px}}
 /* A phone on its side is wide and low, so the buttons sit next to each other. */
 @media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center;align-self:stretch}#title #dare,#title #day{max-width:none;padding:5px 18px}#title #day{max-width:min(290px,38%)}#day:not([hidden])~#daily{margin-left:auto}#day #day-note,#day #day-prize{display:none}#mirror{height:64px}#samples p{display:none}#samples{gap:4px}#samples button{padding:2px 8px}#prize{margin:2px 0 0;min-height:32px;padding:0 12px}#wardrobe .card{display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto auto auto auto 1fr auto;gap:6px 14px;width:min(640px,100%)}#wardrobe-title{display:none}#wardrobe .card>*{grid-column:1}#wardrobe #racks{grid-column:2;grid-row:1/8;height:0;min-height:100%}#hung{grid-row:7}#who,#outfits,#trails{grid-template-columns:repeat(5,1fr)}#over .card{width:min(430px,100%);padding:6px 22px 10px}#over dl{margin-bottom:4px}#next{display:flex;gap:12px}#about{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;font-size:14px}#about p{margin:2px 0 0}#about .done{padding:0 8px;border-width:2px}#share{margin:0}#swap{margin:2px 0 -8px}
@@ -130,7 +133,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
   </div>
   <section id="title">
     <h1>Unlikely Flyers</h1>
-    <div><p id="dare" hidden></p><p id="day" hidden><b id="day-name"></b><span id="day-rule"></span><span id="day-goal"></span><span id="day-prize"></span><span id="day-note"></span></p><button id="daily" hidden><b id="daily-says"></b><span id="daily-why"></span></button><p id="hint">Tap, click or press space to flap</p></div>
+    <div><p id="dare" hidden></p><p id="day" hidden><b id="day-name"></b><span id="day-rule"></span><span id="day-goal"></span><span id="day-prize"></span><span id="day-note"></span></p><button id="daily" hidden><b id="daily-says"></b><span id="daily-why"></span></button><p id="mode" hidden><b id="mode-name"></b><span id="mode-what"></span></p><button id="merry" hidden><b>Christmas modes 🎄</b><span id="merry-why"></span></button><p id="hint">Tap, click or press space to flap</p></div>
   </section>
   <section id="paused" hidden><h1>Paused</h1><p>Tap or press space to carry on</p></section>
   <section id="over" hidden>
@@ -143,6 +146,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
       <div id="next"><button id="again">Flap again</button>
       <button id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V20h14v-7.5"/></svg><span id="share-says"></span></button></div>
       <button id="swap" hidden></button>
+      <button id="swap-merry" hidden></button>
     </div>
   </section>
   <p id="target" hidden></p>
@@ -177,6 +181,15 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
       <button id="hung" class="close">Close</button>
     </div>
   </section>
+  <section id="modes" class="sheet" hidden>
+    <div class="card" id="modes-card" role="dialog" aria-modal="true" aria-labelledby="modes-title" tabindex="-1">
+      <h2 id="modes-title">Christmas modes</h2>
+      <button id="pick-delivery" class="pick"><b>Special Delivery 🎁</b><span>Easy. Every flap drops a present: aim for the chimneys!</span><small id="best-delivery"></small></button>
+      <button id="pick-rednose" class="pick hard"><b>Red Nose Night 🔴</b><span>Hard. It’s dark, and your nose is the only light.</span><small id="best-rednose"></small></button>
+      <button id="leave" hidden>Back to the normal game</button>
+      <button id="picked" class="close">Close</button>
+    </div>
+  </section>
   <section id="settings" class="sheet" hidden>
     <div class="card" id="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
       <h2 id="settings-title">Settings</h2>
@@ -202,7 +215,8 @@ const TWISTS = {
   ghosts: true,                                                   // flags where your best run and other players' ended
   daily: true,                                                    // the daily challenge, with the same obstacles for everyone
   rewards: true,                                                  // stamps for daily goals, and the outfits and characters they unlock
-  decor: true                                                     // Christmas decorations in the worlds, on the same days as the Christmas outfits
+  decor: true,                                                    // Christmas decorations in the worlds, on the same days as the Christmas outfits
+  modes: true                                                     // the two Christmas modes, on the days in MODE_DAYS
 };
 // Each world's own rule is in its WORLDS entry, and these say how the moving ones behave.
 const GUST_WARNING = .6, GUST_BLOWS = 1.4;                        // seconds you see the wind before it pushes, and seconds it pushes
@@ -213,6 +227,20 @@ const MUD_R = 62, MUD_LASTS = 2.4;                                // smaller tha
 const SNACK_POINTS = 2, SNACK_R = 16, SNACK_CHANCE = .7;           // the chance after each gap, but never twice in a row
 const SNACK_NEAR = 110, SNACK_FAR = 140;                          // how far off the direct path a snack sits; closer is easier
 const CHONK_MAX = 5, SLIM_AFTER = 3;                              // the fullest you can get, and gaps without a snack to lose one level
+// The Christmas modes. Each `rule` works like the rule of the day in the daily challenge, and replaces the worlds' own rules.
+// They have no snacks, flags, stamps, dares or leaderboard: only your own best score, kept in the browser.
+const MODE_DAYS = { first: '12-24', last: '12-26' };              // by the player's own date, every year
+// Two old carols that belong to everyone: Jingle Bells (1857) and We Wish You a Merry Christmas (traditional). See bell() for the numbers.
+const JINGLE_BELLS = [7, 7, 7, 7, 7, 7, 7, 10, 3, 5, 7, 8, 8, 8, 8, 8, 7, 7, 7, 7, 5, 5, 7, 5, 10, 7, 7, 7, 7, 7, 7, 7, 10, 3, 5, 7, 8, 8, 8, 8, 8, 7, 7, 7, 10, 10, 8, 5, 3];
+const MERRY_CHRISTMAS = [-2, 3, 3, 5, 3, 2, 0, 0, 0, 5, 5, 7, 5, 3, 2, -2, -2, 7, 7, 8, 7, 5, 3, 0, -2, -2, 0, 5, 2, 3];
+const MODES = {
+  delivery: { name: 'Special Delivery', emoji: '🎁', says: 'Aim for the chimneys!', what: 'Every flap drops a present. A chimney gives 2 points.', carol: JINGLE_BELLS, quips: ['Return to sender!', 'Ho ho ho!', 'Santa is impressed!', 'Employee of the month!'],
+    rule: { size: .75, gap: 215, speed: 155, chimneys: true } },
+  rednose: { name: 'Red Nose Night', emoji: '🔴', says: 'Follow your nose!', what: 'Your nose is the only light, and it slowly fades.', carol: MERRY_CHRISTMAS, quips: ['Lights out!', 'What a bright nose!', 'You lead the sleigh!', 'A legend of the night!'],
+    rule: { climb: 135, dark: true } }
+};
+const DELIVERY_POINTS = 2, CHIMNEY_W = 60, CHIMNEY_Y = SEA - 92;  // how wide the opening is, and how high
+const GLOW = 220, GLOW_LEAST = 170, GLOW_FADES = 2;               // how far the nose shines, at first and at last, and how much less with every gap
 const WIDER = .07, TALLER = .09, HEAVIER = .05;                   // what each level adds to the animal's size and to gravity
 
 const $ = id => document.getElementById(id);
@@ -240,13 +268,16 @@ const G = {
   eaten: 0, row: 0, round: 0, near: 0,                             // for the goal of the day: snacks eaten, how many without missing one, gaps in a row at maximum chonk, and how close you got
   won: [],                                                        // what this run unlocked
   puffs: [], puffIn: 0, puffed: 0,                                // the trail behind the animal
+  xmas: null,                                                     // the Christmas mode in play, from MODES, or null
+  chimneys: [], presents: [], delivered: 0, dark: 0, rung: 0,              // for those modes; dark goes from 0 to 1 as the lights go out
   trial: null,                                                    // on a preview, another day being tried out, or null for the real one
   made: 0, pillars: [], seams: [], bits: [],
   began: 0, visits: 0,                                            // when the run started, and how many worlds it has been in
   chonk: 0, girth: 0, fasting: 0, snacks: [], pops: [],           // girth follows chonk smoothly, and fasting counts gaps since a snack
   gust: null, mud: [], mudIn: 0, says: '', sayNext: '', sayUntil: 0                // for the twists
 };
-const bestKey = () => G.twists ? 'unlikely-flyers-twists-best' : 'happy-walrus-best';     // the first name of the game lives on here
+const modeKey = mode => `unlikely-flyers-${mode}-best`;
+const bestKey = () => G.xmas ? modeKey(G.xmas) : G.twists ? 'unlikely-flyers-twists-best' : 'happy-walrus-best';     // the first name of the game lives on here
 const DAILY_BEST = 'unlikely-flyers-daily-best';                    // holds a day, a score and how far that run got, such as "2026-12-31 14 9"
 // A day that is only tried out is remembered until the page closes, so it can't touch the real best, goal or streak.
 const tried = {}, trialStore = { get: k => tried[k] ?? null, set(k, v) { tried[k] = v; } };
@@ -265,11 +296,13 @@ function saveBest() {
 }
 loadBest();
 // Is this twist in play? Both its flag and the player's switch must be on.
-const twist = name => G.twists && TWISTS[name];
+// The Christmas modes only keep the looks.
+const twist = name => G.twists && TWISTS[name] && (!G.xmas || ['rewards', 'decor', 'modes'].includes(name));
 // One rule of the game, or undefined when nothing special goes. The daily challenge's rule of the day counts in every world and
-// wins from the world's own.
-const dayRule = name => G.daily ? theme().rule[name] : undefined;
+// wins from the world's own, and so do the rules of a Christmas mode.
+const dayRule = name => G.daily ? theme().rule[name] : G.xmas ? MODES[G.xmas].rule[name] : undefined;
 const rule = (name, world = G.world) => dayRule(name) ?? (twist('quirks') ? WORLDS[world].twist[name] : undefined);
+const gap = () => rule('gap') ?? GAP, speed = () => rule('speed') ?? SPEED;
 const flyerX = () => clamp(G.W * .28, 84, 260);
 
 // Everything random that changes how a run plays comes from here. A normal game rolls real dice. The daily challenge makes
@@ -298,10 +331,11 @@ function addPillar(x) {
   }
   const before = G.made++;                                         // gaps to clear before this obstacle
   const sway = rule('sway', world) ?? 0;
-  const lo = GAP / 2 + 48 + sway, hi = SEA - GAP / 2 - 46 - sway;    // leaves room for the swaying
-  const mid = clamp((last?.mid ?? 290) + (luck.course() * 2 - 1) * 165, lo, hi);
+  const lo = gap() / 2 + 48 + sway, hi = SEA - gap() / 2 - 46 - sway;    // leaves room for the swaying
+  const mid = clamp((last?.mid ?? 290) + (luck.course() * 2 - 1) * (rule('climb') ?? 165), lo, hi);
   const snack = twist('snacks') && last?.world === world && (rule('feast') || !last.snack && luck.course() < SNACK_CHANCE);       // never at a cloud
   if (snack) addSnack((last.x + x + PILLAR_W) / 2, (last.mid + mid) / 2, world);
+  if (rule('chimneys') && last?.world === world) G.chimneys.push({ x: (last.x + x + PILLAR_W) / 2, done: false, seed: luck.course() });
   const p = { x, mid, world, sway, snack, before, passed: false, seed: luck.course() };
   place(p); G.pillars.push(p);
 }
@@ -314,22 +348,23 @@ function addSnack(x, line, world) {
 const swing = (p, t) => (t - G.began) * SWAY_RATE + p.seed * 6.28;
 function place(p) {
   const y = p.mid + Math.sin(swing(p, G.t)) * p.sway;
-  p.top = y - GAP / 2; p.bottom = y + GAP / 2;
+  p.top = y - gap() / 2; p.bottom = y + gap() / 2;
 }
 // Did the swaying obstacle just reach the top and start back down? Its leaves rustle then.
 const turns = (p, dt) => { const speed = t => Math.cos(swing(p, t)); return speed(G.t - dt) < 0 && speed(G.t) >= 0; };
 const randomWorld = () => Math.floor(Math.random() * WORLDS.length);
 const slim = () => ({ chonk: rule('chonk') ?? 0, girth: rule('chonk') ?? 0, fasting: 0, snacks: [], pops: [] });
 function start(again) {
+  if (G.xmas && !modesOpen()) { leaveMode(); refresh(); }          // it was still the 26th when the last run began
   if (G.daily) newDay();
   else if (again) G.world = dared()?.world ?? randomWorld();         // a dare keeps its animal until it is beaten
-  Object.assign(G, { mode: 'play', paused: false, score: 0, gaps: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], began: G.t, visits: 0, eaten: 0, row: 0, round: 0, near: 0, won: [], puffs: [], ...slim() });
+  Object.assign(G, { mode: 'play', paused: false, score: 0, gaps: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], began: G.t, visits: 0, eaten: 0, row: 0, round: 0, near: 0, won: [], puffs: [], chimneys: [], presents: [], delivered: 0, rung: 0, ...slim() });
   luck.course = dice('course');
   G.y = G.daily ? 300 : Math.min(G.y, 300);
   // Wide screens don't wait long for the first obstacle. In the daily challenge it takes the same time on every screen, and so
   // does all that follows: where the vines are when you reach them, and when the wind blows.
   addPillar(G.daily ? flyerX() + 480 : Math.min(G.W + 130, flyerX() + 480));
-  run = G.trial ? null : ask('start'); shareNews = '';
+  run = G.trial || G.xmas ? null : ask('start'); shareNews = '';
   enter(); flap(); ui();
 }
 // The animal has just arrived in a world: say what is different here.
@@ -337,6 +372,7 @@ function enter() {
   G.gust = null; G.mudIn = 1.2; G.sayUntil = 0; G.sayNext = ''; G.visits++;
   luck.wind = dice('wind ' + G.visits); luck.mud = dice('mud ' + G.visits);
   if (G.daily && G.visits === 1) say(theme().says);
+  if (G.xmas && G.visits === 1) say(MODES[G.xmas].says);
   const { says, ...quirk } = WORLDS[G.world].twist;
   if (twist('quirks') && !Object.keys(quirk).some(name => dayRule(name))) say(says);       // unless the rule of the day replaces it
 }
@@ -368,7 +404,7 @@ const reaches = s => ((s.x - flyerX()) / (hitX() + SNACK_R)) ** 2 + ((s.y - G.y)
 function eat(s) {
   G.score += SNACK_POINTS; G.fasting = 0; G.eaten++; G.row++;
   if (G.chonk < CHONK_MAX && ++G.chonk === CHONK_MAX) { say('Maximum chonk!'); ui(); }
-  G.pops.push({ x: s.x, y: s.y - 24, age: 0 });
+  G.pops.push({ x: s.x, y: s.y - 24, age: 0, n: SNACK_POINTS });
   sound.munch(); burst(7, s.y, -200, SNACKS[flying(s.world).snack].crumbs); tally();
 }
 // Every few gaps without a snack, the animal loses one level.
@@ -376,23 +412,45 @@ function digest() {
   if (!G.chonk || ++G.fasting < SLIM_AFTER) return;
   G.chonk--; G.fasting = 0; sound.slim();
 }
-function flap() { G.vy = rule('flap') ?? FLAP; G.wing = 1; sound[rule('flapSound') ?? 'flap'](); }
+function flap() {
+  G.vy = rule('flap') ?? FLAP; G.wing = 1; sound[rule('flapSound') ?? 'flap']();
+  if (G.xmas) { const { carol } = MODES[G.xmas]; sound.bell(carol[G.rung++ % carol.length]); }
+  if (rule('chimneys')) G.presents.push({ x: flyerX() - 8, y: G.y + 20 * tallness(), vy: 40, n: G.presents.at(-1)?.n + 1 || 0, age: 0 });
+}
+// Presents fall straight down on the screen while the chimneys come closer, so the trick is to flap a little early. One lands in a
+// chimney, on an obstacle or on the ground. Missing costs nothing.
+function deliver(dt) {
+  for (const it of G.presents) {
+    const from = it.y;
+    it.age += dt; it.vy += 1100 * dt; it.y += it.vy * dt;
+    const c = G.chimneys.find(c => Math.abs(c.x - it.x) < CHIMNEY_W / 2 && from <= CHIMNEY_Y && it.y > CHIMNEY_Y);
+    if (c) {
+      it.gone = true;
+      if (c.done) continue;                                         // one present for each house
+      c.done = true; G.delivered++; G.score += DELIVERY_POINTS;
+      G.pops.push({ x: c.x, y: CHIMNEY_Y - 16, age: 0, n: DELIVERY_POINTS }); sound.jingle(); burst(9, CHIMNEY_Y, -260, '#ffd23f', c.x); tally();
+    } else if (it.y > SEA || G.pillars.some(p => it.x > p.x && it.x < p.x + PILLAR_W && it.y > p.bottom)) {
+      it.gone = true; burst(5, Math.min(it.y, SEA), -150, '#ffffff', it.x);
+    }
+  }
+  G.presents = G.presents.filter(it => !it.gone);
+}
 function crash() {
   G.mode = 'fall'; G.gust = null; G.vy = -300; G.shake = calm.matches ? 0 : 1;
   sound.bonk(); navigator.vibrate?.(60);
   ui();
 }
-function burst(n, y, up, colour) {
-  for (let i = 0; i < n; i++) G.bits.push({ x: flyerX() + (Math.random() - .5) * 60, y, vx: (Math.random() - .5) * 260, vy: up * (.3 + Math.random() * .7), r: 2 + Math.random() * 5, colour });
+function burst(n, y, up, colour, x = flyerX()) {
+  for (let i = 0; i < n; i++) G.bits.push({ x: x + (Math.random() - .5) * 60, y, vx: (Math.random() - .5) * 260, vy: up * (.3 + Math.random() * .7), r: 2 + Math.random() * 5, colour });
 }
 function land() {
   const w = WORLDS[G.world];
-  G.mode = 'over'; G.flew = flying(); G.gust = null; G.y = SEA - 12; G.overAt = G.t; G.intro = 1;
+  G.mode = 'over'; G.flew = flying(); G.gust = null; G.y = SEA - 12; G.overAt = G.t; G.intro = 1; G.presents = [];
   sound[w.landing](); burst(26, SEA, -470, w.spray);
   G.record = G.score > G.best;
   if (G.record) { G.best = G.score; G.bestGaps = G.gaps; saveBest(); }
   if (G.daily && G.score) keepStreak();
-  if (G.score && !G.trial) send(board(), { run, score: G.score, gaps: G.gaps });
+  if (G.score && !G.trial && !G.xmas) send(board(), { run, score: G.score, gaps: G.gaps });
   ui();
 }
 function hits(p) {
@@ -417,6 +475,7 @@ function step(dt) {
   G.wing = Math.max(0, G.wing - dt * 3.4);
   leaveTrail(dt);
   G.shake = Math.max(0, G.shake - dt * 3);
+  G.dark = clamp(G.dark + (rule('dark') && (G.mode === 'ready' || G.mode === 'play') ? 2.5 : -2.5) * dt, 0, 1);       // the lights go on after a crash
   for (const b of G.bits) { b.vy += 900 * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
   G.bits = G.bits.filter(b => b.y < SEA + 20);
   for (const m of G.mud) { m.age += dt; m.y += 20 * dt; }
@@ -427,6 +486,7 @@ function step(dt) {
   if (G.mode === 'ready') { G.scroll += 60 * dt; G.y = 300 + Math.sin(G.t * 2.4) * 9; return; }
   if (G.mode === 'over') { const bob = WORLDS[G.world].bob; G.y = SEA - 12 + Math.sin(G.t * 2.4) * 4 * bob; G.rot += ((-.12 + Math.sin(G.t * 1.7) * .06) * bob - G.rot) * Math.min(1, dt * 6); return; }
 
+  deliver(dt);
   G.intro = Math.min(1, G.intro + dt * 2.6);
   G.grow = Math.min(1, G.grow + dt * 1.6);
   const push = G.mode === 'play' ? wind(dt) : 0;
@@ -437,7 +497,7 @@ function step(dt) {
 
   if (G.y < 26) { G.y = 26; G.vy = Math.max(0, G.vy); }
   G.rot += (clamp(G.vy / 900, -.42, .75) - G.rot) * Math.min(1, dt * 11);
-  const dx = SPEED * dt;
+  const dx = speed() * dt;
   G.scroll += dx;
   if (rule('mud') && (G.mudIn -= dt) <= 0) throwMud();
   const next = G.pillars.find(p => !p.passed);
@@ -452,6 +512,8 @@ function step(dt) {
     else if (!s.missed && s.x < flyerX() - 60) { s.missed = true; if (G.row) { G.row = 0; tally(); } }       // out of reach, however round you are
   }
   G.snacks = G.snacks.filter(s => !s.eaten && s.x > -40);
+  for (const c of G.chimneys) c.x -= dx;
+  G.chimneys = G.chimneys.filter(c => c.x > -80);
   for (const s of G.seams) {
     s.x -= dx;
     if (!s.crossed && s.x < flyerX()) { s.crossed = true; G.world = s.to; enter(); ui(); sound.change(); burst(16, G.y, -160, '#ffffff'); }
@@ -528,6 +590,9 @@ const sound = {
   boing() { this.noise(.2, .3, 300); [0, .16, .28].forEach((w, i) => this.tone('sine', 150, 420 - i * 60, .15, .16 - i * .04, w)); },
   // A breeze that swells with the push of the wind and dies down with it, and a faint whistle on top.
   gust() { this.air(2, .22, 320, 620, { soft: 1 }); this.air(1.6, .13, 700, 950, { wait: .3, soft: .8, q: 5 }); },
+  // One soft bell. Every flap in a Christmas mode rings the next note of its carol; a number is how many half steps above A4 it is.
+  bell(note) { const f = 440 * 2 ** (note / 12); this.tone('sine', f, f, .55, .1, 0, .012); this.tone('sine', f * 3, f * 3, .22, .018, 0, .012); },
+  jingle() { [1319, 1568, 2093].forEach((f, i) => this.tone('sine', f, f, .4, .07, i * .07, .015)); },       // small bells
   munch() { this.clip('munch', .5); },
   slim() { this.tone('sine', 420, 760, .2, .1, .1); },
   mud() { this.clip('splat', .35); },
@@ -1116,6 +1181,7 @@ const SPOTS = ['back', 'foot', 'waist', 'eyes', 'hat', 'feelers', 'head', 'own']
 const GOLD = ['#ffd23f', '#d9981c', '#fff3b8'];                   // so a weekday outfit, which can turn gold, is never yellow itself
 let wearing = null;                                               // what the animal being drawn has on: { outfit, gold } or null
 function dress(spot, x, y, size = 1, turn = 0) {
+  if (spot === 'back' && rule('chimneys')) { ctx.save(); ctx.translate(x, y); ctx.scale(size, size); sack(); ctx.restore(); }
   const outfit = wearing?.outfit, part = spot === 'under' ? outfit?.under : outfit?.spot === spot && outfit.draw;
   if (!part) return;
   ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(size, size);
@@ -1123,10 +1189,11 @@ function dress(spot, x, y, size = 1, turn = 0) {
   ctx.restore();
 }
 // Draws one of the CHARACTERS in what the player dressed it in.
-function dressed({ id, draw }, { outfit, gold } = clothes(id)) {
+function dressed({ id, draw, nose }, { outfit, gold } = clothes(id)) {
   wearing = outfit ? { outfit, gold } : null;
   draw();
   wearing = null;
+  if (rule('dark')) { shape('#ff3b2459', oval(...nose, 13, 13)); shape('#ff3b24', oval(...nose, 6.5, 6.5), 2.5); shape('#ffffffd0', oval(nose[0] - 2, nose[1] - 2.4, 1.9, 1.5)); }
   if (gold) for (const [x, y, wait] of [[-34, -24, 0], [44, -30, 2], [-6, 34, 4]]) twinkle(x, y, Math.max(0, Math.sin(G.t * 3 + wait)) * 8);
 }
 function twinkle(x, y, r) {
@@ -1847,14 +1914,95 @@ function banner(y, high, fill, ink, text, small, seed) {
   ctx.fillStyle = ink; ctx.fillText(text, -wide / 2 - 9, y + 22 + wave / 2, wide);      // a long name is squeezed to fit
   if (small) { ctx.font = '800 13px Nunito, "Trebuchet MS", sans-serif'; ctx.fillText(small, -wide / 2 - 9, y + 37 + wave / 2, wide); }
 }
-// The points float up from where the snack was.
-function pop({ x, y, age }) {
+// The points float up from where the snack or the chimney was.
+function pop({ x, y, age, n }) {
   ctx.save(); ctx.globalAlpha = clamp((.8 - age) / .3, 0, 1); ctx.textAlign = 'center'; ctx.lineJoin = 'round';
   ctx.font = '30px "Titan One", "Arial Rounded MT Bold", sans-serif';
-  ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.strokeText('+' + SNACK_POINTS, x, y);
-  ctx.fillStyle = '#ffd23f'; ctx.fillText('+' + SNACK_POINTS, x, y);
+  ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.strokeText('+' + n, x, y);
+  ctx.fillStyle = '#ffd23f'; ctx.fillText('+' + n, x, y);
   ctx.restore();
 }
+// ---------- What the Christmas modes add ----------
+// The sack on the back of whoever is filling in for Santa. 0, 0 is the middle of the back.
+function sack() {
+  shape('#c9372a', () => { ctx.moveTo(6, -6); ctx.bezierCurveTo(-4, -30, -34, -30, -35, -8); ctx.bezierCurveTo(-36, 10, -12, 16, 6, 8); ctx.closePath(); }, 3);
+  shape('#e8604f', oval(-19, -14, 9, 5, -.5));
+  shape('#ffd23f', () => ctx.roundRect(-1, -9, 6, 17, 3), 2.4);
+}
+// What everyone wears in a mode, over whatever the player chose, which is back after it.
+const COSTUMES = {
+  delivery: { gold: false, outfit: { spot: 'hat', colours: ['#e2412e', '#ffffff', '#b52a1a'], draw: (main, dark, light) => santaHat(0, 0, main, dark, light) } },
+  rednose: { gold: false, outfit: { spot: 'feelers', colours: ['#a8703f', '#ffd23f', '#e2412e'], draw(main, dark, light) {
+    for (const [c, w] of [[INK, 8], [main, 3.6]]) for (const k of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(k * 6, 2); ctx.quadraticCurveTo(k * 8, -12, k * 16, -25); ctx.moveTo(k * 8, -8); ctx.lineTo(k * 20, -11); ctx.moveTo(k * 12, -17); ctx.lineTo(k * 4, -26); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke();
+    }
+    bulb(-20, -12, 2.6, 1); bulb(20, -12, 2.6, 0); bulb(-16, -26, 2.6, 2); bulb(16, -26, 2.6, 3);
+  } } }
+};
+// Every obstacle is a candy cane with snow and holly on its end, exactly as big as the usual ones.
+function candy(len) {
+  const w = PILLAR_W, pole = () => ctx.rect(0, 14, w, len);
+  shape('#fffaf4', pole);
+  ctx.save(); ctx.beginPath(); pole(); ctx.clip();
+  for (let y = -40; y < len + 20; y += 58) { shape('#e2412e', poly([[0, y + 44], [w, y], [w, y + 27], [0, y + 71]])); shape('#2f9a57', poly([[0, y + 79], [w, y + 35], [w, y + 40], [0, y + 84]])); }
+  shape('#ffffff70', () => ctx.rect(9, 0, 8, len + 20)); shape('#7a1c2a26', () => ctx.rect(w - 17, 0, 17, len + 20));
+  ctx.restore();
+  shape(null, pole, 4);
+  shape('#ffffff', () => ctx.roundRect(-6, 0, w + 12, 26, 11), 4); shape('#cfe3ef', () => ctx.roundRect(0, 17, w, 5, 2.5));
+  for (const k of [-1, 1]) shape('#2f9a57', oval(w / 2 + k * 11, 12, 10, 5, k * -.35), 2);
+  for (const [x, y] of [[-4, 12], [4, 12], [0, 6]]) shape('#e2412e', oval(w / 2 + x, y, 4, 4), 1.8);
+}
+const candyPair = p => mirrored(candy, p);
+// In a mode it snows in every world, and there is snow on every ground but the sea. Santa's sleigh passes by far away.
+for (const world of WORLDS) {
+  world.wintry = () => { if (world.name !== 'Space') sleigh(); if (world.name !== 'Arctic' && world.name !== 'Farm') snowfall(); };
+  world.snowed = () => {
+    if (world.name === 'Arctic') return;
+    waves(SEA + 6, 3, 44, 1, '#f4faff'); waves(SEA + 26, 4, 60, 1.1, '#dcebf5'); waves(SEA + 50, 3, 52, 1.2, '#c4d9e8');
+  };
+}
+function flurry() {
+  for (let i = 0; i < 16; i++) {
+    const r = 2.6 + i % 3 * .8;
+    shape('#ffffffd0', oval(mod(i * 97.7 + Math.sin(G.t * 1.1 + i) * 20 - G.scroll * 1.15, G.W + 30) - 15, mod(i * 83.3 + G.t * (62 + i % 4 * 14), H + 20) - 10, r, r));
+  }
+}
+const WRAPS = [['#e2412e', '#ffd23f'], ['#2f9a57', '#ffffff'], ['#3d9be0', '#ffd23f'], ['#a86fc4', '#ffffff']];
+function present({ x, y, n, age }) {
+  const [paper, ribbon] = WRAPS[n % 4];
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(age * 9 + n) * .3); ctx.lineJoin = 'round';
+  for (const k of [-1, 1]) shape(ribbon, oval(k * 5, -13, 5, 3.4, k * .5), 2);
+  shape(paper, () => ctx.roundRect(-11, -10, 22, 20, 3), 2.8);
+  shape(ribbon, () => { ctx.rect(-2.5, -8.5, 5, 17); ctx.rect(-9.5, -2.5, 19, 5); });
+  ctx.restore();
+}
+// A house with a big chimney, waiting for its present. It has no dark outline, because nobody can bump into it.
+function chimney({ x, done, seed }) {
+  const wall = ['#e9b87c', '#9fc3d6', '#e7a29a'][Math.floor(seed * 3)], w = CHIMNEY_W / 2, low = SEA + 16;
+  ctx.save(); ctx.translate(x, (1 - G.grow) ** 3 * 200);
+  if (!done) shape(`rgb(255 226 122/${.45 + (calm.matches ? 0 : Math.sin(G.t * 6) * .2)})`, oval(0, CHIMNEY_Y, w + 13, 17));      // waiting
+  shape(wall, () => ctx.rect(-58, SEA - 22, 116, low - SEA + 22));
+  shape('#b5533f', () => ctx.rect(-w, CHIMNEY_Y, w * 2, SEA - 22 - CHIMNEY_Y));                                              // the stack
+  shape('#93402f', () => { for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) ctx.rect(-w + 3 + k * 20 + (i % 2) * 8, CHIMNEY_Y + 14 + i * 11, 11, 4); });
+  shape('#8a4f3d', poly([[-w - 38, SEA - 20], [-w - 2, SEA - 44], [w + 2, SEA - 44], [w + 38, SEA - 20]]));
+  shape('#ffffff', () => { ctx.moveTo(-w - 42, SEA - 17); ctx.lineTo(-w - 4, SEA - 48); ctx.lineTo(w + 4, SEA - 48); ctx.lineTo(w + 42, SEA - 17); ctx.quadraticCurveTo(w + 30, SEA - 26, w + 16, SEA - 24); ctx.quadraticCurveTo(0, SEA - 34, -w - 16, SEA - 24); ctx.quadraticCurveTo(-w - 30, SEA - 26, -w - 42, SEA - 17); ctx.closePath(); });
+  shape('#4a2430', oval(0, CHIMNEY_Y + 1, w - 3, 6));                                                                         // the way in
+  shape('#ffffff', () => { ctx.roundRect(-w - 7, CHIMNEY_Y + 1, w * 2 + 14, 11, 5.5); });
+  for (const at of [-37, 37]) shape(done ? '#ffe27a' : '#5b6a86', () => ctx.roundRect(at - 10, SEA - 12, 20, 18, 3));           // the lights go on
+  shape('#8a4f3d', () => ctx.roundRect(-9, SEA - 14, 18, 32, 3));
+  ctx.restore();
+}
+// The dark of Red Nose Night, with a hole in it around the nose. It reaches a bit further ahead than behind.
+const NIGHT = '#050a1e';
+const glow = () => Math.max(GLOW_LEAST, GLOW - GLOW_FADES * G.gaps);
+function night() {
+  const { x, y, size } = stance(), [a, b] = flying().nose, turn = G.rot, reach = glow() * Math.max(1, size / 1.1);
+  const nx = x + (a * Math.cos(turn) - b * Math.sin(turn)) * size, ny = y + (a * Math.sin(turn) + b * Math.cos(turn)) * size;
+  const light = ctx.createRadialGradient(nx + reach * .1, ny, 0, nx + reach * .1, ny, reach);
+  for (const [at, colour] of [[0, '#ff5a3c26'], [.35, '#5a1c2a40'], [.7, NIGHT + '99'], [1, NIGHT + 'fa']]) light.addColorStop(at, colour);
+  ctx.save(); ctx.globalAlpha = G.dark; ctx.fillStyle = light; ctx.fillRect(-20, -20, G.W + 40, H + 40); ctx.restore();
+}
+
 // Draws a layer of every world on screen, each clipped to its own side of the cloud border.
 // On phones the bar above the game has the colour of the sky, so obstacles fade into the sky instead of being cut off by it.
 const HAZE = 60;
@@ -1876,17 +2024,21 @@ function draw() {
   if (G.shake) ctx.translate(Math.sin(G.t * 70) * 7 * G.shake, Math.cos(G.t * 57) * 5 * G.shake);
   merry = twist('decor') && inSeason('christmas');
   eachWorld('back');
+  const festive = G.xmas && merry;
+  if (festive) eachWorld('wintry');
   for (const p of G.puffs) puff(p.trail, p, p.size);                              // behind the obstacles, so it never hides one
-  for (const p of G.pillars) { WORLDS[p.world].obstacle(p); if (merry) trim(p); }
+  for (const p of G.pillars) { if (festive) candyPair(p); else { WORLDS[p.world].obstacle(p); if (merry) trim(p); } }
   const seams = G.seams.filter(s => s.x < G.W + 100);
   if (phone.matches) eachWorld('haze');                                            // before the clouds, which cover the line between two skies
   if (G.mode !== 'over') for (const s of seams) border(s.x);
   if (twist('ghosts')) for (const p of G.pillars) flag(p);                         // behind the snacks and the animal, so it never hides them
   G.snacks.forEach(drawSnack);
+  G.chimneys.forEach(chimney); G.presents.forEach(present);
   flyer();
-  eachWorld('front');
+  eachWorld('front'); if (festive) { eachWorld('snowed'); flurry(); }
   for (const s of seams) border(s.x, G.mode === 'over' ? -10 : SEA + 20);          // cover the join in the ground too
   for (const b of G.bits) shape(b.colour, oval(b.x, b.y, b.r, b.r));
+  if (G.dark) night();
   if (G.gust?.age > 0) streaks(G.gust);
   for (const m of G.mud) splat(m);
   G.pops.forEach(pop);
@@ -1930,7 +2082,7 @@ function flyer() {
   const { x, y, size } = stance();
   ctx.save(); ctx.translate(x, y); ctx.rotate(G.rot); ctx.scale(size * wideness(), size * tallness());
   ctx.lineJoin = ctx.lineCap = 'round';
-  dressed(flying());
+  dressed(flying(), G.xmas ? COSTUMES[G.xmas] : undefined);
   ctx.restore();
 }
 
@@ -1941,7 +2093,7 @@ function resize() {
   const dpr = Math.min(devicePixelRatio || 1, 2), oldX = flyerX();
   canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
   scale = canvas.height / H; G.W = canvas.width / scale;
-  const shift = flyerX() - oldX; for (const p of [...G.pillars, ...G.seams, ...G.snacks]) p.x += shift;           // keep obstacles where they were relative to the animal
+  const shift = flyerX() - oldX; for (const p of [...G.pillars, ...G.seams, ...G.snacks, ...G.chimneys, ...G.presents]) p.x += shift;           // keep obstacles where they were relative to the animal
   gradients(); draw();
 }
 // The numbers that change during a run: the score and the chonk meter. The last circle drains with each gap without a snack.
@@ -1973,7 +2125,7 @@ function ui() {
   $('trophy').hidden = !table || !resting;
   $('standing').hidden = !table || !(G.score || table.you.name);
   $('standing').textContent = standing();
-  challengeUi(); dailyUi(); rewardsUi();
+  challengeUi(); dailyUi(); modesUi(); rewardsUi();
 }
 
 // ---------- Daily challenge. Everyone gets the same run for one day: the date decides the first world and all the luck. ----------
@@ -2067,6 +2219,8 @@ let shown = today();
 function wakeUp() {
   if (G.mode !== 'ready' && G.mode !== 'over' || shown === today()) return;
   shown = today();
+  if (G.xmas && !modesOpen()) { if (sheet === 'modes') closeSheet(); leaveMode(); toTitle(); return refresh(); }
+  if (sheet === 'modes' && !modesOpen()) closeSheet();
   if (!G.daily || G.trial) return ui();
   if (sheet === 'board') closeSheet();                              // it lists yesterday's scores
   takeDaily(); toTitle(); refresh();
@@ -2074,8 +2228,10 @@ function wakeUp() {
 function leaveDaily() {
   G.daily = G.trial = null;
   if (dailyLink()) history.replaceState(null, '', '/');
-  if (challenge) takeChallenge(); else { G.twists = ownSetting(); loadBest(); }
+  ownGame();
 }
+// Back to the game the player had before the daily challenge or a Christmas mode.
+function ownGame() { if (challenge) takeChallenge(); else { G.twists = ownSetting(); loadBest(); } }
 function swapDaily() {
   if (tooSoon()) return;
   if (beaten()) forgetChallenge();                                 // or the same dare would be waiting on the way back
@@ -2116,6 +2272,46 @@ for (const [id, day] of [['next-day', () => dayAfter(G.daily)], ['next-goal', ()
 }
 for (const id of ['daily', 'swap']) $(id).addEventListener('click', e => { e.currentTarget.blur(); swapDaily(); });
 
+// ---------- Christmas modes. Two games for a few days: an easy one and a hard one. ----------
+function modesOpen() {
+  if (tryingSeason !== null) return tryingSeason;                 // on a preview, the Xmas button in the wardrobe
+  const now = today().slice(5);
+  return MODE_DAYS.first <= now && now <= MODE_DAYS.last;
+}
+function takeMode(mode) {
+  if (beaten()) forgetChallenge();
+  if (G.daily) leaveDaily();
+  G.xmas = mode; G.twists = true; loadBest();
+}
+function leaveMode() { G.xmas = null; ownGame(); }
+function modesUi() {
+  const mode = MODES[G.xmas], open = twist('modes') && modesOpen();
+  $('mode').hidden = !mode;
+  $('merry').hidden = !open || !!G.daily || !!dared();              // the title has room for one more button, not two
+  $('swap-merry').hidden = !open || !!G.daily;
+  $('merry-why').textContent = mode ? 'Pick another, or go back' : `One easy, one hard, until ${dayName(`2000-${MODE_DAYS.last}`, 'short')}!`;
+  $('swap-merry').textContent = mode ? 'Pick another mode' : 'Play a Christmas mode 🎄';
+  $('leave').hidden = !mode;
+  for (const id of Object.keys(MODES)) {
+    const best = Number(store.get(modeKey(id))) || 0;
+    $('best-' + id).textContent = best ? `Your best: ${best}` : 'Not played yet';
+    $('pick-' + id).setAttribute('aria-pressed', id === G.xmas);
+  }
+  if (!mode) return;
+  $('quip').textContent = mode.quips[G.score >= 25 ? 3 : G.score >= 10 ? 2 : G.score >= 3 ? 1 : 0];
+  $('mode-name').textContent = `${mode.name} ${mode.emoji}`; $('mode-what').textContent = mode.what;
+  $('which-day').hidden = false;
+  $('which-day').textContent = `${mode.name} ${mode.emoji}${G.xmas === 'delivery' ? `, ${G.delivered} delivered` : ''}`;
+}
+function pickMode(mode) {
+  if (sheet) closeSheet();
+  if (mode && modesOpen()) takeMode(mode); else if (G.xmas) leaveMode();
+  toTitle(); refresh();
+}
+for (const id of ['merry', 'swap-merry']) $(id).addEventListener('click', e => { e.currentTarget.blur(); if (!tooSoon()) openSheet('modes'); });
+for (const id of Object.keys(MODES)) $('pick-' + id).addEventListener('click', () => pickMode(id));
+$('leave').addEventListener('click', () => pickMode(null));
+
 // ---------- Rewards. Doing the goal of the day earns a stamp, at most one a day, and stamps unlock things to wear and to fly as. ----------
 // To add a set, draw seven outfits in OUTFITS and list them here from Sunday to Saturday, with the first day they can be won in
 // `from`. Until that day nobody sees them. Add sets at the end and never reorder them: what a player owns is worked out from these
@@ -2130,18 +2326,18 @@ const GOLD_GOALS = 4;
 // Who can fly. `home` is the world they fly in. The first of each world is its own animal, which flies there until the player picks
 // another. `stamps` is how many it takes to unlock one, and without it everyone has
 // it from the start. The outfits made for one character have their own `stamps`, in OUTFITS. A `from`, as in SETS, hides either of them
-// until that day. `snack` is what they can't resist, from SNACKS. Everyone flies by the same rules, with the same hit area.
+// until that day. `snack` is what they can't resist, from SNACKS, and `nose` is where it glows on Red Nose Night. Everyone flies by the same rules, with the same hit area.
 const CHARACTERS = [
-  { id: 'walrus', name: 'walrus', home: 'Arctic', draw: walrus, snack: 'clam' },
-  { id: 'elephant', name: 'elephant', home: 'Savanna', draw: elephant, snack: 'peanut' },
-  { id: 'pig', name: 'pig', home: 'Farm', draw: pig, snack: 'apple' },
-  { id: 'sloth', name: 'sloth', home: 'Jungle', draw: sloth, snack: 'hibiscus' },
-  { id: 'human', name: 'office worker', home: 'Space', draw: human, snack: 'donut' },
-  { id: 'scientist', name: 'scientist', home: 'Space', draw: scientist, snack: 'pie', cheer: 'For science!' },
-  { id: 'polarbear', name: 'polar bear', home: 'Arctic', draw: polarbear, snack: 'fish', stamps: 10, cheer: 'Bear-y impressive!' },
-  { id: 'lion', name: 'lion', home: 'Savanna', draw: lion, snack: 'steak', stamps: 20, cheer: 'The mane event!' },
-  { id: 'cow', name: 'cow', home: 'Farm', draw: cow, snack: 'clover', stamps: 32, cheer: 'Udderly great!' },
-  { id: 'monkey', name: 'monkey', home: 'Jungle', draw: monkey, snack: 'bananas', stamps: 39, cheer: 'Bananas!' }
+  { id: 'walrus', name: 'walrus', home: 'Arctic', draw: walrus, nose: [30, -4], snack: 'clam' },
+  { id: 'elephant', name: 'elephant', home: 'Savanna', draw: elephant, nose: [53, 4], snack: 'peanut' },
+  { id: 'pig', name: 'pig', home: 'Farm', draw: pig, nose: [38, -1], snack: 'apple' },
+  { id: 'sloth', name: 'sloth', home: 'Jungle', draw: sloth, nose: [27, 1], snack: 'hibiscus' },
+  { id: 'human', name: 'office worker', home: 'Space', draw: human, nose: [30, 0], snack: 'donut' },
+  { id: 'scientist', name: 'scientist', home: 'Space', draw: scientist, nose: [30, 0], snack: 'pie', cheer: 'For science!' },
+  { id: 'polarbear', name: 'polar bear', home: 'Arctic', draw: polarbear, nose: [41, -4], snack: 'fish', stamps: 10, cheer: 'Bear-y impressive!' },
+  { id: 'lion', name: 'lion', home: 'Savanna', draw: lion, nose: [32, -3], snack: 'steak', stamps: 20, cheer: 'The mane event!' },
+  { id: 'cow', name: 'cow', home: 'Farm', draw: cow, nose: [31, 1], snack: 'clover', stamps: 32, cheer: 'Udderly great!' },
+  { id: 'monkey', name: 'monkey', home: 'Jungle', draw: monkey, nose: [26, -2], snack: 'bananas', stamps: 39, cheer: 'Bananas!' }
 ];
 // Outfits with a `season` need no stamps. Everyone has them from the first day to the last, by the player's own date, every year.
 // The saved look has room for one season: before a second one is added, clothes() has to check which season a saved choice was for.
@@ -2416,7 +2612,7 @@ for (const [id, change] of [
   ['add-all', () => { for (let i = 0; i < 1000 && (nextPrize() || waiting()); i++) addStamp(); }],
   ['add-none', () => { pretend = tryingSeason = null; }],
   ['try-season', () => { pretend ??= pretendStore(); tryingSeason = !inAnySeason(); }]
-]) $(id).addEventListener('click', () => { if (!isPreview()) return; change(); G.won = []; readLook(); showWardrobe(); });
+]) $(id).addEventListener('click', () => { if (!isPreview()) return; change(); G.won = []; if (G.xmas && !modesOpen()) leaveMode(); readLook(); showWardrobe(); });
 // A goal done today before there were stamps still gets one.
 {
   const done = store.get(DAILY_GOAL);
@@ -2450,7 +2646,7 @@ function readChallenge(path) {
   return { score: Number(score), world, who, twists: !original, cheered: false };
 }
 // Only counts in the game it was scored in, since the original, the twists and the daily challenge don't compare.
-const dared = () => !G.daily && challenge?.twists === G.twists ? challenge : null;
+const dared = () => !G.daily && !G.xmas && challenge?.twists === G.twists ? challenge : null;
 const beaten = () => !!dared() && G.score > dared().score;
 // Once beaten, the player goes back to their own setting, which may be the other game with its own scores.
 function forgetChallenge() {
@@ -2471,7 +2667,7 @@ function challengeUi() {
     $('verdict').textContent = won ? `You beat your friend's ${dare.score}!` : `${dare.score + 1 - G.score} more to beat ${dare.score}`;
   }
   $('target').className = $('verdict').className = won ? 'beaten' : '';
-  $('share').hidden = !(G.daily ? G.best : G.score);
+  $('share').hidden = !!G.xmas || !(G.daily ? G.best : G.score);
   $('share-says').textContent = shareNews || (G.daily ? 'Share your day' : won ? 'Dare them back' : 'Dare a friend');
 }
 // The moment the friend's score is passed, in the middle of a run.
@@ -2515,8 +2711,8 @@ let run = null;                                                   // the server'
 // table: the latest version, or null if it was never reached. unsent: a finished run the server hasn't confirmed yet.
 // sending: it is on its way now. missed: the last run didn't reach the leaderboard.
 const newBoard = (twists, day) => ({ game: { twists, day }, table: null, unsent: null, sending: false, missed: false });
-const boards = { original: newBoard(false), twists: newBoard(true), trial: newBoard(true) };      // a day that is tried out never reaches the server
-const board = () => G.trial ? boards.trial : G.daily ? boards[G.daily] ??= newBoard(true, G.daily) : G.twists ? boards.twists : boards.original;
+const boards = { original: newBoard(false), twists: newBoard(true), trial: newBoard(true), modes: newBoard(true) };      // a day that is tried out and the Christmas modes never reach the server
+const board = () => G.xmas ? boards.modes : G.trial ? boards.trial : G.daily ? boards[G.daily] ??= newBoard(true, G.daily) : G.twists ? boards.twists : boards.original;
 
 async function ask(action, more) {
   try {
@@ -2529,7 +2725,7 @@ async function ask(action, more) {
 }
 // `at` is the board the news is about, which may no longer be the one on screen.
 function update(at, news) { if (news) at.table = news; ui(); if (!$('board').hidden) showRows(); }
-function refresh() { const at = board(); if (at === boards.trial) return; return ask('show', at.game).then(news => update(at, news)); }
+function refresh() { const at = board(); if (at === boards.trial || at === boards.modes) return; return ask('show', at.game).then(news => update(at, news)); }
 async function send(at, finished) {
   if (at.unsent && at.unsent.score >= finished.score) finished = at.unsent;             // after a lost connection, keep the better run
   at.unsent = finished; at.sending = true;
@@ -2587,11 +2783,12 @@ function openBoard() {
 // Turning the twists on or off starts afresh from the title, so a score never sits next to the other game's best.
 function setTwists(on) {
   if (G.daily) leaveDaily();
+  G.xmas = null;
   G.twists = on; store.set('unlikely-flyers-twists', on ? 'on' : 'off'); loadBest();
   toTitle(); refresh();
 }
 function toTitle() {
-  if (G.mode === 'over') Object.assign(G, { mode: 'ready', score: 0, record: false, rot: 0, intro: 0, pillars: [], seams: [], bits: [], mud: [] });
+  if (G.mode === 'over') Object.assign(G, { mode: 'ready', score: 0, record: false, rot: 0, intro: 0, pillars: [], seams: [], bits: [], mud: [], chimneys: [], presents: [], delivered: 0 });
   Object.assign(G, slim());
   ui();
 }
@@ -2606,7 +2803,7 @@ $('naming').addEventListener('submit', async e => {
   else $('name').value = news.you.name || '';
 });
 for (const id of ['trophy', 'standing']) $(id).addEventListener('click', openBoard);
-for (const id of ['close', 'done', 'hung']) $(id).addEventListener('click', closeSheet);
+for (const id of ['close', 'done', 'hung', 'picked']) $(id).addEventListener('click', closeSheet);
 // A short wait after a run, so a late tap doesn't skip the score.
 const tooSoon = () => G.mode === 'over' && G.t - G.overAt <= .5;
 function press() {
@@ -2642,9 +2839,10 @@ addEventListener('focus', wakeUp);
 // The bars above and below the game on a phone take on the sky and ground of the world the animal is in.
 let edged = -1;
 function edges() {
-  if (edged === G.world) return;
-  edged = G.world;
-  const [sky, ground] = WORLDS[G.world].edges;
+  const dark = G.dark > .5, snowy = !dark && G.xmas && merry && WORLDS[G.world].name !== 'Arctic', now = dark ? NIGHT : G.world + (snowy ? ' snow' : '');
+  if (edged === now) return;
+  edged = now;
+  const [sky, ground] = dark ? [NIGHT, NIGHT] : [WORLDS[G.world].edges[0], snowy ? '#c4d9e8' : WORLDS[G.world].edges[1]];
   document.documentElement.style.background = document.body.style.background = sky;
   $('theme').setAttribute('content', sky);
   for (const [id, colour] of [['edge-top', sky], ['edge-bottom', ground]]) {

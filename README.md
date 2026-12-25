@@ -27,7 +27,7 @@ Two sounds are recordings from Freesound, trimmed to fit and free for anyone to 
 - **Tuning:** gravity, speed and gap size are constants at the top of the script.
 - **Worlds:** each entry in the `WORLDS` list has its own scenery, obstacle and twist. Add an entry to add a world, and an animal with that `home` in `CHARACTERS`.
 - **Twists:** a world's `twist` lists only what is different there, such as `gravity: 900`. The game asks `rule('gravity')` as it runs and uses the usual number when there is no answer, which is always the case with twists off.
-- **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules, `snacks` for snacks and the chonk meter, `ghosts` for the flags where your best run and others' ended, `daily` for the daily challenge, `rewards` for stamps, outfits and more characters, and `decor` for Christmas in the worlds. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
+- **Flags:** `TWISTS`, near the top of the script, has one flag per twist: `quirks` for the worlds' own rules, `snacks` for snacks and the chonk meter, `ghosts` for the flags where your best run and others' ended, `daily` for the daily challenge, `rewards` for stamps, outfits and more characters, `decor` for Christmas in the worlds, and `modes` for the Christmas modes. Set one to `false` to take that twist out for everyone. Players only see the single switch in the settings.
 - **Snacks:** a snack appears between some obstacles, always off the direct line, so it's a choice. Eating raises `G.chonk`, and size, hit area and weight all follow from that one number. Every character has its own favorite, so a lion finds steaks where an elephant finds peanuts: `snack` in `CHARACTERS` names a drawing in `SNACKS`. It only changes how a snack looks.
 - **Ghosts:** the leaderboard's reply says how many gaps each player's best run cleared, and `flag` draws a flag at the obstacle after that. Up to 12 players are in a reply: the top 10, you, and whoever is just ahead of you. Your own flag comes from your browser, so it works without the leaderboard too. The daily challenge has its own flags, from that day's runs.
 - **Leaderboard:** the only part that needs a server. See below.
@@ -47,6 +47,17 @@ The day is the player's own calendar date, so a new challenge starts at midnight
 - **Sharing:** the score card shares the day's name, your best score, place and streak, with a link to `/daily`. That opens the challenge of the day it is opened.
 
 Changing the tuning, the worlds or the order in which numbers are taken from `luck` also changes that day's run, so scores from before and after such an update don't compare.
+
+## Christmas modes
+
+From December 24 to 26, by the player's own date, a button on the title screen offers two extra games. They show up again every year.
+
+- **Special Delivery** is the easy one. The character is smaller, the gaps are bigger, everything is slower, and every flap drops a present. One in a chimney gives 2 points, and a miss costs nothing.
+- **Red Nose Night** is the hard one. It's dark, and only the character's red nose gives light, which slowly fades. A test plays it with a bot that can't react to a gap before it is lit, so the dark stays fair.
+
+Both are dressed up for looks only: candy canes for obstacles (`candy`), snow in every world, and a Santa hat or antlers for everyone (`COSTUMES`), whatever they wear otherwise. Every flap rings the next note of an old carol that is free for anyone to use.
+
+`MODES` has their names and rules, which work like a rule of the day, and `MODE_DAYS` the dates. The worlds' own rules, snacks and flags are off. Only a best score for each mode is kept, in the browser: nothing goes to the leaderboard, and there are no stamps or dares. To see the modes on other days, open the wardrobe on a preview and press "Xmas" ("No Xmas" hides them, and if it says that while they are missing, press it twice).
 
 ## Rewards
 
