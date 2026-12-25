@@ -300,7 +300,7 @@ test('a broken challenge link is a normal game', () => {
 });
 
 test('with every twist flagged off, a challenge from the twists game is a normal game', () => {
-  const none = { quirks: false, snacks: false, ghosts: false, daily: false, rewards: false, decor: false };
+  const none = { quirks: false, snacks: false, ghosts: false, daily: false, rewards: false, decor: false, modes: false };
   assert.equal(openLink('/beat/5/pig', {}, none).G.twists, false);
   assert.equal(openLink('/beat/5/pig', {}, none).run('challenge'), null);
   assert.equal(openLink('/beat/5/pig/original', {}, none).run('challenge').score, 5);
@@ -541,10 +541,10 @@ test('without twists nothing sways, blows, splats or tempts, and nothing is anno
 });
 
 test('every twist is on for everyone, unless its hidden flag is off', () => {
-  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true, ghosts: true, daily: true, rewards: true, decor: true });
+  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true, ghosts: true, daily: true, rewards: true, decor: true, modes: true });
   for (const quirks of [true, false]) for (const snacks of [true, false]) {
     const game = loadGame({}, undefined, { quirks, snacks });
-    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks, ghosts: true, daily: true, rewards: true, decor: true });
+    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks, ghosts: true, daily: true, rewards: true, decor: true, modes: true });
     game.run('G.world = 4; press()');
     const label = JSON.stringify({ quirks, snacks });
     assert.equal(game.run("rule('gravity')"), quirks ? 900 : undefined, label);
@@ -559,7 +559,7 @@ test('every twist is on for everyone, unless its hidden flag is off', () => {
 });
 
 test('with every flag off, only the original game is left, and no switch', () => {
-  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false, ghosts: false, daily: false, rewards: false, decor: false });
+  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false, ghosts: false, daily: false, rewards: false, decor: false, modes: false });
   assert.equal(game.G.twists, false);
   assert.equal(game.G.best, 12);
   assert.equal(game.elements.gear.hidden, true);
@@ -1613,4 +1613,116 @@ test('a recording that did not arrive is tried again before the next run, not du
   game.G.mode = 'over';
   await tap();
   assert.equal(game.run('sound.clips.munch.duration'), 1);
+});
+
+// ---------- Christmas modes ----------
+const onDay = (day, saved, server) => { const game = loadGame(saved, server); game.run(`today = () => '${day}'; ui()`); return game; };
+
+test('the Christmas modes are there from December 24 to 26, and gone after', () => {
+  for (const [day, open] of [['2026-12-23', false], ['2026-12-24', true], ['2026-12-26', true], ['2026-12-27', false], ['2027-01-02', false]]) {
+    const { elements } = onDay(day);
+    assert.equal(elements.merry.hidden, !open, day);
+    assert.equal(elements['swap-merry'].hidden, !open, day);
+  }
+  assert.equal(onDay('2026-12-25', { 'unlikely-flyers-twists': 'off' }).elements.merry.hidden, true, 'the original game stays as it was');
+});
+
+test('a mode left open past the 26th makes way for the normal game, but never during a run', () => {
+  for (const back of ['wakeUp()', 'press()']) {
+    const game = onDay('2026-12-26', { 'unlikely-flyers-twists-best': '9' });
+    game.run("shown = today(); pickMode('delivery'); press(); today = () => '2026-12-27'; wakeUp(); step(STEP)");
+    assert.equal(game.G.xmas, 'delivery');
+    game.run('G.y = SEA; step(STEP)'); wait(game, 1);
+    game.run(back);
+    assert.equal(game.G.xmas, null, back);
+    assert.equal(game.G.best, 9, back);
+  }
+});
+
+test('a Christmas mode keeps its own best score and touches nothing else', async () => {
+  for (const mode of ['delivery', 'rednose']) {
+    const saved = { 'unlikely-flyers-twists-best': '9' }, server = () => ({ run: 'r', you: {}, total: 0, rows: [] }), game = onDay('2026-12-25', saved, server);
+    await replies();
+    const before = { ...saved }, asked = game.sent.length;
+    game.run(`pickMode('${mode}'); press()`);
+    playUntil(game, 3);
+    game.run('G.y = SEA; step(STEP)');
+    await replies();
+    const { [`unlikely-flyers-${mode}-best`]: best, [`unlikely-flyers-${mode}-best-gaps`]: gaps, ...rest } = saved;
+    assert.ok(Number(best) >= 3 && Number(gaps) >= 1, mode);
+    assert.deepEqual(rest, before);
+    assert.equal(game.sent.length, asked, 'nothing goes to the leaderboard');
+    for (const id of ['share', 'standing', 'trophy', 'goal', 'daily', 'swap']) assert.equal(game.elements[id].hidden, true, id);
+    wait(game, 1);
+    game.run('pickMode(null)');
+    assert.deepEqual([game.G.xmas, game.G.best, game.G.mode], [null, 9, 'ready']);
+    assert.equal(game.run("rule('speed') ?? rule('dark')"), undefined);
+  }
+});
+
+test('a dare and the daily challenge make way for a mode, and the dare is back after it', () => {
+  const game = openLink('/beat/50/pig', {});
+  game.run("today = () => '2026-12-25'; pickMode('rednose')");
+  assert.equal(game.elements.dare.hidden, true);
+  game.run('pickMode(null)');
+  assert.equal(game.elements.dare.hidden, false);
+  game.run("takeDaily(); pickMode('delivery')");
+  assert.deepEqual([game.G.daily, game.G.xmas], [null, 'delivery']);
+});
+
+test('the modes have none of the worlds\' own rules, snacks or flags', () => {
+  for (const mode of ['delivery', 'rednose']) for (let world = 0; world < 5; world++) {
+    const game = onDay('2026-12-25');
+    game.run(`pickMode('${mode}'); G.world = ${world}; press()`);
+    for (const name of ['gravity', 'wind', 'sway', 'mud']) assert.equal(game.run(`rule('${name}')`), undefined);
+    assert.equal(game.run("twist('snacks') || twist('ghosts')"), false);
+    assert.equal(game.elements.chonk.hidden, true);
+    game.run('step(STEP); draw()');
+  }
+});
+
+test('a present in a chimney gives 2 points once, and a miss costs nothing', () => {
+  const game = onDay('2026-12-25');
+  const drop = off => game.run(`G.presents = [{ x: 100, y: CHIMNEY_Y - 5, vy: 300, n: 0, age: 0 }]; G.chimneys[0].x = 100 + ${off}; for (let i = 0; i < 40; i++) deliver(STEP)`);
+  game.run("pickMode('delivery'); press(); G.pillars = []; G.chimneys = [{ x: 100, done: false, seed: 0 }]");
+  drop(50); assert.deepEqual([game.G.score, game.G.delivered, game.G.presents.length], [0, 0, 0]);
+  drop(20); assert.deepEqual([game.G.score, game.G.delivered], [2, 1]);
+  drop(0); assert.deepEqual([game.G.score, game.G.delivered], [2, 1]);
+});
+
+test('Special Delivery is easy: a bot that never aims clears 60 gaps in every world and still hits some chimneys', () => {
+  for (let world = 0; world < 5; world++) {
+    const game = onDay('2026-12-25');
+    game.run(`pickMode('delivery'); G.world = ${world}; press()`);
+    game.run(`while (G.mode === 'play' && G.gaps < 60) { const next = G.pillars.find(p => p.x + PILLAR_W + hitX() > flyerX()); if (G.y > next.bottom - 60 && G.vy > -100) flap(); step(STEP); }`);
+    assert.equal(game.G.gaps, 60);
+    assert.ok(game.G.delivered >= 6, `only ${game.G.delivered}`);
+    assert.equal(game.G.score, 60 + game.G.delivered * 2);
+  }
+});
+
+test('Red Nose Night is fair: a bot that reacts 0.15 s after a gap is lit clears 60, on a narrow phone', () => {
+  for (let world = 0; world < 5; world++) {
+    const game = onDay('2026-12-25');
+    game.G.W = 296;
+    game.run(`pickMode('rednose'); G.world = ${world}; press()`);
+    game.run(`var lit = null, since = 0, aim = G.y; while (G.mode === 'play' && G.gaps < 60) {
+      const next = G.pillars.find(p => p.x + PILLAR_W + hitX() > flyerX()), off = Math.max(0, next.top - G.y, G.y - next.bottom);
+      if (lit !== next && Math.hypot(Math.max(0, next.x - flyerX() - 30), off) < glow() * .78) { lit = next; since = G.t; }
+      if (lit === next && G.t - since > .15) aim = next.bottom - 38;
+      if (G.y > aim && G.vy > -100) flap(); step(STEP);
+    }`);
+    assert.equal(game.G.gaps, 60);
+  }
+});
+
+test('the lights go out for Red Nose Night and on again after a crash, and every character has a nose', () => {
+  const game = onDay('2026-12-25');
+  game.run("pickMode('rednose')"); wait(game, 1);
+  assert.equal(game.G.dark, 1);
+  game.run('frame(last + 16)');
+  assert.equal(game.body.style.background, game.run('NIGHT'));
+  for (const { id, nose } of game.run('CHARACTERS')) assert.equal(nose?.length, 2, id);
+  game.run('press(); G.y = SEA; step(STEP)'); wait(game, 1);
+  assert.equal(game.G.dark, 0);
 });

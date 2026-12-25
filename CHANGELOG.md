@@ -2,6 +2,12 @@
 
 What has changed in [Unlikely Flyers](https://play.unlikely-flyers.workers.dev/) so far, newest first. Numbers such as #13 link to the pull request with the details.
 
+## 2026-12-25
+
+### Added
+
+- **Christmas modes:** two extra games until December 26. In Special Delivery, the easy one, every flap drops a present for the chimneys below. In Red Nose Night, the hard one, your glowing nose is the only light ([#19](https://github.com/luisma13-code/unlikely-flyers/pull/19))
+
 ## 2026-12-24
 
 ### Changed
