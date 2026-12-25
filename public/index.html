@@ -231,7 +231,7 @@ const CHONK_MAX = 5, SLIM_AFTER = 3;                              // the fullest
 // They have no snacks, flags, stamps, dares or leaderboard: only your own best score, kept in the browser.
 const MODE_DAYS = { first: '12-24', last: '12-26' };              // by the player's own date, every year
 const MODES = {
-  delivery: { name: 'Special Delivery', emoji: '🎁', says: 'Aim for the chimneys!', what: 'Every flap drops a present. A chimney gives 2 points.', rule: { gap: 215, speed: 155, chimneys: true } },
+  delivery: { name: 'Special Delivery', emoji: '🎁', says: 'Aim for the chimneys!', what: 'Every flap drops a present. A chimney gives 2 points.', rule: { size: .75, gap: 215, speed: 155, chimneys: true } },
   rednose: { name: 'Red Nose Night', emoji: '🔴', says: 'Follow your nose!', what: 'Your nose is the only light, and it slowly fades.', rule: { climb: 135, dark: true } }
 };
 const DELIVERY_POINTS = 2, CHIMNEY_W = 60, CHIMNEY_Y = SEA - 92;  // how wide the opening is, and how high
@@ -409,7 +409,7 @@ function digest() {
 }
 function flap() {
   G.vy = rule('flap') ?? FLAP; G.wing = 1; sound[rule('flapSound') ?? 'flap']();
-  if (rule('chimneys')) G.presents.push({ x: flyerX() - 8, y: G.y + 20, vy: 40, n: G.presents.at(-1)?.n + 1 || 0, age: 0 });
+  if (rule('chimneys')) G.presents.push({ x: flyerX() - 8, y: G.y + 20 * tallness(), vy: 40, n: G.presents.at(-1)?.n + 1 || 0, age: 0 });
 }
 // Presents fall straight down on the screen while the chimneys come closer, so the trick is to flap a little early. One lands in a
 // chimney, on an obstacle or on the ground. Missing costs nothing.

@@ -1690,6 +1690,13 @@ test('a present in a chimney gives 2 points once, and a miss costs nothing', () 
   drop(0); assert.deepEqual([game.G.score, game.G.delivered], [2, 1]);
 });
 
+test('everyone is smaller in Special Delivery, to look at and to bump into, and only there', () => {
+  const game = onDay('2026-12-25'), size = () => game.run('hitY()'), usual = size();
+  game.run("pickMode('delivery')"); assert.equal(size(), usual * .75);
+  game.run("pickMode('rednose')"); assert.equal(size(), usual);
+  game.run('pickMode(null)'); assert.equal(size(), usual);
+});
+
 test('Special Delivery is easy: a bot that never aims clears 60 gaps in every world and still hits some chimneys', () => {
   for (let world = 0; world < 5; world++) {
     const game = onDay('2026-12-25');
