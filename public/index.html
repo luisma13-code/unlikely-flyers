@@ -230,9 +230,14 @@ const CHONK_MAX = 5, SLIM_AFTER = 3;                              // the fullest
 // The Christmas modes. Each `rule` works like the rule of the day in the daily challenge, and replaces the worlds' own rules.
 // They have no snacks, flags, stamps, dares or leaderboard: only your own best score, kept in the browser.
 const MODE_DAYS = { first: '12-24', last: '12-26' };              // by the player's own date, every year
+// Two old carols that belong to everyone: Jingle Bells (1857) and We Wish You a Merry Christmas (traditional). See bell() for the numbers.
+const JINGLE_BELLS = [7, 7, 7, 7, 7, 7, 7, 10, 3, 5, 7, 8, 8, 8, 8, 8, 7, 7, 7, 7, 5, 5, 7, 5, 10, 7, 7, 7, 7, 7, 7, 7, 10, 3, 5, 7, 8, 8, 8, 8, 8, 7, 7, 7, 10, 10, 8, 5, 3];
+const MERRY_CHRISTMAS = [-2, 3, 3, 5, 3, 2, 0, 0, 0, 5, 5, 7, 5, 3, 2, -2, -2, 7, 7, 8, 7, 5, 3, 0, -2, -2, 0, 5, 2, 3];
 const MODES = {
-  delivery: { name: 'Special Delivery', emoji: '🎁', says: 'Aim for the chimneys!', what: 'Every flap drops a present. A chimney gives 2 points.', rule: { size: .75, gap: 215, speed: 155, chimneys: true } },
-  rednose: { name: 'Red Nose Night', emoji: '🔴', says: 'Follow your nose!', what: 'Your nose is the only light, and it slowly fades.', rule: { climb: 135, dark: true } }
+  delivery: { name: 'Special Delivery', emoji: '🎁', says: 'Aim for the chimneys!', what: 'Every flap drops a present. A chimney gives 2 points.', carol: JINGLE_BELLS, quips: ['Return to sender!', 'Ho ho ho!', 'Santa is impressed!', 'Employee of the month!'],
+    rule: { size: .75, gap: 215, speed: 155, chimneys: true } },
+  rednose: { name: 'Red Nose Night', emoji: '🔴', says: 'Follow your nose!', what: 'Your nose is the only light, and it slowly fades.', carol: MERRY_CHRISTMAS, quips: ['Lights out!', 'What a bright nose!', 'You lead the sleigh!', 'A legend of the night!'],
+    rule: { climb: 135, dark: true } }
 };
 const DELIVERY_POINTS = 2, CHIMNEY_W = 60, CHIMNEY_Y = SEA - 92;  // how wide the opening is, and how high
 const GLOW = 220, GLOW_LEAST = 170, GLOW_FADES = 2;               // how far the nose shines, at first and at last, and how much less with every gap
@@ -264,7 +269,7 @@ const G = {
   won: [],                                                        // what this run unlocked
   puffs: [], puffIn: 0, puffed: 0,                                // the trail behind the animal
   xmas: null,                                                     // the Christmas mode in play, from MODES, or null
-  chimneys: [], presents: [], delivered: 0, dark: 0,              // for those modes; dark goes from 0 to 1 as the lights go out
+  chimneys: [], presents: [], delivered: 0, dark: 0, rung: 0,              // for those modes; dark goes from 0 to 1 as the lights go out
   trial: null,                                                    // on a preview, another day being tried out, or null for the real one
   made: 0, pillars: [], seams: [], bits: [],
   began: 0, visits: 0,                                            // when the run started, and how many worlds it has been in
@@ -353,7 +358,7 @@ function start(again) {
   if (G.xmas && !modesOpen()) { leaveMode(); refresh(); }          // it was still the 26th when the last run began
   if (G.daily) newDay();
   else if (again) G.world = dared()?.world ?? randomWorld();         // a dare keeps its animal until it is beaten
-  Object.assign(G, { mode: 'play', paused: false, score: 0, gaps: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], began: G.t, visits: 0, eaten: 0, row: 0, round: 0, near: 0, won: [], puffs: [], chimneys: [], presents: [], delivered: 0, ...slim() });
+  Object.assign(G, { mode: 'play', paused: false, score: 0, gaps: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], began: G.t, visits: 0, eaten: 0, row: 0, round: 0, near: 0, won: [], puffs: [], chimneys: [], presents: [], delivered: 0, rung: 0, ...slim() });
   luck.course = dice('course');
   G.y = G.daily ? 300 : Math.min(G.y, 300);
   // Wide screens don't wait long for the first obstacle. In the daily challenge it takes the same time on every screen, and so
@@ -409,6 +414,7 @@ function digest() {
 }
 function flap() {
   G.vy = rule('flap') ?? FLAP; G.wing = 1; sound[rule('flapSound') ?? 'flap']();
+  if (G.xmas) { const { carol } = MODES[G.xmas]; sound.bell(carol[G.rung++ % carol.length]); }
   if (rule('chimneys')) G.presents.push({ x: flyerX() - 8, y: G.y + 20 * tallness(), vy: 40, n: G.presents.at(-1)?.n + 1 || 0, age: 0 });
 }
 // Presents fall straight down on the screen while the chimneys come closer, so the trick is to flap a little early. One lands in a
@@ -584,6 +590,8 @@ const sound = {
   boing() { this.noise(.2, .3, 300); [0, .16, .28].forEach((w, i) => this.tone('sine', 150, 420 - i * 60, .15, .16 - i * .04, w)); },
   // A breeze that swells with the push of the wind and dies down with it, and a faint whistle on top.
   gust() { this.air(2, .22, 320, 620, { soft: 1 }); this.air(1.6, .13, 700, 950, { wait: .3, soft: .8, q: 5 }); },
+  // One soft bell. Every flap in a Christmas mode rings the next note of its carol; a number is how many half steps above A4 it is.
+  bell(note) { const f = 440 * 2 ** (note / 12); this.tone('sine', f, f, .55, .1, 0, .012); this.tone('sine', f * 3, f * 3, .22, .018, 0, .012); },
   jingle() { [1319, 1568, 2093].forEach((f, i) => this.tone('sine', f, f, .4, .07, i * .07, .015)); },       // small bells
   munch() { this.clip('munch', .5); },
   slim() { this.tone('sine', 420, 760, .2, .1, .1); },
@@ -1921,6 +1929,44 @@ function sack() {
   shape('#e8604f', oval(-19, -14, 9, 5, -.5));
   shape('#ffd23f', () => ctx.roundRect(-1, -9, 6, 17, 3), 2.4);
 }
+// What everyone wears in a mode, over whatever the player chose, which is back after it.
+const COSTUMES = {
+  delivery: { gold: false, outfit: { spot: 'hat', colours: ['#e2412e', '#ffffff', '#b52a1a'], draw: (main, dark, light) => santaHat(0, 0, main, dark, light) } },
+  rednose: { gold: false, outfit: { spot: 'feelers', colours: ['#a8703f', '#ffd23f', '#e2412e'], draw(main, dark, light) {
+    for (const [c, w] of [[INK, 8], [main, 3.6]]) for (const k of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(k * 6, 2); ctx.quadraticCurveTo(k * 8, -12, k * 16, -25); ctx.moveTo(k * 8, -8); ctx.lineTo(k * 20, -11); ctx.moveTo(k * 12, -17); ctx.lineTo(k * 4, -26); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke();
+    }
+    bulb(-20, -12, 2.6, 1); bulb(20, -12, 2.6, 0); bulb(-16, -26, 2.6, 2); bulb(16, -26, 2.6, 3);
+  } } }
+};
+// Every obstacle is a candy cane with snow and holly on its end, exactly as big as the usual ones.
+function candy(len) {
+  const w = PILLAR_W, pole = () => ctx.rect(0, 14, w, len);
+  shape('#fffaf4', pole);
+  ctx.save(); ctx.beginPath(); pole(); ctx.clip();
+  for (let y = -40; y < len + 20; y += 58) { shape('#e2412e', poly([[0, y + 44], [w, y], [w, y + 27], [0, y + 71]])); shape('#2f9a57', poly([[0, y + 79], [w, y + 35], [w, y + 40], [0, y + 84]])); }
+  shape('#ffffff70', () => ctx.rect(9, 0, 8, len + 20)); shape('#7a1c2a26', () => ctx.rect(w - 17, 0, 17, len + 20));
+  ctx.restore();
+  shape(null, pole, 4);
+  shape('#ffffff', () => ctx.roundRect(-6, 0, w + 12, 26, 11), 4); shape('#cfe3ef', () => ctx.roundRect(0, 17, w, 5, 2.5));
+  for (const k of [-1, 1]) shape('#2f9a57', oval(w / 2 + k * 11, 12, 10, 5, k * -.35), 2);
+  for (const [x, y] of [[-4, 12], [4, 12], [0, 6]]) shape('#e2412e', oval(w / 2 + x, y, 4, 4), 1.8);
+}
+const candyPair = p => mirrored(candy, p);
+// In a mode it snows in every world, and there is snow on every ground but the sea. Santa's sleigh passes by far away.
+for (const world of WORLDS) {
+  world.wintry = () => { if (world.name !== 'Space') sleigh(); if (world.name !== 'Arctic' && world.name !== 'Farm') snowfall(); };
+  world.snowed = () => {
+    if (world.name === 'Arctic') return;
+    waves(SEA + 6, 3, 44, 1, '#f4faff'); waves(SEA + 26, 4, 60, 1.1, '#dcebf5'); waves(SEA + 50, 3, 52, 1.2, '#c4d9e8');
+  };
+}
+function flurry() {
+  for (let i = 0; i < 16; i++) {
+    const r = 2.6 + i % 3 * .8;
+    shape('#ffffffd0', oval(mod(i * 97.7 + Math.sin(G.t * 1.1 + i) * 20 - G.scroll * 1.15, G.W + 30) - 15, mod(i * 83.3 + G.t * (62 + i % 4 * 14), H + 20) - 10, r, r));
+  }
+}
 const WRAPS = [['#e2412e', '#ffd23f'], ['#2f9a57', '#ffffff'], ['#3d9be0', '#ffd23f'], ['#a86fc4', '#ffffff']];
 function present({ x, y, n, age }) {
   const [paper, ribbon] = WRAPS[n % 4];
@@ -1978,8 +2024,10 @@ function draw() {
   if (G.shake) ctx.translate(Math.sin(G.t * 70) * 7 * G.shake, Math.cos(G.t * 57) * 5 * G.shake);
   merry = twist('decor') && inSeason('christmas');
   eachWorld('back');
+  const festive = G.xmas && merry;
+  if (festive) eachWorld('wintry');
   for (const p of G.puffs) puff(p.trail, p, p.size);                              // behind the obstacles, so it never hides one
-  for (const p of G.pillars) { WORLDS[p.world].obstacle(p); if (merry) trim(p); }
+  for (const p of G.pillars) { if (festive) candyPair(p); else { WORLDS[p.world].obstacle(p); if (merry) trim(p); } }
   const seams = G.seams.filter(s => s.x < G.W + 100);
   if (phone.matches) eachWorld('haze');                                            // before the clouds, which cover the line between two skies
   if (G.mode !== 'over') for (const s of seams) border(s.x);
@@ -1987,7 +2035,7 @@ function draw() {
   G.snacks.forEach(drawSnack);
   G.chimneys.forEach(chimney); G.presents.forEach(present);
   flyer();
-  eachWorld('front');
+  eachWorld('front'); if (festive) { eachWorld('snowed'); flurry(); }
   for (const s of seams) border(s.x, G.mode === 'over' ? -10 : SEA + 20);          // cover the join in the ground too
   for (const b of G.bits) shape(b.colour, oval(b.x, b.y, b.r, b.r));
   if (G.dark) night();
@@ -2034,7 +2082,7 @@ function flyer() {
   const { x, y, size } = stance();
   ctx.save(); ctx.translate(x, y); ctx.rotate(G.rot); ctx.scale(size * wideness(), size * tallness());
   ctx.lineJoin = ctx.lineCap = 'round';
-  dressed(flying());
+  dressed(flying(), G.xmas ? COSTUMES[G.xmas] : undefined);
   ctx.restore();
 }
 
@@ -2250,6 +2298,7 @@ function modesUi() {
     $('pick-' + id).setAttribute('aria-pressed', id === G.xmas);
   }
   if (!mode) return;
+  $('quip').textContent = mode.quips[G.score >= 25 ? 3 : G.score >= 10 ? 2 : G.score >= 3 ? 1 : 0];
   $('mode-name').textContent = `${mode.name} ${mode.emoji}`; $('mode-what').textContent = mode.what;
   $('which-day').hidden = false;
   $('which-day').textContent = `${mode.name} ${mode.emoji}${G.xmas === 'delivery' ? `, ${G.delivered} delivered` : ''}`;
@@ -2790,10 +2839,10 @@ addEventListener('focus', wakeUp);
 // The bars above and below the game on a phone take on the sky and ground of the world the animal is in.
 let edged = -1;
 function edges() {
-  const dark = G.dark > .5, now = dark ? NIGHT : G.world;
+  const dark = G.dark > .5, snowy = !dark && G.xmas && merry && WORLDS[G.world].name !== 'Arctic', now = dark ? NIGHT : G.world + (snowy ? ' snow' : '');
   if (edged === now) return;
   edged = now;
-  const [sky, ground] = dark ? [NIGHT, NIGHT] : WORLDS[G.world].edges;
+  const [sky, ground] = dark ? [NIGHT, NIGHT] : [WORLDS[G.world].edges[0], snowy ? '#c4d9e8' : WORLDS[G.world].edges[1]];
   document.documentElement.style.background = document.body.style.background = sky;
   $('theme').setAttribute('content', sky);
   for (const [id, colour] of [['edge-top', sky], ['edge-bottom', ground]]) {

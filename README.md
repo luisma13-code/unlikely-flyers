@@ -55,6 +55,8 @@ From December 24 to 26, by the player's own date, a button on the title screen o
 - **Special Delivery** is the easy one. The character is smaller, the gaps are bigger, everything is slower, and every flap drops a present. One in a chimney gives 2 points, and a miss costs nothing.
 - **Red Nose Night** is the hard one. It's dark, and only the character's red nose gives light, which slowly fades. A test plays it with a bot that can't react to a gap before it is lit, so the dark stays fair.
 
+Both are dressed up for looks only: candy canes for obstacles (`candy`), snow in every world, and a Santa hat or antlers for everyone (`COSTUMES`), whatever they wear otherwise. Every flap rings the next note of an old carol that is free for anyone to use.
+
 `MODES` has their names and rules, which work like a rule of the day, and `MODE_DAYS` the dates. The worlds' own rules, snacks and flags are off. Only a best score for each mode is kept, in the browser: nothing goes to the leaderboard, and there are no stamps or dares. To see the modes on other days, open the wardrobe on a preview and press "Xmas" ("No Xmas" hides them, and if it says that while they are missing, press it twice).
 
 ## Rewards

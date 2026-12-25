@@ -6,7 +6,7 @@ What has changed in [Unlikely Flyers](https://play.unlikely-flyers.workers.dev/)
 
 ### Added
 
-- **Christmas modes:** two extra games until December 26. In Special Delivery, the easy one, every flap drops a present for the chimneys below. In Red Nose Night, the hard one, your glowing nose is the only light ([#19](https://github.com/luisma13-code/unlikely-flyers/pull/19))
+- **Christmas modes:** two extra games until December 26. In Special Delivery, the easy one, every flap drops a present for the chimneys below. In Red Nose Night, the hard one, your glowing nose is the only light. Both have candy canes, snow everywhere, and a carol that you play by flapping ([#19](https://github.com/luisma13-code/unlikely-flyers/pull/19))
 
 ## 2026-12-24
 

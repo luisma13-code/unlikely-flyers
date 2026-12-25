@@ -1733,3 +1733,27 @@ test('the lights go out for Red Nose Night and on again after a crash, and every
   game.run('press(); G.y = SEA; step(STEP)'); wait(game, 1);
   assert.equal(game.G.dark, 0);
 });
+
+test('every flap in a Christmas mode rings the next note of its carol, and no other game rings', () => {
+  for (const mode of ['delivery', 'rednose', null]) {
+    const game = onDay('2026-12-25');
+    game.run(`pickMode(${JSON.stringify(mode)}); var rung = []; sound.bell = note => rung.push(note); press()`);
+    game.run('for (let i = 0; i < 59; i++) flap()');
+    const carol = mode ? [...game.run(`MODES.${mode}.carol`)] : [];
+    assert.deepEqual([...game.run('rung')], mode ? [...carol, ...carol, ...carol].slice(0, 60) : [], mode);
+  }
+});
+
+test('the modes are dressed up in every world, for looks only, and the own look is back after', () => {
+  for (const mode of ['delivery', 'rednose']) for (let world = 0; world < 5; world++) {
+    const game = onDay('2026-12-25');
+    game.run(`var worn = [], drawn = []; { const real = dressed; dressed = (who, look) => { worn.push(look); real(who, look); }; } candy = () => drawn.push('candy');`);
+    game.run(`pickMode('${mode}'); G.world = ${world}; press(); G.seams = [{ x: 100, from: ${world}, to: ${(world + 1) % 5}, crossed: true }]; draw()`);
+    assert.equal(game.run('worn.at(-1)'), game.run(`COSTUMES.${mode}`));
+    assert.ok(game.run('drawn').length, mode);
+    game.run('G.y = SEA; step(STEP)'); wait(game, 1);
+    game.run('pickMode(null); drawn = []; start(); draw()');
+    assert.equal(game.run('worn.at(-1)'), undefined);
+    assert.equal(game.run('drawn').length, 0);
+  }
+});
