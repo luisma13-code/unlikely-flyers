@@ -129,6 +129,9 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 @media(max-width:389px){#badge{top:calc(var(--t) + 1.15*clamp(44px,10vh,76px))}}
 @media(max-width:350px){#dress-up{padding:0 7px;font-size:13px}}
 @media(max-height:679px){#tip-over{display:none}}@media(max-height:780px){#over:has(#prize:not([hidden])) #tip-over,.trying #tip-over{display:none}}
+/* A preview has an extra row in the wardrobe. It makes room for it, so the close button stays in the card. */
+@media(max-height:745px) and (min-height:431px){#wardrobe:has(#samples:not([hidden])) .card{gap:8px;padding:14px 20px}#wardrobe:has(#samples:not([hidden])) #mirror{height:78px}#samples p{display:none}#samples{gap:4px;font-size:11px;flex-wrap:nowrap}#samples button{padding:2px 5px;white-space:nowrap;flex:none}}
+@media(max-height:520px) and (min-height:431px),(max-height:350px){#wardrobe:has(#samples:not([hidden])) #mirror{display:none}}
 /* With the Christmas modes there is less room. */
 @media(max-height:760px){#title div:has(#merry:not([hidden])) #merry span{display:none}}
 @media(max-height:745px){#unlock{padding-top:var(--t)}#unlock .who{height:70px}#clue{font-size:16px}}
