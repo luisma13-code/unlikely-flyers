@@ -7,7 +7,7 @@ What has changed in [Unlikely Flyers](https://play.unlikely-flyers.workers.dev/)
 ### Added
 
 - **Power-ups:** five surprises that now and then take the place of a snack. The golden snack lets you fly through obstacles, the tiny berry shrinks you to a quarter of your size, the magnet pulls in snacks until you are at maximum chonk, the bubble takes one hit and the snail slows everything down. They are not in the daily challenge ([#21](https://github.com/luisma13-code/unlikely-flyers/pull/21))
-- **Who is this?** A banner shows the shadow of the next character you can unlock, a clue and how many stamps to go. A "Dress up!" label points newcomers at the wardrobe (#PR)
+- **Who is this?** A banner shows the shadow of the next character you can unlock, a clue and how many stamps to go. A "Dress up!" label points newcomers at the wardrobe ([#23](https://github.com/luisma13-code/unlikely-flyers/pull/23))
 
 ### Fixed
 
