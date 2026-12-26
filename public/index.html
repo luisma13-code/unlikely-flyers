@@ -56,6 +56,18 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #badge{border-radius:12px;padding:3px 7px;font-size:13px;line-height:1.25;text-align:left}#badge span{display:block;font-size:11px}#badge b{font-weight:800}
 #title #day #day-goal{background:var(--snow);border-radius:12px;padding:4px 10px;margin:5px 0 3px}
 #which-day,#goal{margin:4px 0 0}
+/* The next character to unlock, as a shadow: a banner on the title and under the score card, and a sheet that explains more. */
+.tip{flex:none;pointer-events:auto;display:flex;align-items:center;gap:12px;text-align:left;background:var(--snow);border:3px solid var(--ink);border-radius:22px;padding:5px 18px 5px 6px;font-size:15px;line-height:1.25}
+.tip b{display:block;font:400 18px/1.15 "Titan One","Arial Rounded MT Bold",sans-serif}
+.who{position:relative;display:block;flex:none;width:54px;height:54px;border-radius:15px;background:#ffd23f;overflow:hidden}.who canvas{position:static}
+.who::after{content:"?";position:absolute;top:3px;right:5px;color:var(--ink);font:400 17px/1 "Titan One","Arial Rounded MT Bold",sans-serif}
+.bar{display:block;height:10px;border-radius:99px;border:2px solid var(--ink);background:#dfe8ed;overflow:hidden;margin-top:3px}.bar i{display:block;height:100%;width:var(--done,0%);background:#f08a24}
+#unlock .card{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}#unlock .card>div{flex:none}#unlock .card,#unlock .card>div{display:flex;flex-direction:column;gap:10px}#unlock-more{display:flex;gap:10px}#unlock-more button{flex:1}#unlock .who{width:100%;height:120px;border:3px solid var(--ink)}#unlock .who::after{top:12px;right:18px;font-size:40px}#unlock .bar{height:16px;margin:0 0 4px}
+#clue{font-size:18px;line-height:1.3}#unlock-how,#unlock-today{font-size:14px;line-height:1.35}#unlock-today{background:#ffe48a;border-radius:12px;padding:6px 10px}
+#unlock-play{background:var(--red);color:#fff;border-radius:14px}#unlock-dress{background:none;border:3px solid var(--ink);border-radius:14px}
+/* Points at the wardrobe until someone has opened it. */
+#dress-up{position:relative;width:auto;border-radius:99px;padding:0 13px;margin-right:4px;background:#ffd23f;font-size:15px;white-space:nowrap}
+#dress-up::after{content:"";position:absolute;right:-7px;top:50%;margin-top:-7px;border:7px solid transparent;border-right:0;border-left-color:#ffd23f}
 #goal.done{display:inline-block;color:#1f7a4d;border:3px solid;border-radius:10px;padding:2px 12px;margin:8px 0 0;transform:rotate(-3deg)}
 #prize{background:#ffd23f;border-radius:99px;padding:4px 16px;margin:8px 0 0}
 /* The wardrobe: a mirror on top, then a scrolling rack of things to pick. */
@@ -115,11 +127,23 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 @media(max-height:430px){section{padding-top:var(--t)}.card{padding:10px 22px 14px}dl{margin:4px 0 10px}dd{font-size:34px}h2{font-size:24px}
   .sheet .card{width:min(460px,100%)}#chonk{height:28px;margin-bottom:calc(-1*var(--b))}}
 @media(max-width:389px){#badge{top:calc(var(--t) + 1.15*clamp(44px,10vh,76px))}}
+@media(max-width:350px){#dress-up{padding:0 7px;font-size:13px}}
+@media(max-height:679px){#tip-over{display:none}}@media(max-height:780px){#over:has(#prize:not([hidden])) #tip-over,.trying #tip-over{display:none}}
+/* A preview has an extra row in the wardrobe. It makes room for it, so the close button stays in the card. */
+@media(max-height:745px) and (min-height:431px){#wardrobe:has(#samples:not([hidden])) .card{gap:8px;padding:14px 20px}#wardrobe:has(#samples:not([hidden])) #mirror{height:78px}#samples p{display:none}#samples{gap:4px;font-size:11px;flex-wrap:nowrap}#samples button{padding:2px 5px;white-space:nowrap;flex:none}}
+@media(max-height:520px) and (min-height:431px),(max-height:350px){#wardrobe:has(#samples:not([hidden])) #mirror{display:none}}
+/* With the Christmas modes there is less room. */
+@media(max-height:760px){#title div:has(#merry:not([hidden])) #merry span{display:none}}
+@media(max-height:745px){#unlock{padding-top:var(--t)}#unlock .who{height:70px}#clue{font-size:16px}}
+@media(max-height:600px){#unlock .card{padding:12px 20px}#unlock .card,#unlock .card>div{gap:7px}#title div:has(#merry:not([hidden])) .tip{display:none}}
 /* A small phone held upright. */
 @media(max-height:600px) and (min-height:431px){#day #day-note,#day #day-prize{display:none}#mirror{height:78px}#samples p{display:none}#samples{gap:4px;font-size:11px;flex-wrap:nowrap}#samples button{padding:2px 5px;white-space:nowrap;flex:none}#wardrobe .card{gap:8px;padding:14px 20px}#wardrobe-title{display:none}#hung{flex:none}#prize{min-height:32px;margin:4px 0 0}#title div{gap:6px}#merry span{display:none}#title #day,#title #mode,#daily,#merry,#title #hint{padding:6px 18px}#title #day{line-height:1.25}
   #over .card{padding:12px 22px 14px}dl{margin:6px 0 10px}dd{font-size:36px}h2{font-size:26px}#share{margin-top:10px}#swap{margin:4px 0 -8px}#about{font-size:14px}}
 /* A phone on its side is wide and low, so the buttons sit next to each other. */
-@media(max-height:430px){#title div{flex-flow:row wrap;justify-content:center;align-self:stretch}#title #dare,#title #day{max-width:none;padding:5px 18px}#title #day{max-width:min(290px,38%)}#day:not([hidden])~#daily{margin-left:auto}#day #day-note,#day #day-prize{display:none}#mirror{height:64px}#samples p{display:none}#samples{gap:4px}#samples button{padding:2px 8px}#prize{margin:2px 0 0;min-height:32px;padding:0 12px}#wardrobe .card{display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto auto auto auto 1fr auto;gap:6px 14px;width:min(640px,100%)}#wardrobe-title{display:none}#wardrobe .card>*{grid-column:1}#wardrobe #racks{grid-column:2;grid-row:1/8;height:0;min-height:100%}#hung{grid-row:7}#who,#outfits,#trails{grid-template-columns:repeat(5,1fr)}#over .card{width:min(430px,100%);padding:6px 22px 10px}#over dl{margin-bottom:4px}#next{display:flex;gap:12px}#about{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;font-size:14px}#about p{margin:2px 0 0}#about .done{padding:0 8px;border-width:2px}#share{margin:0}#swap{margin:2px 0 -8px}
+@media(max-height:430px){#dress-up{position:absolute;top:100%;left:14px;margin:10px 0 0;min-height:36px}#dress-up::after{display:none}
+  @media(max-width:799px){#dress-up{display:none}}
+  #unlock .card{flex-direction:row;align-items:center;gap:20px;width:min(620px,100%)}#unlock .card>div{flex:1}#unlock .who{height:96px}
+  #title div{flex-flow:row wrap;justify-content:center;align-self:stretch}#title #dare,#title #day{max-width:none;padding:5px 18px}#title #day{max-width:min(290px,38%)}#day:not([hidden])~#daily{margin-left:auto}#day #day-note,#day #day-prize{display:none}#mirror{height:64px}#samples p{display:none}#samples{gap:4px}#samples button{padding:2px 8px}#prize{margin:2px 0 0;min-height:32px;padding:0 12px}#wardrobe .card{display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto auto auto auto 1fr auto;gap:6px 14px;width:min(640px,100%)}#wardrobe-title{display:none}#wardrobe .card>*{grid-column:1}#wardrobe #racks{grid-column:2;grid-row:1/8;height:0;min-height:100%}#hung{grid-row:7}#who,#outfits,#trails{grid-template-columns:repeat(5,1fr)}#over .card{width:min(430px,100%);padding:6px 22px 10px}#over dl{margin-bottom:4px}#next{display:flex;gap:12px}#about{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;font-size:14px}#about p{margin:2px 0 0}#about .done{padding:0 8px;border-width:2px}#share{margin:0}#swap{margin:2px 0 -8px}
   @media(max-height:380px){#mirror{height:44px}}.trying #over{padding-bottom:var(--b)}#over:not([hidden])~#tryout{right:auto;width:104px;font-size:12px}#over:not([hidden])~#tryout button{padding:4px 8px}}
 </style>
 </head>
@@ -134,7 +158,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
   </div>
   <section id="title">
     <h1>Unlikely Flyers</h1>
-    <div><p id="dare" hidden></p><p id="day" hidden><b id="day-name"></b><span id="day-rule"></span><span id="day-goal"></span><span id="day-prize"></span><span id="day-note"></span></p><button id="daily" hidden><b id="daily-says"></b><span id="daily-why"></span></button><p id="mode" hidden><b id="mode-name"></b><span id="mode-what"></span></p><button id="merry" hidden><b>Christmas modes 🎄</b><span id="merry-why"></span></button><p id="hint">Tap, click or press space to flap</p></div>
+    <div><button id="tip" class="tip" hidden><span class="who"><canvas id="tip-shadow"></canvas></span><span><b>Who is this?</b><span id="tip-says"></span><span class="bar"><i id="tip-bar"></i></span></span></button><p id="dare" hidden></p><p id="day" hidden><b id="day-name"></b><span id="day-rule"></span><span id="day-goal"></span><span id="day-prize"></span><span id="day-note"></span></p><button id="daily" hidden><b id="daily-says"></b><span id="daily-why"></span></button><p id="mode" hidden><b id="mode-name"></b><span id="mode-what"></span></p><button id="merry" hidden><b>Christmas modes 🎄</b><span id="merry-why"></span></button><p id="hint">Tap, click or press space to flap</p></div>
   </section>
   <section id="paused" hidden><h1>Paused</h1><p>Tap or press space to carry on</p></section>
   <section id="over" hidden>
@@ -149,13 +173,15 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
       <button id="swap" hidden></button>
       <button id="swap-merry" hidden></button>
     </div>
+    <button id="tip-over" class="tip" hidden><span class="who"><canvas id="tip-over-shadow"></canvas></span><span><b>Who is this?</b><span id="tip-over-says"></span><span class="bar"><i id="tip-over-bar"></i></span></span></button>
   </section>
   <p id="target" hidden></p>
   <p id="badge" hidden><span>Daily goal</span><b id="goal-now"></b></p>
   <div id="tryout" hidden><p><span id="trying"></span></p><button id="next-day">Next day</button><button id="next-goal">Next goal</button><button id="real-day">Back to today</button></div>
   <nav id="buttons">
-    <button id="trophy" aria-label="Leaderboard" hidden><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5a3.5 3.5 0 0 0 4 4M17 6h3.5a3.5 3.5 0 0 1-4 4M12 15v5M8 20h8"/></svg></button>
+    <button id="dress-up" hidden>Dress up!</button>
     <button id="hanger" aria-label="Wardrobe" hidden><svg viewBox="0 0 24 24"><path d="M8.5 4 3 7.5l2.2 4 2.3-1V20h9v-9.5l2.3 1 2.2-4L15.5 4a3.5 3.5 0 0 1-7 0z"/></svg></button>
+    <button id="trophy" aria-label="Leaderboard" hidden><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5a3.5 3.5 0 0 0 4 4M17 6h3.5a3.5 3.5 0 0 1-4 4M12 15v5M8 20h8"/></svg></button>
     <button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="2.6"/><circle cx="10" cy="17" r="2.6"/></svg></button>
     <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
     <button id="mute" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path id="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path id="cross" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
@@ -180,6 +206,22 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
       <p id="next-prize"></p>
       <div id="samples" hidden><p>Preview only, nothing is saved</p><button id="add-stamp">+1 stamp</button><button id="add-all">Unlock all</button><button id="try-season"></button><button id="add-none">Undo</button></div>
       <button id="hung" class="close">Close</button>
+    </div>
+  </section>
+  <section id="unlock" class="sheet" hidden>
+    <div class="card" id="unlock-card" role="dialog" aria-modal="true" aria-labelledby="unlock-title" tabindex="-1">
+      <div>
+        <h2 id="unlock-title">Who is this?</h2>
+        <div class="who"><canvas id="shadow" role="img" aria-label="The shadow of the next character"></canvas></div>
+        <p id="clue"></p>
+        <div><span class="bar"><i id="unlock-bar"></i></span><p id="unlock-says"></p></div>
+      </div>
+      <div>
+        <p id="unlock-how">Do the goal of the daily challenge to earn a stamp. Each one also unlocks something new, like an outfit.</p>
+        <p id="unlock-today"></p>
+        <button id="unlock-play">Play today’s challenge</button>
+        <div id="unlock-more"><button id="unlock-dress">Dress up</button><button id="unlock-close" class="close">Close</button></div>
+      </div>
     </div>
   </section>
   <section id="modes" class="sheet" hidden>
@@ -2532,7 +2574,7 @@ const GOLD_GOALS = 4;
 // Who can fly. `home` is the world they fly in. The first of each world is its own animal, which flies there until the player picks
 // another. `stamps` is how many it takes to unlock one, and without it everyone has
 // it from the start. The outfits made for one character have their own `stamps`, in OUTFITS. A `from`, as in SETS, hides either of them
-// until that day. `snack` is what they can't resist, from SNACKS, and `nose` is where it glows on Red Nose Night. Everyone flies by the same rules, with the same hit area.
+// until that day. `clue` is all that players hear about one they still have to unlock. `snack` is what they can't resist, from SNACKS, and `nose` is where it glows on Red Nose Night. Everyone flies by the same rules, with the same hit area.
 const CHARACTERS = [
   { id: 'walrus', name: 'walrus', home: 'Arctic', draw: walrus, nose: [30, -4], snack: 'clam' },
   { id: 'elephant', name: 'elephant', home: 'Savanna', draw: elephant, nose: [53, 4], snack: 'peanut' },
@@ -2540,10 +2582,10 @@ const CHARACTERS = [
   { id: 'sloth', name: 'sloth', home: 'Jungle', draw: sloth, nose: [27, 1], snack: 'hibiscus' },
   { id: 'human', name: 'office worker', home: 'Space', draw: human, nose: [30, 0], snack: 'donut' },
   { id: 'scientist', name: 'scientist', home: 'Space', draw: scientist, nose: [30, 0], snack: 'pie', cheer: 'For science!' },
-  { id: 'polarbear', name: 'polar bear', home: 'Arctic', draw: polarbear, nose: [41, -4], snack: 'fish', stamps: 10, cheer: 'Bear-y impressive!' },
-  { id: 'lion', name: 'lion', home: 'Savanna', draw: lion, nose: [32, -3], snack: 'steak', stamps: 20, cheer: 'The mane event!' },
-  { id: 'cow', name: 'cow', home: 'Farm', draw: cow, nose: [31, 1], snack: 'clover', stamps: 32, cheer: 'Udderly great!' },
-  { id: 'monkey', name: 'monkey', home: 'Jungle', draw: monkey, nose: [26, -2], snack: 'bananas', stamps: 39, cheer: 'Bananas!' }
+  { id: 'polarbear', name: 'polar bear', home: 'Arctic', draw: polarbear, nose: [41, -4], snack: 'fish', stamps: 10, clue: 'Wears a white fur coat all year, even to the beach.', cheer: 'Bear-y impressive!' },
+  { id: 'lion', name: 'lion', home: 'Savanna', draw: lion, nose: [32, -3], snack: 'steak', stamps: 20, clue: 'Has big hair, a big yawn, and lets others do the hunting.', cheer: 'The mane event!' },
+  { id: 'cow', name: 'cow', home: 'Farm', draw: cow, nose: [31, 1], snack: 'clover', stamps: 32, clue: 'Has four stomachs and not one flying lesson.', cheer: 'Udderly great!' },
+  { id: 'monkey', name: 'monkey', home: 'Jungle', draw: monkey, nose: [26, -2], snack: 'bananas', stamps: 39, clue: 'Swings from tree to tree. Has never tried letting go.', cheer: 'Bananas!' }
 ];
 // Outfits with a `season` need no stamps. Everyone has them from the first day to the last, by the player's own date, every year.
 // The saved look has room for one season: before a second one is added, clothes() has to check which season a saved choice was for.
@@ -2622,20 +2664,23 @@ function keepStamp(day) {
   return newIn(unlocked(after, now), unlocked(before, now));
 }
 // The next thing to unlock, if the player does every goal from now on, and the day that happens. Null if there is nothing left.
-// Working that out takes a while for someone with years of stamps, so the answer is kept until the stamps or the day change.
-let prizeFor = null, prize = null;
-function nextPrize() {
+// `left` is how many stamps that takes. nextCharacter() is the same for the next character. A character can come before its number,
+// for players who skip days, so only trying it out gives the right count.
+// Working that out takes a while for someone with years of stamps, so the answers are kept until the stamps or the day change.
+let prizesFor = null, prizes = {};
+function ahead(name, wanted) {
   const now = `${rewardDay()} ${closet().get(STAMPS)}`;
-  if (prizeFor !== now) { prize = findPrize(); prizeFor = now; }
-  return prize;
+  if (prizesFor !== now) { prizes = {}; prizesFor = now; }
+  return name in prizes ? prizes[name] : prizes[name] = findPrize(wanted);
 }
-function findPrize() {
+const nextPrize = () => ahead('any', () => true), nextCharacter = () => ahead('character', it => it.character);
+function findPrize(wanted) {
   const stamps = readStamps(), now = latest(stamps), have = unlocked(stamps, now), more = [...stamps];
   for (let ahead = 0; ahead < 70; ahead++) {
     const day = dayAfter(rewardDay(), ahead);
     if (stamps.some(s => s.day === day)) continue;
     more.push(stampFor(day)); more.sort((a, b) => a.day < b.day ? -1 : 1);
-    const [prize] = newIn(unlocked(more, now), have);
+    const prize = newIn(unlocked(more, now), have).find(wanted);
     if (prize) return { ...prize, ahead, day, left: more.length - stamps.length };
   }
   return null;
@@ -2643,7 +2688,7 @@ function findPrize() {
 const itsName = ({ outfit, gold, character, trail }) => trail ? trail.name : character ? `the ${character.name}` : `${gold ? 'gold ' : ''}${outfit.name}${outfit.only ? ` for the ${byId(outfit.only).name}` : ''}`;
 function nextText(next = nextPrize()) {
   if (!next) return 'You have everything there is to unlock!';
-  const name = next.character ? itsName(next) : `the ${itsName(next)}`;
+  const name = next.character ? 'a new character' : `the ${itsName(next)}`;      // who it is stays a secret until then
   if (next.left > 1 && (next.character ?? next.outfit)?.stamps) return `${next.left} more stamps unlock ${name}`;
   const when = ['Today’s goal', 'Tomorrow’s goal'][next.ahead] ?? `The goal on ${next.ahead < 7 ? DAYS[weekday(next.day)].name : dayName(next.day)}`;
   return next.gold ? `${when} turns your ${next.outfit.name} gold` : `${when} unlocks ${name}`;
@@ -2721,6 +2766,7 @@ function undress(id) {
   saveLook();
 }
 
+const VISITED = 'unlikely-flyers-wardrobe';                         // whether the player has ever opened the wardrobe
 function rewardsUi() {
   const on = twist('rewards'), resting = G.mode === 'ready' || G.mode === 'over';
   $('hanger').hidden = !on || !resting;
@@ -2728,11 +2774,42 @@ function rewardsUi() {
   $('day-prize').hidden = !on || !G.daily;
   const prize = on && (G.won.find(it => !isOn(it)) ?? G.won[0]);
   $('prize').hidden = !prize;
+  $('dress-up').hidden = $('hanger').hidden || !!store.get(VISITED) || !!store.get(LOOK);
   if (!resting) return;                                           // the rest is only on screen between runs
+  unlockUi();
   if (prize) $('prize').textContent = isOn(prize) ? `${prize.character ? `Flying ${itsName(prize)}` : prize.trail ? `It follows the ${flying().name}` : `The ${wearer(prize).name} is wearing it`} ✓` : `New: ${itsName(prize)}! ${prize.character ? 'Fly it' : prize.trail ? 'Try it' : 'Put on'}`;
   if (on) $('day-prize').textContent = $('next-prize').textContent = nextText();
   $('next-prize').hidden = !TWISTS.daily;
 }
+// The banner and the sheet about the next character, shown only as a shadow with a clue. They leave out what doesn't earn stamps:
+// the original game and the Christmas modes. The title has no room for it next to a dare or the daily challenge.
+let shadowOf = null;
+function unlockUi() {
+  const stamps = readStamps(), next = twist('rewards') && twist('daily') && !G.xmas ? nextCharacter() : null, who = next?.character;
+  $('tip').hidden = !who || !!G.daily || !!dared(); $('tip-over').hidden = !who;
+  if (!who) return;
+  const { left } = next, total = stamps.length + left, more = `${left} more stamp${left === 1 ? '' : 's'}`;
+  for (const id of ['tip', 'tip-over', 'unlock']) $(id + '-bar').style.cssText = `--done:${stamps.length / total * 100}%`;
+  $('tip-says').textContent = $('tip-over-says').textContent = `${more} to find out`;
+  if (shadowOf !== who) { shadowOf = who; shadow('tip-shadow', 54, 54); shadow('tip-over-shadow', 54, 54); }
+  const done = stamps.some(s => s.day === rewardDay()), { name, emoji } = theme();
+  $('clue').textContent = `${who.clue} Lives ${who.home === 'Farm' ? 'on' : 'in'} ${WORLDS[homeOf(who)].place}.`;
+  $('unlock-says').textContent = `${stamps.length} of ${total} stamps`;
+  $('unlock-today').textContent = done ? 'You have today’s stamp ✓ Come back tomorrow for the next one!' : `${name} ${emoji} Goal: ${goal(rewardDay()).text}`;
+  $('unlock-play').hidden = done;
+}
+function shadow(id, wide, high) {
+  onCanvas($(id), wide, high, () => {
+    ctx.translate(wide / 2 - high * .02, high * .56); ctx.scale(high / 104, high / 104); dressed(shadowOf, NOTHING);
+    ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = INK; ctx.fillRect(-wide * 3, -high * 3, wide * 6, high * 6);
+  });
+}
+const bigShadow = () => { const { clientWidth: wide, clientHeight: high } = $('shadow'); if (wide && high) shadow('shadow', wide, high); };
+for (const id of ['tip', 'tip-over']) $(id).addEventListener('click', e => { e.currentTarget.blur(); if (!tooSoon()) { openSheet('unlock'); bigShadow(); } });
+$('unlock-play').addEventListener('click', () => { closeSheet(); if (G.daily) toTitle(); else swapDaily(); });
+$('unlock-dress').addEventListener('click', () => { closeSheet(); openWardrobe(); });
+$('unlock-close').addEventListener('click', () => closeSheet());
+
 $('prize').addEventListener('click', e => { e.currentTarget.blur(); const it = G.won.find(it => !isOn(it)); if (it) choose(it); });
 
 // Draws on another canvas with the game's own drawing tools.
@@ -2804,7 +2881,8 @@ function showWardrobe() {
   $('samples').hidden = !isPreview();
   ui(); mirror();
 }
-$('hanger').addEventListener('click', () => { shelf = G.world; openSheet('wardrobe'); showWardrobe(); });
+function openWardrobe() { store.set(VISITED, 'seen'); shelf = G.world; openSheet('wardrobe'); showWardrobe(); }
+for (const id of ['hanger', 'dress-up']) $(id).addEventListener('click', openWardrobe);
 // On a preview, made-up stamps show every reward without weeks of play. Each one stands for the next day's goal.
 function addStamp() {
   pretend ??= pretendStore();
@@ -3038,7 +3116,7 @@ $('again').addEventListener('click', e => { e.currentTarget.blur(); press(); });
 $('pause').addEventListener('click', e => { e.currentTarget.blur(); pause(); });
 $('mute').addEventListener('click', e => { e.currentTarget.blur(); sound.on = !sound.on; store.set('happy-walrus-sound', sound.on ? 'on' : 'off'); sound.wake(); ui(); });
 // A finger that slides a little while tapping must not drag the page along. Safari doesn't always obey touch-action alone.
-document.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('#rows, #twists-help, #racks')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('#rows, #twists-help, #racks, #unlock-card')) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else wakeUp(); });
 addEventListener('focus', wakeUp);
 
@@ -3066,7 +3144,7 @@ function frame(now) {
   pace += (time - pace) * .1;
   if (Math.abs(time - pace) < .004) time = pace;
   for (; time > 1e-6; time -= STEP) if (!G.paused) step(Math.min(STEP, time));
-  cheer(); edges(); draw(); if (sheet === 'wardrobe') mirror(); requestAnimationFrame(frame);
+  cheer(); edges(); draw(); if (sheet === 'wardrobe') mirror(); if (sheet === 'unlock') bigShadow(); requestAnimationFrame(frame);
 }
 const watcher = new ResizeObserver(resize); watcher.observe(canvas);
 G.world = randomWorld();
