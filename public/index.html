@@ -2790,7 +2790,7 @@ function unlockUi() {
   $('tip-says').textContent = $('tip-over-says').textContent = `${more} to find out`;
   if (shadowOf !== who) { shadowOf = who; shadow('tip-shadow', 54, 54); shadow('tip-over-shadow', 54, 54); }
   const done = stamps.some(s => s.day === rewardDay()), { name, emoji } = theme();
-  $('clue').textContent = `${who.clue} Lives in ${WORLDS[homeOf(who)].place}.`;
+  $('clue').textContent = `${who.clue} Lives ${who.home === 'Farm' ? 'on' : 'in'} ${WORLDS[homeOf(who)].place}.`;
   $('unlock-says').textContent = `${stamps.length} of ${who.stamps} stamps`;
   $('unlock-today').textContent = done ? 'You have today’s stamp ✓ Come back tomorrow for the next one!' : `${name} ${emoji} Goal: ${goal(rewardDay()).text}`;
   $('unlock-play').hidden = done;
