@@ -62,7 +62,7 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 .who{position:relative;display:block;flex:none;width:54px;height:54px;border-radius:15px;background:#ffd23f;overflow:hidden}.who canvas{position:static}
 .who::after{content:"?";position:absolute;top:3px;right:5px;color:var(--ink);font:400 17px/1 "Titan One","Arial Rounded MT Bold",sans-serif}
 .bar{display:block;height:10px;border-radius:99px;border:2px solid var(--ink);background:#dfe8ed;overflow:hidden;margin-top:3px}.bar i{display:block;height:100%;width:var(--done,0%);background:#f08a24}
-#unlock .card,#unlock .card>div{display:flex;flex-direction:column;gap:10px}#unlock-more{display:flex;gap:10px}#unlock-more button{flex:1}#unlock .who{width:100%;height:120px;border:3px solid var(--ink)}#unlock .who::after{top:12px;right:18px;font-size:40px}#unlock .bar{height:16px;margin:0 0 4px}
+#unlock .card{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}#unlock .card>div{flex:none}#unlock .card,#unlock .card>div{display:flex;flex-direction:column;gap:10px}#unlock-more{display:flex;gap:10px}#unlock-more button{flex:1}#unlock .who{width:100%;height:120px;border:3px solid var(--ink)}#unlock .who::after{top:12px;right:18px;font-size:40px}#unlock .bar{height:16px;margin:0 0 4px}
 #clue{font-size:18px;line-height:1.3}#unlock-how,#unlock-today{font-size:14px;line-height:1.35}#unlock-today{background:#ffe48a;border-radius:12px;padding:6px 10px}
 #unlock-play{background:var(--red);color:#fff;border-radius:14px}#unlock-dress{background:none;border:3px solid var(--ink);border-radius:14px}
 /* Points at the wardrobe until someone has opened it. */
@@ -131,12 +131,14 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 @media(max-height:679px){#tip-over{display:none}}@media(max-height:780px){#over:has(#prize:not([hidden])) #tip-over,.trying #tip-over{display:none}}
 /* With the Christmas modes there is less room. */
 @media(max-height:760px){#title div:has(#merry:not([hidden])) #merry span{display:none}}
-@media(max-height:600px){#unlock{padding-top:var(--t)}#unlock .who{height:70px}#clue{font-size:16px}#title div:has(#merry:not([hidden])) .tip{display:none}}
+@media(max-height:745px){#unlock{padding-top:var(--t)}#unlock .who{height:70px}#clue{font-size:16px}}
+@media(max-height:600px){#unlock .card{padding:12px 20px}#unlock .card,#unlock .card>div{gap:7px}#title div:has(#merry:not([hidden])) .tip{display:none}}
 /* A small phone held upright. */
 @media(max-height:600px) and (min-height:431px){#day #day-note,#day #day-prize{display:none}#mirror{height:78px}#samples p{display:none}#samples{gap:4px;font-size:11px;flex-wrap:nowrap}#samples button{padding:2px 5px;white-space:nowrap;flex:none}#wardrobe .card{gap:8px;padding:14px 20px}#wardrobe-title{display:none}#hung{flex:none}#prize{min-height:32px;margin:4px 0 0}#title div{gap:6px}#merry span{display:none}#title #day,#title #mode,#daily,#merry,#title #hint{padding:6px 18px}#title #day{line-height:1.25}
   #over .card{padding:12px 22px 14px}dl{margin:6px 0 10px}dd{font-size:36px}h2{font-size:26px}#share{margin-top:10px}#swap{margin:4px 0 -8px}#about{font-size:14px}}
 /* A phone on its side is wide and low, so the buttons sit next to each other. */
 @media(max-height:430px){#dress-up{position:absolute;top:100%;left:14px;margin:10px 0 0;min-height:36px}#dress-up::after{display:none}
+  @media(max-width:799px){#dress-up{display:none}}
   #unlock .card{flex-direction:row;align-items:center;gap:20px;width:min(620px,100%)}#unlock .card>div{flex:1}#unlock .who{height:96px}
   #title div{flex-flow:row wrap;justify-content:center;align-self:stretch}#title #dare,#title #day{max-width:none;padding:5px 18px}#title #day{max-width:min(290px,38%)}#day:not([hidden])~#daily{margin-left:auto}#day #day-note,#day #day-prize{display:none}#mirror{height:64px}#samples p{display:none}#samples{gap:4px}#samples button{padding:2px 8px}#prize{margin:2px 0 0;min-height:32px;padding:0 12px}#wardrobe .card{display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto auto auto auto 1fr auto;gap:6px 14px;width:min(640px,100%)}#wardrobe-title{display:none}#wardrobe .card>*{grid-column:1}#wardrobe #racks{grid-column:2;grid-row:1/8;height:0;min-height:100%}#hung{grid-row:7}#who,#outfits,#trails{grid-template-columns:repeat(5,1fr)}#over .card{width:min(430px,100%);padding:6px 22px 10px}#over dl{margin-bottom:4px}#next{display:flex;gap:12px}#about{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;font-size:14px}#about p{margin:2px 0 0}#about .done{padding:0 8px;border-width:2px}#share{margin:0}#swap{margin:2px 0 -8px}
   @media(max-height:380px){#mirror{height:44px}}.trying #over{padding-bottom:var(--b)}#over:not([hidden])~#tryout{right:auto;width:104px;font-size:12px}#over:not([hidden])~#tryout button{padding:4px 8px}}
@@ -2659,20 +2661,23 @@ function keepStamp(day) {
   return newIn(unlocked(after, now), unlocked(before, now));
 }
 // The next thing to unlock, if the player does every goal from now on, and the day that happens. Null if there is nothing left.
-// Working that out takes a while for someone with years of stamps, so the answer is kept until the stamps or the day change.
-let prizeFor = null, prize = null;
-function nextPrize() {
+// `left` is how many stamps that takes. nextCharacter() is the same for the next character. A character can come before its number,
+// for players who skip days, so only trying it out gives the right count.
+// Working that out takes a while for someone with years of stamps, so the answers are kept until the stamps or the day change.
+let prizesFor = null, prizes = {};
+function ahead(name, wanted) {
   const now = `${rewardDay()} ${closet().get(STAMPS)}`;
-  if (prizeFor !== now) { prize = findPrize(); prizeFor = now; }
-  return prize;
+  if (prizesFor !== now) { prizes = {}; prizesFor = now; }
+  return name in prizes ? prizes[name] : prizes[name] = findPrize(wanted);
 }
-function findPrize() {
+const nextPrize = () => ahead('any', () => true), nextCharacter = () => ahead('character', it => it.character);
+function findPrize(wanted) {
   const stamps = readStamps(), now = latest(stamps), have = unlocked(stamps, now), more = [...stamps];
   for (let ahead = 0; ahead < 70; ahead++) {
     const day = dayAfter(rewardDay(), ahead);
     if (stamps.some(s => s.day === day)) continue;
     more.push(stampFor(day)); more.sort((a, b) => a.day < b.day ? -1 : 1);
-    const [prize] = newIn(unlocked(more, now), have);
+    const prize = newIn(unlocked(more, now), have).find(wanted);
     if (prize) return { ...prize, ahead, day, left: more.length - stamps.length };
   }
   return null;
@@ -2680,15 +2685,10 @@ function findPrize() {
 const itsName = ({ outfit, gold, character, trail }) => trail ? trail.name : character ? `the ${character.name}` : `${gold ? 'gold ' : ''}${outfit.name}${outfit.only ? ` for the ${byId(outfit.only).name}` : ''}`;
 function nextText(next = nextPrize()) {
   if (!next) return 'You have everything there is to unlock!';
-  const name = next.character ? itsName(next) : `the ${itsName(next)}`;
+  const name = next.character ? 'a new character' : `the ${itsName(next)}`;      // who it is stays a secret until then
   if (next.left > 1 && (next.character ?? next.outfit)?.stamps) return `${next.left} more stamps unlock ${name}`;
   const when = ['Today’s goal', 'Tomorrow’s goal'][next.ahead] ?? `The goal on ${next.ahead < 7 ? DAYS[weekday(next.day)].name : dayName(next.day)}`;
   return next.gold ? `${when} turns your ${next.outfit.name} gold` : `${when} unlocks ${name}`;
-}
-// The next character to unlock, or undefined when everyone is there. Unlike other prizes, a character never comes before its number.
-function nextCharacter(stamps = readStamps()) {
-  const now = latest(stamps), have = unlocked(stamps, now);
-  return CHARACTERS.filter(c => c.stamps && !(c.from > now) && !have.some(it => it.character === c)).sort((a, b) => a.stamps - b.stamps)[0];
 }
 // Who flies in which world and who wears what. Anything that isn't unlocked, or no longer exists, is left out.
 // `festive` is what the player picked for the season, over the usual clothes, or NOTHING if they took the season's outfit off.
@@ -2782,16 +2782,16 @@ function rewardsUi() {
 // the original game and the Christmas modes. The title has no room for it next to a dare or the daily challenge.
 let shadowOf = null;
 function unlockUi() {
-  const stamps = readStamps(), who = twist('rewards') && twist('daily') && !G.xmas ? nextCharacter(stamps) : undefined;
+  const stamps = readStamps(), next = twist('rewards') && twist('daily') && !G.xmas ? nextCharacter() : null, who = next?.character;
   $('tip').hidden = !who || !!G.daily || !!dared(); $('tip-over').hidden = !who;
   if (!who) return;
-  const left = Math.max(1, who.stamps - stamps.length), more = `${left} more stamp${left === 1 ? '' : 's'}`;
-  for (const id of ['tip', 'tip-over', 'unlock']) $(id + '-bar').style.cssText = `--done:${Math.min(1, stamps.length / who.stamps) * 100}%`;
+  const { left } = next, total = stamps.length + left, more = `${left} more stamp${left === 1 ? '' : 's'}`;
+  for (const id of ['tip', 'tip-over', 'unlock']) $(id + '-bar').style.cssText = `--done:${stamps.length / total * 100}%`;
   $('tip-says').textContent = $('tip-over-says').textContent = `${more} to find out`;
   if (shadowOf !== who) { shadowOf = who; shadow('tip-shadow', 54, 54); shadow('tip-over-shadow', 54, 54); }
   const done = stamps.some(s => s.day === rewardDay()), { name, emoji } = theme();
   $('clue').textContent = `${who.clue} Lives ${who.home === 'Farm' ? 'on' : 'in'} ${WORLDS[homeOf(who)].place}.`;
-  $('unlock-says').textContent = `${stamps.length} of ${who.stamps} stamps`;
+  $('unlock-says').textContent = `${stamps.length} of ${total} stamps`;
   $('unlock-today').textContent = done ? 'You have today’s stamp ✓ Come back tomorrow for the next one!' : `${name} ${emoji} Goal: ${goal(rewardDay()).text}`;
   $('unlock-play').hidden = done;
 }
@@ -3113,7 +3113,7 @@ $('again').addEventListener('click', e => { e.currentTarget.blur(); press(); });
 $('pause').addEventListener('click', e => { e.currentTarget.blur(); pause(); });
 $('mute').addEventListener('click', e => { e.currentTarget.blur(); sound.on = !sound.on; store.set('happy-walrus-sound', sound.on ? 'on' : 'off'); sound.wake(); ui(); });
 // A finger that slides a little while tapping must not drag the page along. Safari doesn't always obey touch-action alone.
-document.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('#rows, #twists-help, #racks')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('#rows, #twists-help, #racks, #unlock-card')) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else wakeUp(); });
 addEventListener('focus', wakeUp);
 

@@ -1326,7 +1326,7 @@ test('characters and special outfits come after a number of stamps, and missed d
     assert.ok(keys(every.slice(0, n).join(' ')).includes(id), id);
   }
   const saved = { [STAMPS]: every.slice(0, 9).join(' ') }, game = openDaily('2027-02-20', { saved });
-  assert.equal(game.elements['day-prize'].textContent, 'Today’s goal unlocks the polar bear');
+  assert.equal(game.elements['day-prize'].textContent, 'Today’s goal unlocks a new character');
   doGoal(game); game.run(crashNow);
   assert.equal(game.elements.prize.textContent, 'New: the polar bear! Fly it');
   click(game, 'prize');
@@ -1431,7 +1431,7 @@ test('a new set stays hidden until its first day, and then nobody has missed any
     const game = openDaily(day, { saved });
     game.run(`for (let i = 0; i < 7; i++) OUTFITS['new' + i] = { ...OUTFITS.boots, id: 'new' + i, name: 'new ' + i };
       SETS.push({ from: '${start}', outfits: [0, 1, 2, 3, 4, 5, 6].map(i => 'new' + i) });
-      prizeFor = null; CHARACTERS.push({ ...CHARACTERS[0], id: 'hippo', name: 'hippo', from: '${start}', stamps: 31 })`);
+      prizesFor = null; CHARACTERS.push({ ...CHARACTERS[0], id: 'hippo', name: 'hippo', from: '${start}', stamps: 31 })`);
     return game;
   };
   const got = game => [...game.run('unlocked(readStamps()).map(it => it.key)')].filter(k => /new|hippo/.test(k));
@@ -2003,6 +2003,20 @@ test('the title and the score card show the next character only as a shadow, wit
     if (!stamps) continue;
     assert.ok(clue, `${id} needs a clue`);
     assert.ok(!clue.toLowerCase().includes(name), `the clue gives away the ${name}`);
+  }
+});
+
+test('the countdown is right for players who skip days, who can get a character before its number', () => {
+  for (const [name, plays] of [['every other day', i => i % 2 === 0], ['weekends', i => [3, 4].includes(i % 7)], ['weekdays', i => ![3, 4].includes(i % 7)]]) {
+    const days = Array.from({ length: 400 }, (_, i) => i).filter(plays).map(i => later('2026-12-23', i)).slice(0, 45);
+    const goals = loadGame(), all = days.map(d => `${d}:${goals.run(`goal('${d}').kind`)}`), game = openOn(days[0]);
+    const count = n => game.run(`today = () => '${days[n]}'; localStorage.setItem('${STAMPS}', '${all.slice(0, n).join(' ')}'); (() => { const next = nextCharacter(); return next && [next.character.id, next.left]; })()`);
+    const early = n => keys(all.slice(0, n).join(' '));
+    for (let n = 0; n < 45; n++) {
+      const now = count(n); if (!now) break;
+      const [id, left] = now, comes = early(n + 1).includes(id);
+      assert.equal(left === 1, comes, `${name}, ${n} stamps: ${left} to go for the ${id}`);
+    }
   }
 });
 
