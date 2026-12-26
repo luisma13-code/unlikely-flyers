@@ -68,8 +68,9 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 .tile.gold{background:#fff3c4}.tile.festive{background:#ffd9d3}#season{font-size:14px;line-height:1.3;color:#b52a1a}#hanger.festive{background:var(--red);color:#fff}
 .tile[aria-pressed=true]{border-color:var(--ink);background:#ffe48a}#places .tile[aria-pressed=false]{opacity:.6}
 #wearing,#next-prize,#how{font-size:14px;line-height:1.3}
-#samples{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:13px}
-#samples p{width:100%}#samples button{background:none;border:2px dashed var(--ink);border-radius:99px;padding:2px 10px;min-height:36px}
+#samples,.samples{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:13px}
+#samples p{width:100%}#samples button,.samples button{background:none;border:2px dashed var(--ink);border-radius:99px;padding:2px 10px;min-height:36px}
+.samples{flex-wrap:nowrap}.samples button{padding:2px 6px;flex:1}#picks-say{font-size:13px;text-align:center;margin-bottom:-6px}.samples button[aria-pressed=true]{background:#ffe48a;border-style:solid}
 /* Only on previews: a way to try other days. */
 #tryout{position:absolute;left:var(--l);right:var(--r);bottom:var(--b);display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;pointer-events:none;font-size:14px}
 #tryout p{margin:0;width:100%;text-align:center}#tryout p span{background:var(--snow);border-radius:99px;padding:2px 12px}
@@ -194,7 +195,8 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
     <div class="card" id="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
       <h2 id="settings-title">Settings</h2>
       <button id="twists" role="switch" aria-checked="true" aria-describedby="twists-help">Fun twists<i></i></button>
-      <p id="twists-help"><span id="help-quirks">Every world has its own rule, like low gravity in space. </span><span id="help-snacks">Snacks give 2 points but make you rounder and heavier. </span><span id="help-ghosts">Flags show where your best run and other players' ended. </span><span id="help-daily">The daily challenge has a new rule and goal every day, the same for everyone. </span><span id="help-rewards">Its goals earn stamps that unlock outfits and more characters. </span>Turn this off to play the original game, which has its own scores.</p>
+      <p id="twists-help"><span id="help-quirks">Every world has its own rule, like low gravity in space. </span><span id="help-snacks">Snacks give 2 points but make you rounder and heavier. </span><span id="help-powers">Power-ups with rays around them do something special, like letting you fly through obstacles. </span><span id="help-ghosts">Flags show where your best run and other players' ended. </span><span id="help-daily">The daily challenge has a new rule and goal every day, the same for everyone. </span><span id="help-rewards">Its goals earn stamps that unlock outfits and more characters. </span>Turn this off to play the original game, which has its own scores.</p>
+      <p id="picks-say" hidden>Preview only: which power-ups show up</p><div id="power-picks" class="samples" hidden><button id="only-mix">Mix</button><button id="only-gold"></button><button id="only-berry"></button><button id="only-magnet"></button><button id="only-bubble"></button><button id="only-snail"></button></div>
       <button id="done" class="close">Close</button>
     </div>
   </section>
@@ -212,6 +214,7 @@ const SPEED = 175, GAP = 172;                                     // the same al
 const TWISTS = {
   quirks: true,                                                   // each world's own rule, such as wind or low gravity
   snacks: true,                                                   // snacks, their bonus points and the chonk meter
+  powers: true,                                                   // power-ups, such as the golden snack
   ghosts: true,                                                   // flags where your best run and other players' ended
   daily: true,                                                    // the daily challenge, with the same obstacles for everyone
   rewards: true,                                                  // stamps for daily goals, and the outfits and characters they unlock
@@ -227,6 +230,21 @@ const MUD_R = 62, MUD_LASTS = 2.4;                                // smaller tha
 const SNACK_POINTS = 2, SNACK_R = 16, SNACK_CHANCE = .7;           // the chance after each gap, but never twice in a row
 const SNACK_NEAR = 110, SNACK_FAR = 140;                          // how far off the direct path a snack sits; closer is easier
 const CHONK_MAX = 5, SLIM_AFTER = 3;                              // the fullest you can get, and gaps without a snack to lose one level
+// Power-ups. One takes the place of a snack now and then, just as far off the direct path. How each one looks is in POWER_LOOKS.
+// `often` is its share of the draw. `lasts` is in seconds. `waits` ones only end right after an obstacle, so nobody turns solid or
+// big inside one. The bubble has no time: it is kept in G.bubble until it is needed, beside whatever else is on.
+const POWERS = {
+  gold: { name: 'Golden snack', emoji: '⭐', says: 'Golden! Fly through obstacles!', often: 2, lasts: 5, waits: true },
+  berry: { name: 'Tiny berry', emoji: '🫐', says: 'You are tiny!', often: 3, lasts: 8, waits: true },
+  magnet: { name: 'Snack magnet', emoji: '🧲', says: 'Snacks fly to you!', often: 3, lasts: Infinity },       // until you are at maximum chonk
+  bubble: { name: 'Bubble', emoji: '🫧', says: 'The bubble takes one hit!', often: 3 },
+  snail: { name: 'Slow-mo snail', emoji: '🐌', says: 'Slow motion!', often: 3, lasts: 5 }
+};
+const POWER_FIRST = 6, POWER_EVERY = 10;                          // gaps before the first one, and between two; each up to 2 more by luck
+const TINY = .25, SLOW = .5;                                      // the size with the berry, and the speed of time with the snail
+const PULL_FROM = 250;                                            // how far ahead the magnet reaches
+const ROOM = 150;                                                 // a `waits` power ends with the next obstacle at least this far away
+const BOUNCE = -520;                                              // off the ground, when the bubble pops there
 // The Christmas modes. Each `rule` works like the rule of the day in the daily challenge, and replaces the worlds' own rules.
 // They have no snacks, flags, stamps, dares or leaderboard: only your own best score, kept in the browser.
 const MODE_DAYS = { first: '12-24', last: '12-26' };              // by the player's own date, every year
@@ -274,6 +292,9 @@ const G = {
   made: 0, pillars: [], seams: [], bits: [],
   began: 0, visits: 0,                                            // when the run started, and how many worlds it has been in
   chonk: 0, girth: 0, fasting: 0, snacks: [], pops: [],           // girth follows chonk smoothly, and fasting counts gaps since a snack
+  power: null, bubble: false, safe: false,                        // the power-up in use, such as { kind: 'gold', left: 4.2 }; safe is just after a bubble popped
+  tiny: 0, slow: 0,                                               // from 0 to 1 as the berry and the snail start to work, and back
+  powerAt: 0, lastPower: '',                                      // the gap from which the next power-up can show up, and what the last one was
   gust: null, mud: [], mudIn: 0, says: '', sayNext: '', sayUntil: 0                // for the twists
 };
 const modeKey = mode => `unlikely-flyers-${mode}-best`;
@@ -333,17 +354,64 @@ function addPillar(x) {
   const sway = rule('sway', world) ?? 0;
   const lo = gap() / 2 + 48 + sway, hi = SEA - gap() / 2 - 46 - sway;    // leaves room for the swaying
   const mid = clamp((last?.mid ?? 290) + (luck.course() * 2 - 1) * (rule('climb') ?? 165), lo, hi);
-  const snack = twist('snacks') && last?.world === world && (rule('feast') || !last.snack && luck.course() < SNACK_CHANCE);       // never at a cloud
-  if (snack) addSnack((last.x + x + PILLAR_W) / 2, (last.mid + mid) / 2, world);
+  // Never at a cloud.
+  const power = twist('powers') && !G.power && last?.world === world && !last.snack && before >= G.powerAt && pickPower();
+  const snack = twist('snacks') && !power && last?.world === world && (rule('feast') || using('magnet') || !last.snack && luck.course() < SNACK_CHANCE);
+  if (snack || power) addSnack((last.x + x + PILLAR_W) / 2, (last.mid + mid) / 2, world, power);
   if (rule('chimneys') && last?.world === world) G.chimneys.push({ x: (last.x + x + PILLAR_W) / 2, done: false, seed: luck.course() });
-  const p = { x, mid, world, sway, snack, before, passed: false, seed: luck.course() };
+  const p = { x, mid, world, sway, snack: snack || !!power, before, passed: false, seed: luck.course() };
   place(p); G.pillars.push(p);
 }
 // Halfway between two obstacles, and always off the straight line between their gaps: a snack is a detour you choose.
-function addSnack(x, line, world) {
+function addSnack(x, line, world, power) {
   const off = SNACK_NEAR + luck.course() * (SNACK_FAR - SNACK_NEAR), sky = line - off, ground = line + off;
   const y = sky < 60 ? ground : ground > SEA - 60 ? sky : luck.course() < .5 ? sky : ground;      // there is always room on one side
-  G.snacks.push({ x, y, world });
+  G.snacks.push(power ? { x, y, world, power } : { x, y, world });
+}
+// ---------- Power-ups. The numbers are in POWERS. ----------
+const using = kind => G.power?.kind === kind;
+let onlyPower = null;                                             // on a preview, the one kind to try
+// Draws the next kind, never the same twice in a row and never one that would be no use right now.
+function pickPower() {
+  const useless = { magnet: !twist('snacks') || G.chonk === CHONK_MAX, bubble: G.bubble };
+  const kinds = Object.keys(POWERS).filter(kind => !useless[kind] && (onlyPower ? kind === onlyPower : kind !== G.lastPower));
+  if (!kinds.length) return null;
+  let draw = luck.course() * kinds.reduce((sum, kind) => sum + POWERS[kind].often, 0);
+  const kind = kinds.find(kind => (draw -= POWERS[kind].often) < 0) ?? kinds.at(-1);
+  G.powerAt = G.made + (onlyPower ? 2 : POWER_EVERY - 1 + Math.floor(luck.course() * 3)); G.lastPower = kind;
+  return kind;
+}
+function takePower({ power: kind, y }) {
+  if (kind !== 'bubble' && POWERS[G.power?.kind]?.waits) G.safe = true;       // it is cut short, so it gets a safe ending too
+  if (kind === 'bubble') G.bubble = true;
+  else G.power = { kind, left: POWERS[kind].lasts };
+  say(POWERS[kind].says); ui();
+  sound[kind === 'snail' ? 'slowDown' : 'power'](); burst(12, y, -240, POWER_LOOKS[kind].colour);
+}
+function endPower() { G.power = null; sound.powerOver(); }
+// Is the last obstacle behind the animal, at its fullest, and the next one far enough away to get ready for?
+const clear = () => !G.pillars.some(p => p.x + PILLAR_W > flyerX() - HIT_RX * (1 + WIDER * CHONK_MAX) && p.x < flyerX() + ROOM);
+// Power-ups go by the player's clock, which the snail doesn't slow down.
+function runPower(dt) {
+  const towards = (now, on, seconds) => clamp(now + (on ? dt : -dt) / seconds, 0, 1);
+  G.tiny = towards(G.tiny, using('berry'), .3); G.slow = towards(G.slow, using('snail'), .4);
+  if (G.mode !== 'play') return;
+  if (G.safe && clear()) G.safe = false;
+  if (!G.power) return;
+  const before = G.power.left, left = G.power.left -= dt;
+  if (before > 1 && left <= 1) sound.powerEnds();
+  if (left <= 0 && (!POWERS[G.power.kind].waits || clear())) endPower();
+}
+function popBubble() {
+  G.bubble = false; G.safe = true;
+  sound.pop(); navigator.vibrate?.(30); burst(16, G.y, -220, POWER_LOOKS.bubble.colour);
+}
+// The magnet's pull gets stronger the longer it has hold of a snack.
+function pull(s, dt) {
+  if (s.power || s.x - flyerX() > PULL_FROM) return;
+  s.pulled = (s.pulled ?? 0) + dt;
+  const dx = flyerX() - s.x, dy = G.y - s.y, far = Math.hypot(dx, dy) || 1, move = Math.min(far, (200 + 1000 * s.pulled) * dt);
+  s.x += dx / far * move; s.y += dy / far * move;
 }
 const swing = (p, t) => (t - G.began) * SWAY_RATE + p.seed * 6.28;
 function place(p) {
@@ -353,13 +421,14 @@ function place(p) {
 // Did the swaying obstacle just reach the top and start back down? Its leaves rustle then.
 const turns = (p, dt) => { const speed = t => Math.cos(swing(p, t)); return speed(G.t - dt) < 0 && speed(G.t) >= 0; };
 const randomWorld = () => Math.floor(Math.random() * WORLDS.length);
-const slim = () => ({ chonk: rule('chonk') ?? 0, girth: rule('chonk') ?? 0, fasting: 0, snacks: [], pops: [] });
+const slim = () => ({ chonk: rule('chonk') ?? 0, girth: rule('chonk') ?? 0, fasting: 0, snacks: [], pops: [], power: null, bubble: false, safe: false, tiny: 0, slow: 0 });
 function start(again) {
   if (G.xmas && !modesOpen()) { leaveMode(); refresh(); }          // it was still the 26th when the last run began
   if (G.daily) newDay();
   else if (again) G.world = dared()?.world ?? randomWorld();         // a dare keeps its animal until it is beaten
   Object.assign(G, { mode: 'play', paused: false, score: 0, gaps: 0, rot: 0, made: 0, pillars: [], seams: [], bits: [], shake: 0, grow: 0, gust: null, mud: [], began: G.t, visits: 0, eaten: 0, row: 0, round: 0, near: 0, won: [], puffs: [], chimneys: [], presents: [], delivered: 0, rung: 0, ...slim() });
   luck.course = dice('course');
+  G.lastPower = ''; G.powerAt = G.daily ? Infinity : onlyPower ? 2 : POWER_FIRST + Math.floor(luck.course() * 3);       // none in the daily challenge, to keep its days comparable
   G.y = G.daily ? 300 : Math.min(G.y, 300);
   // Wide screens don't wait long for the first obstacle. In the daily challenge it takes the same time on every screen, and so
   // does all that follows: where the vines are when you reach them, and when the wind blows.
@@ -398,12 +467,18 @@ function throwMud() {
   G.mudIn = (3 + luck.mud() * 1.5) / rule('mud'); sound.mud();
 }
 // A rounder animal is also bigger to bump into: what you see is what counts.
-const wideness = () => (rule('size') ?? 1) * (1 + WIDER * G.girth), tallness = () => (rule('size') ?? 1) * (1 + TALLER * G.girth);
+// With the berry, everyone is equally tiny, and the chonk is back when it ends.
+const shrunk = size => size + (TINY - size) * G.tiny;
+const wideness = () => (rule('size') ?? 1) * shrunk(1 + WIDER * G.girth), tallness = () => (rule('size') ?? 1) * shrunk(1 + TALLER * G.girth);
 const hitX = () => HIT_RX * wideness(), hitY = () => HIT_RY * tallness();
 const reaches = s => ((s.x - flyerX()) / (hitX() + SNACK_R)) ** 2 + ((s.y - G.y) / (hitY() + SNACK_R)) ** 2 < 1;
 function eat(s) {
   G.score += SNACK_POINTS; G.fasting = 0; G.eaten++; G.row++;
-  if (G.chonk < CHONK_MAX && ++G.chonk === CHONK_MAX) { say('Maximum chonk!'); ui(); }
+  if (G.chonk < CHONK_MAX && ++G.chonk === CHONK_MAX) {
+    say('Maximum chonk!'); ui();
+    if (using('magnet')) endPower();
+    for (const it of G.snacks) if (it.power === 'magnet') it.power = G.bubble ? 'snail' : 'bubble';       // a magnet would do nothing now
+  }
   G.pops.push({ x: s.x, y: s.y - 24, age: 0, n: SNACK_POINTS });
   sound.munch(); burst(7, s.y, -200, SNACKS[flying(s.world).snack].crumbs); tally();
 }
@@ -436,7 +511,7 @@ function deliver(dt) {
   G.presents = G.presents.filter(it => !it.gone);
 }
 function crash() {
-  G.mode = 'fall'; G.gust = null; G.vy = -300; G.shake = calm.matches ? 0 : 1;
+  G.mode = 'fall'; G.gust = null; G.power = null; G.safe = false; G.vy = -300; G.shake = calm.matches ? 0 : 1;
   sound.bonk(); navigator.vibrate?.(60);
   ui();
 }
@@ -445,7 +520,7 @@ function burst(n, y, up, colour, x = flyerX()) {
 }
 function land() {
   const w = WORLDS[G.world];
-  G.mode = 'over'; G.flew = flying(); G.gust = null; G.y = SEA - 12; G.overAt = G.t; G.intro = 1; G.presents = [];
+  G.mode = 'over'; G.flew = flying(); G.gust = null; G.power = null; G.bubble = G.safe = false; G.y = SEA - 12; G.overAt = G.t; G.intro = 1; G.presents = [];
   sound[w.landing](); burst(26, SEA, -470, w.spray);
   G.record = G.score > G.best;
   if (G.record) { G.best = G.score; G.bestGaps = G.gaps; saveBest(); }
@@ -468,9 +543,11 @@ function leaveTrail(dt) {
   if (G.mode !== 'ready' && G.mode !== 'play' || (G.puffIn -= dt) > 0) return;
   const trail = trailOf(flying().id), { x, y, size } = stance();
   G.puffIn = PUFF_EVERY;
-  if (trail) G.puffs.push({ trail, x: x - 24 * size, y, age: 0, n: G.puffed++, size: G.mode === 'play' ? 1.25 : 2 });
+  if (trail) G.puffs.push({ trail, x: x - 24 * size, y, age: 0, n: G.puffed++, size: shrunk(G.mode === 'play' ? 1.25 : 2) });
 }
-function step(dt) {
+function step(time) {
+  runPower(time);
+  const dt = time * (1 - (1 - SLOW) * G.slow);                    // slow motion slows down everything at once, so it flies the same
   G.t += dt;
   G.wing = Math.max(0, G.wing - dt * 3.4);
   leaveTrail(dt);
@@ -491,7 +568,7 @@ function step(dt) {
   G.grow = Math.min(1, G.grow + dt * 1.6);
   const push = G.mode === 'play' ? wind(dt) : 0;
   G.girth += (G.chonk - G.girth) * Math.min(1, dt * 8);
-  G.vy = Math.min(rule('maxFall') ?? MAX_FALL, G.vy + ((rule('gravity') ?? GRAVITY) * (1 + HEAVIER * G.girth) + push) * dt);
+  G.vy = Math.min(rule('maxFall') ?? MAX_FALL, G.vy + ((rule('gravity') ?? GRAVITY) * (1 + HEAVIER * G.girth * (1 - G.tiny)) + push) * dt);
   G.y += G.vy * dt;
   if (G.mode === 'fall') { G.rot += dt * 5; if (G.y > SEA) { G.rot %= Math.PI * 2; if (G.rot > Math.PI) G.rot -= Math.PI * 2; land(); } return; }
 
@@ -508,8 +585,10 @@ function step(dt) {
   }
   for (const s of G.snacks) {
     s.x -= dx;
-    if (reaches(s)) { s.eaten = true; eat(s); }
-    else if (!s.missed && s.x < flyerX() - 60) { s.missed = true; if (G.row) { G.row = 0; tally(); } }       // out of reach, however round you are
+    if (using('magnet')) pull(s, dt);
+    if (s.power === 'gold' && !s.seen && s.x < G.W) { s.seen = true; sound.shimmer(); }
+    if (reaches(s)) { s.eaten = true; if (s.power) takePower(s); else eat(s); }
+    else if (!s.power && !s.missed && s.x < flyerX() - 60) { s.missed = true; if (G.row) { G.row = 0; tally(); } }       // out of reach, however round you are
   }
   G.snacks = G.snacks.filter(s => !s.eaten && s.x > -40);
   for (const c of G.chimneys) c.x -= dx;
@@ -521,8 +600,11 @@ function step(dt) {
   G.seams = G.seams.filter(s => s.x > -140);
   while (G.pillars[0]?.x < -PILLAR_W - 30) G.pillars.shift();
   while (G.pillars.at(-1).x < G.W + 20) addPillar(G.pillars.at(-1).x + SPACING);
-  if (G.y > SEA - 12) { land(); return; }
-  if (G.pillars.some(hits)) crash();
+  if (G.y > SEA - 12) {
+    if (!G.bubble) { land(); return; }
+    popBubble(); G.y = SEA - 12; G.vy = BOUNCE;
+  }
+  if (!using('gold') && !G.safe && G.pillars.some(hits)) { if (G.bubble) popBubble(); else crash(); }
 }
 
 // ---------- Sound, made on the fly except for two recordings in public/sounds ----------
@@ -596,6 +678,12 @@ const sound = {
   munch() { this.clip('munch', .5); },
   slim() { this.tone('sine', 420, 760, .2, .1, .1); },
   mud() { this.clip('splat', .35); },
+  power() { [523, 659, 988].forEach((f, i) => this.tone('sine', f, f * 1.01, .3, .1, i * .08, .03)); },
+  shimmer() { [1568, 1976, 2349].forEach((f, i) => this.tone('sine', f, f, .4, .035, i * .09, .03)); },    // a golden snack comes into view
+  slowDown() { this.tone('sine', 620, 190, .8, .12, 0, .08); },
+  powerEnds() { [0, .3, .6].forEach(wait => this.tone('sine', 740, 740, .14, .07, wait, .02)); },
+  powerOver() { this.tone('sine', 560, 300, .28, .09, 0, .04); },
+  pop() { this.air(.12, .16, 900, 2200, { soft: .02 }); this.tone('sine', 380, 880, .12, .12, 0, .015); },
   // Rustling leaves: a soft rush of air with many tiny brushes in it, spread a little differently each time.
   leaves() {
     this.air(.85, .07, 2600, 3800, { soft: .35 });
@@ -1880,12 +1968,79 @@ const SNACKS = {
     shape('#fff', () => { ctx.moveTo(-6, -3); ctx.bezierCurveTo(-10, -9, -4, -11, -3, -12); ctx.quadraticCurveTo(-1, -17, 3, -17); ctx.quadraticCurveTo(3, -13, 6, -11); ctx.bezierCurveTo(10, -7, 7, -2, 2, -2); ctx.closePath(); }, 2.5);
   } }
 };
-function drawSnack({ x, y, world }) {
+function drawSnack({ x, y, world, power }) {
+  if (power) return drawPower(x, y, world, power);
   ctx.save(); ctx.translate(x, y + Math.sin(G.t * 3 + x * .01) * 3);
   shape('#ffffff59', oval(0, 0, 27, 27));                                           // a glow, so it stands out in every world
   ctx.lineJoin = ctx.lineCap = 'round';
   SNACKS[flying(world).snack].draw();
   ctx.restore();
+}
+// How the POWERS look, drawn around 0, 0. The golden snack is the character's own favorite, dipped in gold.
+const POWER_LOOKS = {
+  gold: { colour: '#ffd23f', draw(world) { dipped(true, () => SNACKS[flying(world).snack].draw()); } },
+  berry: { colour: '#6f7cf0', draw() {
+    shape(null, () => { ctx.moveTo(0, -10); ctx.quadraticCurveTo(1, -17, 6, -20); }, 3.5);
+    shape('#62a83c', () => { ctx.moveTo(3, -15); ctx.quadraticCurveTo(10, -23, 18, -17); ctx.quadraticCurveTo(12, -10, 3, -15); ctx.closePath(); }, 2.5);
+    shape('#5563de', oval(0, 2, 15, 14.5), 3);
+    shape('#8d99ff', oval(-6, -2, 4, 5.5, .5));
+    star(3, -4, 6, '#2f3a9e');
+  } },
+  magnet: { colour: '#ff5a47', draw() {
+    ctx.rotate(-.35);
+    shape('#e2412e', () => { ctx.moveTo(-16, 15); ctx.lineTo(-16, -2); ctx.arc(0, -2, 16, Math.PI, 0); ctx.lineTo(16, 15); ctx.lineTo(6, 15); ctx.lineTo(6, -2); ctx.arc(0, -2, 6, 0, Math.PI, true); ctx.lineTo(-6, 15); ctx.closePath(); }, 3);
+    for (const x of [-16, 6]) shape('#f4f8fb', () => ctx.rect(x, 7, 10, 9), 3);
+    shape('#ff9a86', oval(-9, -9, 2, 5, .7));
+  } },
+  bubble: { colour: '#bfeaff', draw() { soap(18); } },
+  snail: { colour: '#b7e36b', draw() {
+    shape('#b7e36b', () => { ctx.moveTo(-20, 14); ctx.quadraticCurveTo(-8, 8, 6, 9); ctx.quadraticCurveTo(10, 8, 10, -1); ctx.quadraticCurveTo(12, -9, 18, -5); ctx.quadraticCurveTo(22, 2, 18, 10); ctx.quadraticCurveTo(15, 15, 8, 15); ctx.closePath(); }, 3);
+    shape(null, () => { ctx.moveTo(13, -6); ctx.lineTo(11, -15); ctx.moveTo(17, -6); ctx.lineTo(20, -14); }, 2.5);
+    shape(INK, oval(11, -15, 2.2, 2.2)); shape(INK, oval(20, -14, 2.2, 2.2));
+    shape('#f0a04b', oval(-4, -1, 13, 12.5), 3);
+    shape(null, () => { for (let i = 0; i <= 30; i++) { const a = i / 30 * 9, d = 9 - i * .28; ctx.lineTo(-4 + Math.cos(a) * d, -1 + Math.sin(a) * d); } }, 2.4);
+  } }
+};
+function soap(r) {
+  shape('#d8f4ff33', oval(0, 0, r, r)); shape('#ff9ecb30', oval(r * .2, r * .25, r * .7, r * .62));
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, r * .07);
+  for (const [colour, from, to, d] of [['#ffffff', 0, 6.3, r], ['#7cc9ee', .2, 2.2, r * .93], ['#ffffff', 3.5, 4.5, r * .74]]) { ctx.strokeStyle = colour; ctx.beginPath(); ctx.arc(0, 0, d, from, to); ctx.stroke(); }
+  ctx.restore();
+}
+// Slowly turning rays, so nobody takes a power-up for a snack.
+function drawPower(x, y, world, kind) {
+  const { colour, draw } = POWER_LOOKS[kind], beat = 1 + Math.sin(G.t * 5) * .05;
+  ctx.save(); ctx.translate(x, y + Math.sin(G.t * 3 + x * .01) * 3); ctx.scale(beat, beat);
+  ctx.lineJoin = ctx.lineCap = 'round';
+  shape(colour + '99', () => { for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10 + G.t * .6, d = i % 2 ? 29 : 43; ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d); } ctx.closePath(); });
+  shape('#ffffffd0', oval(0, 0, 29, 29));
+  ctx.save(); ctx.scale(1.2, 1.2); draw(world); ctx.restore();
+  if (kind === 'gold') for (const [a, b, wait] of [[-24, -20, 0], [25, -12, 2], [8, 26, 4]]) twinkle(a, b, Math.max(0, Math.sin(G.t * 4 + wait)) * 9);
+  ctx.restore();
+}
+// Paints something on a sheet of its own, turns it to gold, and puts it in the picture. In one piece, it can also be see-through.
+// The gold replaces the colours but not how light or dark they are, so outlines and faces stay clear. It spills over the empty part
+// of the sheet, so a second sheet remembers the shape and cuts it out again.
+const sheets = [];
+const DIP = 130;                                                   // half the size of a sheet, enough for the fullest animal
+function dipped(gold, paint) {
+  const own = ctx, side = Math.ceil(DIP * 2 * scale);
+  for (const i of [0, 1]) { sheets[i] ??= document.createElement('canvas'); if (sheets[i].width !== side) sheets[i].width = sheets[i].height = side; }
+  const [page, cutter] = sheets;
+  ctx = page.getContext('2d');
+  try {
+    ctx.clearRect(0, 0, side, side);
+    ctx.save(); ctx.scale(scale, scale); ctx.translate(DIP, DIP); ctx.lineJoin = ctx.lineCap = 'round'; paint(); ctx.restore();
+    if (gold) {
+      const copy = cutter.getContext('2d'); copy.clearRect(0, 0, side, side); copy.drawImage(page, 0, 0);
+      ctx.save(); ctx.fillStyle = '#ffc400';
+      ctx.globalCompositeOperation = 'color'; ctx.fillRect(0, 0, side, side);
+      ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = .55; ctx.fillRect(0, 0, side, side);
+      ctx.globalCompositeOperation = 'destination-in'; ctx.globalAlpha = 1; ctx.drawImage(cutter, 0, 0);
+      ctx.restore();
+    }
+  } finally { ctx = own; }
+  ctx.drawImage(page, -DIP, -DIP, side / scale, side / scale);
 }
 // Whose best run ended at this obstacle? The leaderboard comes with how far each player on it got.
 const fallen = p => (board().table?.rows ?? []).filter(r => !r.you && r.gaps === p.before).map(r => r.name);
@@ -2034,6 +2189,7 @@ function draw() {
   if (twist('ghosts')) for (const p of G.pillars) flag(p);                         // behind the snacks and the animal, so it never hides them
   G.snacks.forEach(drawSnack);
   G.chimneys.forEach(chimney); G.presents.forEach(present);
+  if (G.slow) { ctx.save(); ctx.globalAlpha = G.slow * .16; ctx.fillStyle = '#6a7dff'; ctx.fillRect(-20, -20, G.W + 40, H + 40); ctx.restore(); }
   flyer();
   eachWorld('front'); if (festive) { eachWorld('snowed'); flurry(); }
   for (const s of seams) border(s.x, G.mode === 'over' ? -10 : SEA + 20);          // cover the join in the ground too
@@ -2079,10 +2235,38 @@ function stance() {
 }
 // On the title screen the animal is large and centred, then eases into its flying spot.
 function flyer() {
-  const { x, y, size } = stance();
-  ctx.save(); ctx.translate(x, y); ctx.rotate(G.rot); ctx.scale(size * wideness(), size * tallness());
-  ctx.lineJoin = ctx.lineCap = 'round';
-  dressed(flying(), G.xmas ? COSTUMES[G.xmas] : undefined);
+  const { x, y, size } = stance(), gold = using('gold'), ending = G.power?.left < 1;
+  const body = () => {
+    ctx.rotate(G.rot); ctx.scale(size * wideness(), size * tallness());
+    ctx.lineJoin = ctx.lineCap = 'round';
+    dressed(flying(), G.xmas ? COSTUMES[G.xmas] : undefined);
+  };
+  ctx.save(); ctx.translate(x, y);
+  if (gold) { shape('#ffe06640', oval(0, 0, 74, 74)); shape('#ffe06659', oval(0, 0, 58, 58)); }
+  if (gold || ending || G.safe) {                                  // it blinks when a power is about to end, and while it is safe
+    ctx.save(); if (ending || G.safe) ctx.globalAlpha = .65 + Math.sin(G.t * 16) * .35;
+    dipped(gold, body); ctx.restore();
+  } else { ctx.save(); body(); ctx.restore(); }
+  if (gold) for (const [a, b, wait] of [[-46, -30, 0], [50, -34, 1.6], [38, 36, 3.1], [-36, 38, 4.7]]) twinkle(a, b, Math.max(0, Math.sin(G.t * 5 + wait)) * 11);
+  aura(size);
+  ctx.restore();
+}
+// What shows that a power-up is on: the bubble, the pull of the magnet, or a ring that runs out.
+function aura(size) {
+  const r = Math.max(26, 52 * size * wideness());
+  if (G.bubble && G.mode === 'play') soap(r);
+  if (!G.power) return;
+  const { kind, left } = G.power, { lasts } = POWERS[kind], { colour, draw } = POWER_LOOKS[kind];
+  ctx.save(); ctx.lineCap = 'round';
+  const arc = (d, from, to, wide, stroke) => { ctx.strokeStyle = stroke; ctx.lineWidth = wide; ctx.beginPath(); ctx.arc(0, 0, d, from, to); ctx.stroke(); };
+  if (kind === 'magnet') {
+    for (let i = 0; i < 3; i++) { const k = mod(i / 3 - G.t * .9, 1); ctx.globalAlpha = Math.sin(k * Math.PI) * .8; arc(r + 8 + k * 70, -.5, .5, 5, i % 2 ? '#ffffff' : colour); }
+    ctx.globalAlpha = 1; ctx.translate(0, -r - 10); ctx.scale(.7, .7); draw();
+  } else {
+    const end = -Math.PI / 2 + Math.max(0, left / lasts) * Math.PI * 2;
+    arc(r + 8, 0, 6.3, 7, '#12324a66');
+    if (left > 0) arc(r + 8, -Math.PI / 2, end, 4.5, kind === 'gold' ? '#ffe066' : colour);
+  }
   ctx.restore();
 }
 
@@ -2120,12 +2304,12 @@ function ui() {
   $('quirk').textContent = G.says;
   $('twists').setAttribute('aria-checked', G.twists);
   const resting = G.mode === 'ready' || G.mode === 'over', { table } = board();
-  $('help-quirks').hidden = !TWISTS.quirks; $('help-snacks').hidden = !TWISTS.snacks; $('help-ghosts').hidden = !TWISTS.ghosts; $('help-daily').hidden = !TWISTS.daily; $('help-rewards').hidden = !TWISTS.daily || !TWISTS.rewards;
+  $('help-quirks').hidden = !TWISTS.quirks; $('help-snacks').hidden = !TWISTS.snacks; $('help-powers').hidden = !TWISTS.powers; $('help-ghosts').hidden = !TWISTS.ghosts; $('help-daily').hidden = !TWISTS.daily; $('help-rewards').hidden = !TWISTS.daily || !TWISTS.rewards;
   $('gear').hidden = !resting || !Object.values(TWISTS).includes(true);                                    // so the rules can't change during a run
   $('trophy').hidden = !table || !resting;
   $('standing').hidden = !table || !(G.score || table.you.name);
   $('standing').textContent = standing();
-  challengeUi(); dailyUi(); modesUi(); rewardsUi();
+  challengeUi(); dailyUi(); modesUi(); rewardsUi(); powerPicks();
 }
 
 // ---------- Daily challenge. Everyone gets the same run for one day: the date decides the first world and all the luck. ----------
@@ -2271,6 +2455,16 @@ for (const [id, day] of [['next-day', () => dayAfter(G.daily)], ['next-goal', ()
   $(id).addEventListener('click', e => { e.currentTarget.blur(); tryDay(day()); });
 }
 for (const id of ['daily', 'swap']) $(id).addEventListener('click', e => { e.currentTarget.blur(); swapDaily(); });
+
+// On a preview, the settings can also bring just one kind of power-up, every few gaps, to try it out.
+function powerPicks() {
+  $('power-picks').hidden = $('picks-say').hidden = !isPreview() || !twist('powers');
+  for (const kind of ['mix', ...Object.keys(POWERS)]) $('only-' + kind).setAttribute('aria-pressed', kind === (onlyPower ?? 'mix'));
+}
+for (const kind of ['mix', ...Object.keys(POWERS)]) {
+  if (POWERS[kind]) { $('only-' + kind).textContent = POWERS[kind].emoji; $('only-' + kind).setAttribute('aria-label', POWERS[kind].name); }
+  $('only-' + kind).addEventListener('click', () => { if (isPreview()) onlyPower = kind === 'mix' ? null : kind; powerPicks(); });
+}
 
 // ---------- Christmas modes. Two games for a few days: an easy one and a hard one. ----------
 function modesOpen() {

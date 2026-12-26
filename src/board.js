@@ -3,10 +3,10 @@
 import { tidyName, isAllowed } from './names.js';
 
 // The quickest the game can score, with the numbers from public/index.html: the time between two gaps is their distance
-// over their speed. A gap is 1 point. With twists, a snack worth 2 can follow every second gap, so a gap brings up to 2.
-// The daily challenge has days with a snack at every gap, so there a gap brings up to 3.
+// over their speed. A gap is 1 point. With twists, there can be a snack worth 2 at every gap, thanks to the
+// snack magnet or a Feast Day, so a gap brings up to 3. Slow motion only makes a run take longer.
 const SECONDS_PER_GAP = 270 / 175;
-export const secondsPerPoint = (twists, day) => SECONDS_PER_GAP / (day ? 3 : twists ? 2 : 1);
+export const secondsPerPoint = (twists, day) => SECONDS_PER_GAP / (twists || day ? 3 : 1);
 const GRACE = 3;                                                  // seconds of slow connection to forgive
 const RUN_LASTS = 24 * 60 * 60 * 1000;                            // a run not finished within a day is forgotten
 const SHOWN = 10;

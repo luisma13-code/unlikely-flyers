@@ -46,8 +46,8 @@ test('a score that came too fast does not count', async () => {
   const { play } = await newBoard();
   assert.equal(play('a', 100, 10).counted, false);
   assert.equal(play('a', 100, 155).counted, true);
-  assert.equal(play('a', 100, 70, true).counted, false);
-  assert.equal(play('a', 100, 80, true).counted, true, 'snacks make points come faster with twists');
+  assert.equal(play('a', 100, 45, true).counted, false);
+  assert.equal(play('a', 100, 52, true).counted, true, 'snacks make points come faster with twists');
 });
 
 test('a score needs its own unused ticket', async () => {
@@ -189,6 +189,6 @@ test('the speed check matches the real game', async () => {
   const number = name => Number(html.match(new RegExp(`\\b${name} = (\\d+)`))[1]);
   const gap = number('SPACING') / number('SPEED');
   assert.equal(secondsPerPoint(false), gap);
-  assert.equal(secondsPerPoint(true), gap / (1 + number('SNACK_POINTS') / 2), 'at most one snack every second gap');
+  assert.equal(secondsPerPoint(true), gap / (1 + number('SNACK_POINTS')), 'a snack at every gap with the magnet');
   assert.equal(secondsPerPoint(true, '2026-12-25'), gap / (1 + number('SNACK_POINTS')), 'a snack at every gap on Feast Day');
 });

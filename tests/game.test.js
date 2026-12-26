@@ -300,7 +300,7 @@ test('a broken challenge link is a normal game', () => {
 });
 
 test('with every twist flagged off, a challenge from the twists game is a normal game', () => {
-  const none = { quirks: false, snacks: false, ghosts: false, daily: false, rewards: false, decor: false, modes: false };
+  const none = { quirks: false, snacks: false, ghosts: false, daily: false, rewards: false, decor: false, modes: false, powers: false };
   assert.equal(openLink('/beat/5/pig', {}, none).G.twists, false);
   assert.equal(openLink('/beat/5/pig', {}, none).run('challenge'), null);
   assert.equal(openLink('/beat/5/pig/original', {}, none).run('challenge').score, 5);
@@ -456,6 +456,187 @@ test('snacks are rarely eaten by accident', () => {
   assert.ok(eaten / passed < .15, `${eaten} of ${passed} eaten by a bot that ignores them`);
 });
 
+// ---------- Power-ups ----------
+const POWER_KINDS = ['gold', 'berry', 'magnet', 'bubble', 'snail'];
+// Starts a run with an empty course, and puts a power-up right on the animal.
+function withPower(kind, saved) {
+  const game = loadGame(saved);
+  game.run('G.world = 0; press(); wind = () => 0; G.y = 300; G.vy = 0; G.pillars = []; addPillar(flyerX() + 600)');
+  take(game, kind);
+  return game;
+}
+const take = (game, power) => game.run(`G.snacks = [{ x: flyerX(), y: G.y, world: G.world, power: '${power}' }]; step(STEP)`);
+// Keeps the animal in the air for some seconds, or until something is no longer so.
+const hover = (game, seconds, as = 'true') => game.run(`{ let n = 0; while (n < ${seconds} * 120 && G.mode === 'play' && ${as}) { G.y = 300; G.vy = 0; G.snacks = []; step(STEP); n++; } n / 120 }`);
+// An obstacle that is solid where the animal hovers, right in front of it.
+const wall = game => game.run('G.pillars = [{ x: flyerX() + 60, mid: 480, world: 0, sway: 0, passed: false, seed: 0, before: 0 }]; place(G.pillars[0])');
+
+test('power-ups show up every 10 gaps or so, in place of a snack, and the golden one is the rarest', () => {
+  const seen = {};
+  for (let i = 0; i < 12; i++) {
+    const game = loadGame();
+    game.run('press(); G.snacks = []; for (let i = 0; i < 400; i++) addPillar(G.pillars.at(-1).x + SPACING)');
+    const { pillars, snacks } = game.G, powers = snacks.filter(s => s.power);
+    const at = powers.map(s => pillars.findIndex(p => p.x > s.x));
+    assert.ok(at[0] >= 6 && at[0] <= 12, `the first one at ${at[0]}`);
+    for (let k = 1; k < at.length; k++) {
+      assert.ok(at[k] - at[k - 1] >= 10 && at[k] - at[k - 1] <= 16, `${at[k] - at[k - 1]} gaps apart`);
+      assert.notEqual(powers[k].power, powers[k - 1].power);
+    }
+    for (const s of powers) seen[s.power] = (seen[s.power] ?? 0) + 1;
+  }
+  assert.deepEqual(Object.keys(seen).sort(), [...POWER_KINDS].sort());
+  for (const kind of POWER_KINDS) assert.ok(seen[kind] >= seen.gold, `${kind}: ${seen[kind]}, gold: ${seen.gold}`);
+});
+
+test('a power-up gives no points, and every kind draws in every world', () => {
+  for (const kind of POWER_KINDS) for (let world = 0; world < 5; world++) {
+    const game = loadGame();
+    game.run(`G.world = ${world}; press(); G.snacks = [{ x: 300, y: 300, world: ${world}, power: '${kind}' }]; draw()`);
+    take(game, kind);
+    game.run('draw(); if (G.power) G.power.left = .5; draw(); G.safe = true; draw()');
+    assert.deepEqual([game.G.score, game.G.chonk, game.G.eaten, game.G.snacks.length], [0, 0, 0, 0]);
+  }
+});
+
+test('there are no power-ups in the daily challenge, the Christmas modes or the original game', () => {
+  const many = 'for (let i = 0; i < 100; i++) addPillar(G.pillars.at(-1).x + SPACING); G.snacks.some(s => s.power)';
+  const start = game => { game.run('press()'); return game.run(many); };
+  assert.equal(start(loadGame()), true);
+  assert.equal(start(loadGame({ 'unlikely-flyers-twists': 'off' })), false);
+  assert.equal(start(loadGame({}, null, { powers: false })), false);
+  assert.equal(start(openDaily('2026-12-25')), false);
+  const merry = loadGame(); merry.run("today = () => '2026-12-25'; takeMode('delivery')");
+  assert.equal(start(merry), false);
+});
+
+test('the golden snack lasts 5 seconds, passes through obstacles and still counts them', () => {
+  const game = withPower('gold');
+  wall(game);
+  const lasted = hover(game, 20, "using('gold')");
+  assert.ok(lasted >= 4.9 && lasted < 6.6, `${lasted} s`);
+  assert.equal(game.G.mode, 'play');
+  assert.ok(game.G.gaps >= 1);
+  wall(game); hover(game, 2);
+  assert.equal(game.G.mode, 'fall', 'solid again');
+});
+
+test('gold and berry end only just after an obstacle, however full the animal is', () => {
+  for (const kind of ['gold', 'berry']) for (let i = 0; i < 40; i++) {
+    const game = withPower(kind);
+    game.run(`G.chonk = G.girth = CHONK_MAX; digest = () => {}; G.pillars = []; addPillar(flyerX() + ${i * 7}); hits = () => false`);
+    hover(game, 20, 'G.power');
+    assert.equal(game.G.power, null);
+    const room = game.run(`Math.min(...G.pillars.map(p => p.x > flyerX() ? p.x - flyerX() : Infinity))`);
+    assert.ok(room > 140, `${kind}: the next obstacle is ${room} away`);
+    assert.ok(game.run('G.pillars.every(p => p.x > flyerX() || p.x + PILLAR_W < flyerX() - 33)'), 'inside an obstacle');
+  }
+});
+
+test('the berry makes everyone a quarter of their usual size, then the chonk is back', () => {
+  const game = loadGame();
+  game.run('G.world = 0; press(); wind = () => 0; hits = () => false');
+  const usual = game.run('hitY()');
+  game.run('digest = () => {}; G.chonk = G.girth = 4');
+  const full = game.run('hitY()');
+  take(game, 'berry'); hover(game, 1);
+  assert.ok(Math.abs(game.run('hitY()') / usual - .25) < 1e-9);
+  const lasted = 1 + hover(game, 20, 'G.power');
+  assert.ok(lasted >= 7.9 && lasted < 9.6, `${lasted} s`);
+  hover(game, .5);
+  assert.ok(Math.abs(game.run('hitY()') - full) < 1e-9);
+});
+
+test('the magnet pulls every snack in reach until maximum chonk, and is not offered after that', () => {
+  const game = withPower('magnet');
+  game.run('digest = () => {}');
+  for (let n = 1; n <= 5; n++) {
+    assert.ok(game.run("using('magnet')"));
+    game.run(`G.snacks = [{ x: flyerX() + 200, y: ${n % 2 ? 60 : 500}, world: 0 }]; hits = () => false`);
+    for (let i = 0; i < 240 && game.G.snacks.length; i++) game.run('G.y = 300; G.vy = 0; step(STEP)');
+    assert.equal(game.G.chonk, n);
+  }
+  assert.equal(game.G.power, null, 'it ends at maximum chonk');
+  game.run('G.pillars = []; G.snacks = []; for (let i = 0; i < 400; i++) addPillar(i * SPACING)');
+  assert.ok(game.G.snacks.some(s => s.power) && !game.G.snacks.some(s => s.power === 'magnet'));
+  game.run("G.chonk = 4; G.snacks = [{ x: flyerX(), y: G.y, world: 0 }, { x: 900, y: 300, world: 0, power: 'magnet' }]; step(STEP)");
+  assert.equal(game.G.snacks[0].power, 'bubble', 'one already on its way turns into something useful');
+});
+
+test('with the magnet there is a snack at every gap, except at a cloud', () => {
+  const game = withPower('magnet');
+  game.run('G.snacks = []; G.pillars = []; G.made = 1; for (let i = 0; i < 9; i++) addPillar(i * SPACING)');
+  assert.equal(game.G.snacks.length, 8);
+});
+
+test('the bubble takes one hit from an obstacle or the ground, and only one', () => {
+  const game = withPower('bubble');
+  hover(game, 3); wall(game); hover(game, 1.2);
+  assert.deepEqual([game.G.mode, game.G.bubble], ['play', false]);
+  game.run('G.pillars = []; addPillar(flyerX() + 500); step(STEP)');
+  assert.equal(game.G.safe, false);
+  wall(game); hover(game, 2);
+  assert.equal(game.G.mode, 'fall');
+  const low = withPower('bubble');
+  low.run('G.y = SEA');
+  low.run('step(STEP)');
+  assert.deepEqual([low.G.mode, low.G.bubble], ['play', false]);
+  assert.ok(low.G.vy < 0, 'it bounces');
+  wait(low, 3);
+  assert.equal(low.G.mode, 'over');
+});
+
+test('a bubble stays while another power-up is on, and is not offered twice', () => {
+  const game = withPower('bubble');
+  take(game, 'gold'); wall(game); hover(game, 1);
+  assert.deepEqual([game.G.bubble, game.run("using('gold')")], [true, true], 'gold goes through without popping it');
+  game.run('G.power = null; G.snacks = []; for (let i = 0; i < 400; i++) addPillar(G.pillars.at(-1).x + SPACING)');
+  assert.ok(game.G.snacks.some(s => s.power) && !game.G.snacks.some(s => s.power === 'bubble'));
+});
+
+test('slow motion halves the speed of everything for 5 seconds, and flies the same', () => {
+  const game = withPower('snail');
+  game.run('G.pillars = []; addPillar(flyerX() + 2000)'); hover(game, .5);
+  const far = () => { const from = game.G.scroll; hover(game, 1); return game.G.scroll - from; };
+  assert.ok(Math.abs(far() - 175 / 2) < 1);
+  const lasted = 1.5 + hover(game, 20, 'G.power');
+  assert.ok(Math.abs(lasted - 5) < .05, `${lasted} s`);
+  hover(game, .5);
+  assert.ok(Math.abs(far() - 175) < 1);
+  for (let i = 0; i < 10; i++) {
+    const slow = loadGame();
+    slow.run("press(); runPower = () => { G.slow = 1; }");
+    playUntil(slow, 40);
+    assert.equal(slow.G.score, 40, `crashed in ${slow.WORLDS[slow.G.world].name}`);
+  }
+});
+
+test('a crash or a new run ends every power-up', () => {
+  for (const kind of POWER_KINDS.filter(kind => kind !== 'bubble')) {
+    const game = withPower(kind);
+    hover(game, .6); wait(game, 6);
+    assert.deepEqual([game.G.mode, game.G.power], ['over', null], kind);
+    game.run('start(true)');
+    assert.deepEqual([game.G.power, game.G.bubble, game.G.safe, game.G.tiny, game.G.slow], [null, false, false, 0, 0], kind);
+  }
+});
+
+test('a preview can pick which power-up shows up, and the live game cannot', () => {
+  const live = loadGame();
+  assert.equal(live.elements['power-picks'].hidden, true);
+  live.elements['only-gold'].react.click();
+  assert.equal(live.run('onlyPower'), null);
+  host = 'some-branch-play.unlikely-flyers.workers.dev';
+  let game;
+  try { game = loadGame(); } finally { host = 'play.unlikely-flyers.workers.dev'; }
+  assert.equal(game.elements['power-picks'].hidden, false);
+  game.elements['only-gold'].react.click();
+  assert.equal(game.elements['only-gold'].attributes['aria-pressed'], true);
+  game.run('press(); for (let i = 0; i < 60; i++) addPillar(G.pillars.at(-1).x + SPACING)');
+  const kinds = game.G.snacks.filter(s => s.power).map(s => s.power);
+  assert.ok(kinds.length > 10 && kinds.every(kind => kind === 'gold'));
+});
+
 test('a new run starts slim, and so does the title after changing the setting', () => {
   const game = loadGame();
   game.run('press()');
@@ -541,10 +722,10 @@ test('without twists nothing sways, blows, splats or tempts, and nothing is anno
 });
 
 test('every twist is on for everyone, unless its hidden flag is off', () => {
-  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true, ghosts: true, daily: true, rewards: true, decor: true, modes: true });
+  assert.deepEqual({ ...loadGame().run('TWISTS') }, { quirks: true, snacks: true, ghosts: true, daily: true, rewards: true, decor: true, modes: true, powers: true });
   for (const quirks of [true, false]) for (const snacks of [true, false]) {
-    const game = loadGame({}, undefined, { quirks, snacks });
-    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks, ghosts: true, daily: true, rewards: true, decor: true, modes: true });
+    const game = loadGame({}, undefined, { quirks, snacks, powers: false });
+    assert.deepEqual({ ...game.run('TWISTS') }, { quirks, snacks, ghosts: true, daily: true, rewards: true, decor: true, modes: true, powers: false });
     game.run('G.world = 4; press()');
     const label = JSON.stringify({ quirks, snacks });
     assert.equal(game.run("rule('gravity')"), quirks ? 900 : undefined, label);
@@ -559,7 +740,7 @@ test('every twist is on for everyone, unless its hidden flag is off', () => {
 });
 
 test('with every flag off, only the original game is left, and no switch', () => {
-  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false, ghosts: false, daily: false, rewards: false, decor: false, modes: false });
+  const game = loadGame({ 'happy-walrus-best': '12' }, undefined, { quirks: false, snacks: false, ghosts: false, daily: false, rewards: false, decor: false, modes: false, powers: false });
   assert.equal(game.G.twists, false);
   assert.equal(game.G.best, 12);
   assert.equal(game.elements.gear.hidden, true);
