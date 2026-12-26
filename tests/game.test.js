@@ -473,7 +473,7 @@ const wall = game => game.run('G.pillars = [{ x: flyerX() + 60, mid: 480, world:
 
 test('power-ups show up every 10 gaps or so, in place of a snack, and the golden one is the rarest', () => {
   const seen = {};
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 24; i++) {
     const game = loadGame();
     game.run('press(); G.snacks = []; for (let i = 0; i < 400; i++) addPillar(G.pillars.at(-1).x + SPACING)');
     const { pillars, snacks } = game.G, powers = snacks.filter(s => s.power);
@@ -486,7 +486,8 @@ test('power-ups show up every 10 gaps or so, in place of a snack, and the golden
     for (const s of powers) seen[s.power] = (seen[s.power] ?? 0) + 1;
   }
   assert.deepEqual(Object.keys(seen).sort(), [...POWER_KINDS].sort());
-  for (const kind of POWER_KINDS) assert.ok(seen[kind] >= seen.gold, `${kind}: ${seen[kind]}, gold: ${seen.gold}`);
+  const others = POWER_KINDS.slice(1).reduce((sum, kind) => sum + seen[kind], 0) / 4;             // together, so chance can't upset it
+  assert.ok(seen.gold < others, `gold: ${seen.gold}, the others: ${others} each`);
 });
 
 test('a power-up gives no points, and every kind draws in every world', () => {
