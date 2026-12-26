@@ -1987,3 +1987,62 @@ test('the modes are dressed up in every world, for looks only, and the own look 
     assert.equal(game.run('drawn').length, 0);
   }
 });
+
+// ---------- Telling players about the wardrobe and the next character ----------
+// Opens the normal game on a given day.
+function openOn(day, saved = {}) { const game = loadGame(saved); game.run(`today = () => '${day}'; ui()`); return game; }
+test('the title and the score card show the next character only as a shadow, with a clue and the stamps to go', () => {
+  const show = (n, day = '2027-03-20') => { const game = openOn(day, { [STAMPS]: stampsFrom('2026-12-23', n) }); return [game.elements.tip.hidden, game.elements['tip-says']?.textContent, game.elements['unlock-says']?.textContent, game.elements.clue?.textContent]; };
+  assert.deepEqual(show(0).slice(0, 3), [false, '10 more stamps to find out', '0 of 10 stamps']);
+  assert.match(show(0)[3], /Lives in the Arctic\.$/);
+  assert.equal(show(9)[1], '1 more stamp to find out');
+  assert.deepEqual(show(10).slice(1, 3), ['10 more stamps to find out', '10 of 20 stamps']);
+  assert.equal(show(39)[0], true, 'nobody left to unlock');
+  const game = loadGame();
+  for (const { id, name, stamps, clue } of game.run('CHARACTERS')) {
+    if (!stamps) continue;
+    assert.ok(clue, `${id} needs a clue`);
+    assert.ok(!clue.toLowerCase().includes(name), `the clue gives away the ${name}`);
+  }
+});
+
+test('the banner stays away where stamps do not count, and in the middle of a run', () => {
+  const hidden = game => [game.elements.tip.hidden, game.elements['tip-over'].hidden];
+  assert.deepEqual(hidden(openOn('2027-01-10')), [false, false]);
+  assert.deepEqual(hidden(openDaily('2027-01-10')), [true, false], 'the title is full with the daily challenge, the score card is not');
+  assert.deepEqual(hidden(openLink('/beat/5/pig')), [true, false]);
+  for (const flags of [{ rewards: false }, { daily: false }]) assert.deepEqual(hidden(loadGame({}, null, flags)), [true, true]);
+  const game = openOn('2026-12-25');
+  game.run("pickMode('rednose')");
+  assert.deepEqual(hidden(game), [true, true]);
+  game.run('pickMode(null)');
+  game.elements.twists.react.click();
+  assert.deepEqual(hidden(game), [true, true]);
+});
+
+test('the sheet about the next character leads to the challenge and the wardrobe', () => {
+  const game = openOn('2027-01-10'), { elements } = game;
+  click(game, 'tip');
+  assert.equal(elements.unlock.hidden, false);
+  elements['unlock-play'].react.click();
+  assert.deepEqual([elements.unlock.hidden, game.G.daily, game.G.mode], [true, '2027-01-10', 'ready']);
+  doGoal(game); game.run(crashNow); wait(game, 1);
+  click(game, 'tip-over');
+  assert.equal(elements['unlock-play'].hidden, true, 'one stamp a day');
+  assert.match(elements['unlock-today'].textContent, /tomorrow/);
+  elements['unlock-dress'].react.click();
+  assert.deepEqual([elements.unlock.hidden, elements.wardrobe.hidden], [true, false]);
+});
+
+test('a label points at the wardrobe until it was opened once', () => {
+  const saved = {}, game = loadGame(saved), { elements } = game;
+  assert.equal(elements['dress-up'].hidden, false);
+  game.run('press()');
+  assert.equal(elements['dress-up'].hidden, true, 'not during a run');
+  game.run(crashNow);
+  assert.equal(elements['dress-up'].hidden, false);
+  elements['dress-up'].react.click();
+  assert.deepEqual([elements.wardrobe.hidden, elements['dress-up'].hidden], [false, true]);
+  assert.equal(loadGame(saved).elements['dress-up'].hidden, true, 'remembered');
+  assert.equal(loadGame({ [LOOK]: 'pig:none' }).elements['dress-up'].hidden, true, 'nor for someone who already dressed up');
+});
