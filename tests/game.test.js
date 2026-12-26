@@ -495,7 +495,7 @@ test('a power-up gives no points, and every kind draws in every world', () => {
     const game = loadGame();
     game.run(`G.world = ${world}; press(); G.snacks = [{ x: 300, y: 300, world: ${world}, power: '${kind}' }]; draw()`);
     take(game, kind);
-    game.run('draw(); if (G.power) G.power.left = .5; draw(); G.safe = true; draw()');
+    game.run('draw(); if (G.power) G.power.left = .5; draw(); G.safe = { left: 1 }; draw()');
     assert.deepEqual([game.G.score, game.G.chonk, game.G.eaten, game.G.snacks.length], [0, 0, 0, 0]);
   }
 });
@@ -614,7 +614,7 @@ test('the bubble takes one hit from an obstacle or the ground, and only one', ()
   hover(game, 3); wall(game); hover(game, 1.2);
   assert.deepEqual([game.G.mode, game.G.bubble], ['play', false]);
   game.run('G.pillars = []; addPillar(flyerX() + 500); step(STEP)');
-  assert.equal(game.G.safe, false);
+  assert.equal(game.G.safe, null);
   wall(game); hover(game, 2);
   assert.equal(game.G.mode, 'fall');
   const low = withPower('bubble');
@@ -624,6 +624,15 @@ test('the bubble takes one hit from an obstacle or the ground, and only one', ()
   assert.ok(low.G.vy < 0, 'it bounces');
   wait(low, 3);
   assert.equal(low.G.mode, 'over');
+});
+
+test('after a bubble pops, nobody stays safe for long, not even at the very top', () => {
+  for (let world = 0; world < 5; world++) for (let i = 0; i < 20; i++) {
+    const game = loadGame();
+    game.run(`G.world = ${world}; press(); wind = () => 0; popBubble()`);
+    const lasted = game.run(`{ let n = 0; while (G.safe && n < 2400) { G.made = 2; G.y = 26; G.vy = 0; G.snacks = []; step(STEP); n++; } n / 120 }`);
+    assert.ok(lasted < 4.8, `${lasted} s in ${game.WORLDS[world].name}`);
+  }
 });
 
 test('a bubble stays while another power-up is on, and is not offered twice', () => {
@@ -657,7 +666,7 @@ test('a crash or a new run ends every power-up', () => {
     hover(game, .6); wait(game, 6);
     assert.deepEqual([game.G.mode, game.G.power], ['over', null], kind);
     game.run('start(true)');
-    assert.deepEqual([game.G.power, game.G.bubble, game.G.safe, game.G.tiny, game.G.slow], [null, false, false, 0, 0], kind);
+    assert.deepEqual([game.G.power, game.G.bubble, game.G.safe, game.G.tiny, game.G.slow], [null, false, null, 0, 0], kind);
   }
 });
 

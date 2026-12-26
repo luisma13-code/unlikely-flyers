@@ -8,6 +8,10 @@ What has changed in [Unlikely Flyers](https://play.unlikely-flyers.workers.dev/)
 
 - **Power-ups:** five surprises that now and then take the place of a snack. The golden snack lets you fly through obstacles, the tiny berry shrinks you to a quarter of your size, the magnet pulls in snacks until you are at maximum chonk, the bubble takes one hit and the snail slows everything down. They are not in the daily challenge ([#21](https://github.com/luisma13-code/unlikely-flyers/pull/21))
 
+### Fixed
+
+- After a bubble pops, you are safe for about 3 seconds at most, even if you stay at the very top ([#22](https://github.com/luisma13-code/unlikely-flyers/pull/22))
+
 ## 2026-12-25
 
 ### Added
