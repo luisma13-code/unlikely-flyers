@@ -245,6 +245,7 @@ const TINY = .25, SLOW = .5;                                      // the size wi
 const PULL_FROM = 250;                                            // how far ahead the magnet reaches
 const ROOM = 150;                                                 // a `waits` power ends with the next obstacle at least this far away, and its gap in reach
 const OVERTIME = 6;                                               // the most seconds it waits for a gap in reach, so hugging the ground can't keep it on
+const SAFE = 3;                                                   // the same after a bubble popped
 const BOUNCE = -520;                                              // off the ground, when the bubble pops there
 // The Christmas modes. Each `rule` works like the rule of the day in the daily challenge, and replaces the worlds' own rules.
 // They have no snacks, flags, stamps, dares or leaderboard: only your own best score, kept in the browser.
@@ -293,7 +294,7 @@ const G = {
   made: 0, pillars: [], seams: [], bits: [],
   began: 0, visits: 0,                                            // when the run started, and how many worlds it has been in
   chonk: 0, girth: 0, fasting: 0, snacks: [], pops: [],           // girth follows chonk smoothly, and fasting counts gaps since a snack
-  power: null, bubble: false, safe: false,                        // the power-up in use, such as { kind: 'gold', left: 4.2 }; safe is just after a bubble popped
+  power: null, bubble: false, safe: null,                        // the power-up in use, such as { kind: 'gold', left: 4.2 }; safe is just after a bubble popped, such as { left: 2.1 }
   tiny: 0, slow: 0,                                               // from 0 to 1 as the berry and the snail start to work, and back
   powerAt: 0, lastPower: '',                                      // the gap from which the next power-up can show up, and what the last one was
   gust: null, mud: [], mudIn: 0, says: '', sayNext: '', sayUntil: 0                // for the twists
@@ -383,7 +384,7 @@ function pickPower() {
   return kind;
 }
 function takePower({ power: kind, y }) {
-  if (kind !== 'bubble' && POWERS[G.power?.kind]?.waits) G.safe = true;       // it is cut short, so it gets a safe ending too
+  if (kind !== 'bubble' && POWERS[G.power?.kind]?.waits) G.safe = { left: SAFE };       // it is cut short, so it gets a safe ending too
   if (kind === 'bubble') G.bubble = true;
   else G.power = { kind, left: POWERS[kind].lasts };
   G.sayUntil = 0; say(POWERS[kind].says); ui();                    // right away, or it could come when the power is almost over
@@ -392,7 +393,7 @@ function takePower({ power: kind, y }) {
 function endPower() { G.power = null; sound.powerOver(); }
 // Is the last obstacle behind the animal, at its fullest, and the next one far enough away to get ready for?
 const FULL_X = HIT_RX * (1 + WIDER * CHONK_MAX), FULL_Y = HIT_RY * (1 + TALLER * CHONK_MAX);
-const clear = () => !G.pillars.some(p => p.x + PILLAR_W > flyerX() - FULL_X && p.x < flyerX() + ROOM) && (G.power?.left < -OVERTIME || inReach(G.pillars.find(p => p.x > flyerX())));
+const clear = late => !G.pillars.some(p => p.x + PILLAR_W > flyerX() - FULL_X && p.x < flyerX() + ROOM) && (late || inReach(G.pillars.find(p => p.x > flyerX())));
 // Can the animal still get level with that gap in time? From the top or the ground it sometimes can't, mostly in low gravity.
 // It only counts on part of the way it could go: between taps it sinks again, and nobody taps perfectly. A swaying gap may move away.
 function inReach(p) {
@@ -407,14 +408,14 @@ function runPower(dt) {
   const towards = (now, on, seconds) => clamp(now + (on ? dt : -dt) / seconds, 0, 1);
   G.tiny = towards(G.tiny, using('berry'), .3); G.slow = towards(G.slow, using('snail'), .4);
   if (G.mode !== 'play') return;
-  if (G.safe && clear()) G.safe = false;
+  if (G.safe && clear((G.safe.left -= dt) < 0)) G.safe = null;
   if (!G.power) return;
   const before = G.power.left, left = G.power.left -= dt;
   if (before > 1 && left <= 1) sound.powerEnds();
-  if (left <= 0 && (!POWERS[G.power.kind].waits || clear())) endPower();
+  if (left <= 0 && (!POWERS[G.power.kind].waits || clear(left < -OVERTIME))) endPower();
 }
 function popBubble() {
-  G.bubble = false; G.safe = true;
+  G.bubble = false; G.safe = { left: SAFE };
   sound.pop(); navigator.vibrate?.(30); burst(16, G.y, -220, POWER_LOOKS.bubble.colour);
 }
 // The magnet's pull gets stronger the longer it has hold of a snack.
@@ -432,7 +433,7 @@ function place(p) {
 // Did the swaying obstacle just reach the top and start back down? Its leaves rustle then.
 const turns = (p, dt) => { const speed = t => Math.cos(swing(p, t)); return speed(G.t - dt) < 0 && speed(G.t) >= 0; };
 const randomWorld = () => Math.floor(Math.random() * WORLDS.length);
-const slim = () => ({ chonk: rule('chonk') ?? 0, girth: rule('chonk') ?? 0, fasting: 0, snacks: [], pops: [], power: null, bubble: false, safe: false, tiny: 0, slow: 0 });
+const slim = () => ({ chonk: rule('chonk') ?? 0, girth: rule('chonk') ?? 0, fasting: 0, snacks: [], pops: [], power: null, bubble: false, safe: null, tiny: 0, slow: 0 });
 function start(again) {
   if (G.xmas && !modesOpen()) { leaveMode(); refresh(); }          // it was still the 26th when the last run began
   if (G.daily) newDay();
@@ -522,7 +523,7 @@ function deliver(dt) {
   G.presents = G.presents.filter(it => !it.gone);
 }
 function crash() {
-  G.mode = 'fall'; G.gust = null; G.power = null; G.safe = false; G.vy = -300; G.shake = calm.matches ? 0 : 1;
+  G.mode = 'fall'; G.gust = null; G.power = null; G.safe = null; G.vy = -300; G.shake = calm.matches ? 0 : 1;
   sound.bonk(); navigator.vibrate?.(60);
   ui();
 }
@@ -531,7 +532,7 @@ function burst(n, y, up, colour, x = flyerX()) {
 }
 function land() {
   const w = WORLDS[G.world];
-  G.mode = 'over'; G.flew = flying(); G.gust = null; G.power = null; G.bubble = G.safe = false; G.y = SEA - 12; G.overAt = G.t; G.intro = 1; G.presents = [];
+  G.mode = 'over'; G.flew = flying(); G.gust = null; G.power = G.safe = null; G.bubble = false; G.y = SEA - 12; G.overAt = G.t; G.intro = 1; G.presents = [];
   sound[w.landing](); burst(26, SEA, -470, w.spray);
   G.record = G.score > G.best;
   if (G.record) { G.best = G.score; G.bestGaps = G.gaps; saveBest(); }
