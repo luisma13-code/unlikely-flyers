@@ -243,7 +243,8 @@ const POWERS = {
 const POWER_FIRST = 6, POWER_EVERY = 10;                          // gaps before the first one, and between two; each up to 2 more by luck
 const TINY = .25, SLOW = .5;                                      // the size with the berry, and the speed of time with the snail
 const PULL_FROM = 250;                                            // how far ahead the magnet reaches
-const ROOM = 150;                                                 // a `waits` power ends with the next obstacle at least this far away
+const ROOM = 150;                                                 // a `waits` power ends with the next obstacle at least this far away, and its gap in reach
+const OVERTIME = 6;                                               // the most seconds it waits for a gap in reach, so hugging the ground can't keep it on
 const BOUNCE = -520;                                              // off the ground, when the bubble pops there
 // The Christmas modes. Each `rule` works like the rule of the day in the daily challenge, and replaces the worlds' own rules.
 // They have no snacks, flags, stamps, dares or leaderboard: only your own best score, kept in the browser.
@@ -385,12 +386,22 @@ function takePower({ power: kind, y }) {
   if (kind !== 'bubble' && POWERS[G.power?.kind]?.waits) G.safe = true;       // it is cut short, so it gets a safe ending too
   if (kind === 'bubble') G.bubble = true;
   else G.power = { kind, left: POWERS[kind].lasts };
-  say(POWERS[kind].says); ui();
+  G.sayUntil = 0; say(POWERS[kind].says); ui();                    // right away, or it could come when the power is almost over
   sound[kind === 'snail' ? 'slowDown' : 'power'](); burst(12, y, -240, POWER_LOOKS[kind].colour);
 }
 function endPower() { G.power = null; sound.powerOver(); }
 // Is the last obstacle behind the animal, at its fullest, and the next one far enough away to get ready for?
-const clear = () => !G.pillars.some(p => p.x + PILLAR_W > flyerX() - HIT_RX * (1 + WIDER * CHONK_MAX) && p.x < flyerX() + ROOM);
+const FULL_X = HIT_RX * (1 + WIDER * CHONK_MAX), FULL_Y = HIT_RY * (1 + TALLER * CHONK_MAX);
+const clear = () => !G.pillars.some(p => p.x + PILLAR_W > flyerX() - FULL_X && p.x < flyerX() + ROOM) && (G.power?.left < -OVERTIME || inReach(G.pillars.find(p => p.x > flyerX())));
+// Can the animal still get level with that gap in time? From the top or the ground it sometimes can't, mostly in low gravity.
+// It only counts on part of the way it could go: between taps it sinks again, and nobody taps perfectly. A swaying gap may move away.
+function inReach(p) {
+  if (!p) return true;
+  const time = (p.x - flyerX() - FULL_X) / speed(), pull = rule('gravity') ?? GRAVITY;
+  const fall = Math.min((rule('maxFall') ?? MAX_FALL) * time, G.vy * time + pull * time ** 2 / 2), climb = -(rule('flap') ?? FLAP) * time;
+  const spare = gap() / 2 - FULL_Y - p.sway;
+  return G.y + fall * .8 > p.mid - spare && G.y - climb * .65 < p.mid + spare;
+}
 // Power-ups go by the player's clock, which the snail doesn't slow down.
 function runPower(dt) {
   const towards = (now, on, seconds) => clamp(now + (on ? dt : -dt) / seconds, 0, 1);

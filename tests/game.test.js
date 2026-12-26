@@ -534,6 +534,45 @@ test('gold and berry end only just after an obstacle, however full the animal is
   }
 });
 
+test('when the golden snack ends, the next gap can still be reached, from the top, the middle or the ground, in every world', () => {
+  let stuck = 0, ended = 0;
+  for (let world = 0; world < 5; world++) for (const y of [26, 150, 300, 450, 545]) for (let i = 0; i < 20; i++) {
+    const game = loadGame();
+    game.run(`G.world = ${world}; press(); wind = () => 0; G.made = 1; G.pillars = []; addPillar(flyerX() + 200); G.chonk = G.girth = ${i % 6}; digest = () => {}; G.power = { kind: 'gold', left: .1 }`);
+    game.run(`for (let n = 0; n < 6000 && G.power; n++) { globalThis.left = G.power.left; G.made = 2; G.y = ${y}; G.vy = 0; G.snacks = []; step(STEP); }`);
+    assert.equal(game.G.power, null, 'it must end');
+    assert.ok(game.run('left') > -9, 'and not much too late');
+    if (game.run('left < -OVERTIME')) continue;                    // it waited long enough for someone who never leaves the ground
+    ended++;
+    // Tries many ways to fly on: tap whenever the animal is below some height, at most 8 times a second.
+    const found = game.run(`{
+      const keep = JSON.stringify({ y: G.y, vy: G.vy, t: G.t, pillars: G.pillars }), gaps = G.gaps;
+      let ok = false;
+      for (let low = -10; low <= 80 && !ok; low += 10) {
+        Object.assign(G, JSON.parse(keep), { gaps, mode: 'play', snacks: [] });
+        const p = G.pillars.find(p => p.x > flyerX());
+        for (let n = 0, wait = 0; G.mode === 'play' && p.x + PILLAR_W > flyerX() - 34 && n < 400; n++) {
+          G.made = 2; G.snacks = []; wait -= STEP;
+          if (wait <= 0 && G.y > (p.top + p.bottom) / 2 + low) { flap(); wait = .125; }
+          step(STEP);
+        }
+        ok = G.mode === 'play';
+      }
+      ok }`);
+    if (!found) stuck++;
+  }
+  assert.ok(ended > 450, `only ${ended} ended in time`);
+  assert.equal(stuck, 0, `${stuck} of ${ended} had no way out`);
+});
+
+test('a power-up says what it does right away, even while another hint is up', () => {
+  const game = loadGame();
+  game.run('G.world = 0; press()');
+  assert.equal(game.elements.quirk.textContent, game.WORLDS[0].twist.says);
+  take(game, 'snail');
+  assert.equal(game.elements.quirk.textContent, 'Slow motion!');
+});
+
 test('the berry makes everyone a quarter of their usual size, then the chonk is back', () => {
   const game = loadGame();
   game.run('G.world = 0; press(); wind = () => 0; hits = () => false');
